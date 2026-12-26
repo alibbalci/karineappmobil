@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | PDD-01 |
-| Sürüm | 0.2 |
+| Sürüm | 0.3 |
 | Durum | DRAFT — proje sahibi incelemesi gerekli |
 | Repo | https://github.com/alibbalci/karineappmobil |
 
@@ -91,7 +91,7 @@ Tasarım; hukuk temalı koyu yeşil, krem ve bakır tonlarını, mevcut navigasy
 | Q-007 | Lig/başarı | LP, terfi/düşme, haftalık kapanış, unvan ve rozet ölçütleri |
 | Q-008 | AI açıklama | Sağlayıcı, güvenlik, kota, doğruluk sınırları, kaynak ve hata davranışı |
 | Q-009 | Ekran envanteri | 15 farklı ekranı gerçek kullanıcı gereksinimlerine göre belirleme |
-| Q-010 | Platform | Android, iOS veya ikisi için ilk teslim kapsamı |
+| Q-010 | Platform | Android ve iOS hedefi onaylandı; ilk geliştirme ve testler Android üzerinde yürütülecek. iOS platform doğrulaması ayrıca yapılacaktır. |
 | Q-011 | İçerik entegrasyonu | Mevcut motorun veri biçimi, onay durumu ve güvenli yayın mekanizması |
 | Q-012 | Uygulama yönetimi | Web panelinin yeri, veri sınırı, yetkileri ve ayrı teslim kapsamı |
 | Q-013 | Authentication | Kayıt alanları, kullanıcı adı ve şifre kuralları, e-posta doğrulama, şifre sıfırlama ve oturum davranışları |

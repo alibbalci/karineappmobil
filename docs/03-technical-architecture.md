@@ -3,8 +3,8 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | PDD-03 |
-| Sürüm | 0.6 |
-| Durum | DRAFT — mimari kararlar tartışılacak |
+| Sürüm | 0.9 |
+| Durum | DRAFT — temel mimari kararlar onaylandı; uygulama sözleşmeleri açık |
 | Referanslar | PDD-00, PDD-01, PDD-02, modül gereksinimleri |
 
 ## 1. Amaç
@@ -179,12 +179,70 @@ Karine Mobile'a ait Flutter kodu, Firebase backend, rules, indeksler ve PDD dok�
 - Ortam seçimi, proje kimlikleri, build flavor, emülatör portları, deploy hedefleri ve CI gizli değerleri proje kurulum promptunda kesinleştirilecektir.
 - Production dağıtımı ayrı onaylı bir release işlemidir; normal test veya PR süreci üretime dağıtım yapmaz.
 
-## 8. Sıradaki teknik kararlar
+## 8. Veri akışı, modeller ve hata sözleşmesi — onaylanan yaklaşım
+
+Bir uygulama işlemi temel olarak şu akış üzerinden çalışır:
+
+```text
+Page / Widget
+  -> Riverpod Controller
+  -> UseCase
+  -> Domain Repository Interface
+  -> Data Repository Implementation
+  -> Mapper / Firebase DataSource / Cloud Functions
+  -> Result<T> / UI State
+```
+
+| Sözleşme | Onaylanan kural |
+|---|---|
+| Entity | Domain iş verisini ifade eden immutable model; Firebase tiplerini veya SDK davranışını içermez. |
+| DTO / Data Model | Firestore, callable function veya yerel depolamanın veri biçimini temsil eder; domain entity'den ayrıdır. |
+| Mapper | Data model ile domain model arasında açık tip dönüşümlerini yapar. |
+| Result<T> | Asenkron domain repository/use case işlemlerinde başarı veya ortak hata sonucunu taşır. |
+| Hata eşleme | Firebase/altyapı hataları ortak uygulama hata tipine dönüştürülür. |
+| UI State | Immutable; controller UI durumunu ve kullanıcı etkileşimini yönetir, data repository işlemlerini doğrudan yapmaz. |
+| Kullanıcı mesajı | Firebase hata ayrıntısı, stack trace veya gizli teknik veri doğrudan kullanıcıya gösterilmez. |
+
+Success/Failure tiplerinin kesin Dart imzası, hata kodları, stream sözleşmesi, entity equality, mapper ve controller isimlendirmesi kodlama standartlarında tanımlanmalıdır. Her agent aynı tip ve hata sözleşmesini import etmeli; feature'a özel yeni Result veya genel hata sınıfı oluşturmamalıdır.
+
+## 9. Çevrimdışı çalışma ve local persistence — onaylanan karar
+
+Drift (SQLite tabanlı yerel veritabanı), bireysel testin çevrimdışı ilerlemesini ve bekleyen cevap senkronizasyonunu güvenilir şekilde saklamak için kullanılır. Firestore merkezi otoritedir; Drift ayrı bir merkezi veri kaynağı veya ikinci lig/puan otoritesi değildir.
+
+| Veri / işlem | Sorumlu altyapı |
+|---|---|
+| Merkezi uygulama verileri | Firestore / güvenilir Functions |
+| Önceden başlatılmış bireysel testin soru snapshot ve ilerlemesi | Firestore + hesap/oturuma özgü Drift kaydı |
+| Sunucuya henüz gönderilememiş bireysel cevaplar | Drift bekleyen senkronizasyon kayıtları |
+| Düello | Firebase/Cloud Functions, zorunlu online |
+| Sır, sağlayıcı anahtarı, admin credential | Güvenilir backend; cihazda Drift içine yazılmaz |
+
+- Kullanıcı offline iken yeni bireysel oturum veya düello oluşturamaz.
+- Yalnız daha önce oluşturulmuş ve gerekli verileri kaydedilmiş bireysel oturuma devam edilebilir.
+- Ağ geri geldiğinde bekleyen cevaplar güvenilir backend'e gönderilir. Aynı cevap için ikinci kayıt veya ikinci istatistik artışı olmaması idempotency anahtarıyla garanti edilecek şekilde tasarlanır.
+- Yerel kayıtlar hesap ve oturum bazında ayrılır; başka oturum sahibiyle paylaşılmaz.
+- Oturum kapatma sırasında hesaba ait yerel veriler temizlenir. Bekleyen senkronizasyon verisi varken çıkışın kullanıcı onayı veya uzlaştırma politikasının kesin davranışı ayrıca belirtilir; verinin sessiz kaybı veya hesaplar arası sızıntı kabul edilebilir değildir.
+- Offline bireysel çalışma için gereken açıklama/cevap içeriği ile aktif düello verisi ayrılacak; Drift'e aktif düellonun cevap anahtarı veya çevrimdışı düello oturumu aktarılmayacaktır.
+
+Yerel tablo şeması ve migration planı, senkronizasyon sırası, retry/backoff, hesap değişimi, cache TTL, çoklu cihaz çakışması ve sunucu hatalarının yerel duruma eşlemesi PDD-04 ve uygulama promptlarında kesinleştirilmelidir.
+
+## 10. Test, CI ve hedef platformlar — onaylanan karar
+
+- Hedef mobil platformlar Android ve iOS'tur. İlk geliştirme ve cihaz/emülatör testleri Android'de yürütülür; iOS desteği ayrıca platform doğrulaması gerektirir.
+- Test katmanları: Flutter unit, widget ve integration; TypeScript Cloud Functions testleri; Firebase Security Rules ve emülatör tabanlı entegrasyon testleri.
+- GitHub Actions PR doğrulamasında Flutter statik analiz ve testleri, TypeScript analiz/testleri ve uygun Firebase emülatör testleri çalıştırılır.
+- Kod PR'ları için başarısız zorunlu kontroller merge engeli olacak şekilde yapılandırılması hedeflenir. Branch protection ve CI henüz kurulmuş sayılmaz.
+- Mevcut dokümanlardaki test senaryoları, gerçek test kodu ve doğrulama komutlarıyla izlenebilir hale getirilmelidir (PDD-09).
+- CI varsayılan olarak production Firebase veya gerçek OpenAI API üzerinde yan etkili işlem yapmaz. Gerçek online smoke test ve release ayrı, açık yetkili aşamadır.
+
+Kesin komutlar, job/check isimleri, fixture'lar, paket sürümleri ve kabul kapıları PDD-08 Testing Strategy, PDD-10 Coding Standards ve kurulum promptunda tanımlanacaktır.
+
+## 11. Sıradaki teknik kararlar
 
 - Feature arası bağımlılık sınırları ve kesin class/function dosya sözleşmeleri.
 - Riverpod sağlayıcı tipleri, manuel/code generation politikası ve test/yaşam döngüsü standartları.
 - Onaylanan GoRouter için adlandırılmış rotalar, parametreler, redirect öncelikleri ve navigation shell.
 - İzinli doğrudan Firestore işlemlerinin kesin listesi, Functions API/data sözleşmeleri ve TypeScript çalışma zamanı.
-- Veri modelleri, DTO dönüşümleri, zaman ve hata sözleşmesi.
-- Offline cache, idempotency, güvenilir süre, kuyruk ve işlemlerin atomikliği.
-- Ortam yapılandırma detayları, emülatör portları, test/CI, bağımlılık sürümlerinin sabitlenmesi, dağıtım.
+- Onaylanan Result, immutable model, mapper ve hata yaklaşımının kesin tip imzaları ve zaman sözleşmesi.
+- Drift yerel şeması, sync protokolü, idempotency, güvenilir süre, kuyruk ve işlemlerin atomikliği.
+- Ortam yapılandırma detayları, emülatör portları, kesin test/CI komutları, bağımlılık sürümlerinin sabitlenmesi ve dağıtım.
