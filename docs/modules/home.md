@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | MOD-HOME |
-| Sürüm | 0.5 |
+| Sürüm | 0.6 |
 | Durum | DRAFT — temel iş kuralları onaylandı; teknik sözleşmeler açık |
 | Referanslar | PDD-01, MOD-AUTH, Karine.html |
 
@@ -89,7 +89,7 @@ Paydada hangi yayın durumlarının sayılacağı, soru havuzu boşken davranı�
 | BR-HOME-013 | Gelen davet olmadığında buton metni “Düello lobisine git” olur. |
 | BR-HOME-014 | Gelen davet varsa buton metni davet sayısını içeren “N tebligat · Düelloya git” olur; birden fazla davette kullanıcı lobide seçim yapar. |
 
-Prototipin 5 soru ve 30 saniye/soru gösterimi Düello modülünün onaylı iş kurallarına bağlanacaktır. Davetlerin geçerli durumları, LP hesaplama, sıra eşitliği, terfi eşiği ve yeni kullanıcının başlangıç ligi ilgili modüllerde tanımlanır.
+Prototipin 5 soru ve 30 saniye/soru gösterimi Düello modülünün onaylı iş kurallarına bağlanacaktır. Davetlerin geçerli durumları MOD-DUEL, LP hesaplama ve sıra eşitliği MOD-LEAGUE dokümanlarına bağlıdır. Terfi yalnız haftalık grup sıralaması sonucunda gerçekleşir; sabit/anlık 21 LP eşiği kullanılmaz. Ana sayfadaki terfi ilerlemesinin kesin gösterim kuralı UI sözleşmesinde belirlenecektir.
 
 | Test kimliği | Önkoşul / eylem | Beklenen sonuç |
 |---|---|---|
