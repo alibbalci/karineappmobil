@@ -1,0 +1,30 @@
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*-service-account.json
+serviceAccountKey.json
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+
+# Flutter / Dart outputs
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+coverage/
+android/local.properties
+android/key.properties
+
+# Firebase / Functions outputs
+.firebase/
+firebase-debug*.log
+node_modules/
