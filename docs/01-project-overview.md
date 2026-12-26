@@ -1,0 +1,96 @@
+# 01 — Karine Mobile Proje Tanımı
+
+| Alan | Değer |
+|---|---|
+| Doküman kimliği | PDD-01 |
+| Sürüm | 0.1 |
+| Durum | DRAFT — proje sahibi incelemesi gerekli |
+| Repo | https://github.com/alibbalci/karineappmobil |
+
+## 1. Problem ve amaç
+
+Karine Mobile, Hukuk Mesleklerine Giriş Sınavı'na (HMGS) hazırlanan kullanıcıların hukuk soruları çözmesine, ilerlemesini takip etmesine ve rekabetçi öğrenme yoluyla düzenli çalışma alışkanlığı kazanmasına yönelik bir Flutter uygulamasıdır.
+
+Proje aynı zamanda mobil uygulama geliştirme dersi için PDD yaklaşımının somut bir uygulamasıdır. Çalışan ürün kadar, gereksinimlerden promptlara ve kabul testlerine uzanan geliştirme geçmişi de teslimin parçasıdır.
+
+## 2. İhtiyaç duyulan sistem sınırları
+
+| Bileşen | Sorumluluk | Bu repo |
+|---|---|---|
+| Karine Mobile | Kullanıcının çalışma, düello, lig ve profil deneyimi | Evet |
+| Karine İçerik Stüdyosu | Mevcut soru üretme ve içerik inceleme/onaylama akışı | Hayır |
+| Karine Admin Web | Kullanıcı, lig, düello, şikâyet ve sistem yönetimi | Hayır; ayrı proje |
+| Firebase | Kimlik doğrulama, veri, iş kuralları ve erişim kontrolü | Mobil için gereken yapılandırma ve ortak sözleşmeler |
+
+İçerik Stüdyosu yeniden geliştirilmeyecek. Onaylanmış soruların mobil soru havuzuna aktarılması için entegrasyon sözleşmesi ayrıca belirlenecek. Mobil istemci, taslak veya reddedilmiş soru içeriğini alamamalıdır. Admin Web soru üretme ve inceleme işlerini tekrar etmez.
+
+## 3. Kararlaştırılmış yönelim
+
+- Mobil teknoloji: Flutter/Dart.
+- Backend altyapısı: Firebase (Authentication, Cloud Firestore, Cloud Functions ve Security Rules dahil; Storage ve Cloud Messaging ihtiyaca göre).
+- Veri modeli: Cloud Firestore'da koleksiyon ve dokümanlar.
+- Firebase ile haberleşen gerçek online uygulama; sadece yerel mock veriler teslim sayılmaz.
+- Görsel ve işlevsel başlangıç referansı: mevcut `Karine.html` prototipi.
+- Uygulama yöneticisi paneli ayrı web uygulamasıdır; mobilin içine kapsamlı admin paneli eklenmez.
+- Geliştirme yöntemi: gereksinim önce, ayrıntılı uygulama promptu sonra, kod ve test en son.
+
+Sunucu tarafı güvenlik kuralları, kritik hesaplama ve yetki kontrolleri Flutter istemcisinin doğruluğuna güvenmemelidir.
+
+## 4. İlk ürün kapsamı
+
+Prototipteki kullanıcı akışları aşağıdaki modüller için referanstır. Ekran durumları ve örnek sabitler, ayrı inceleme yapılmadan kalıcı iş kuralı kabul edilmez.
+
+| Modül | Prototipte gösterilen işlev |
+|---|---|
+| Authentication | Açılış, giriş, kayıt, oturumdan çıkma |
+| Ana sayfa | Ders ilerlemesi, düello özeti, yarım kalan çalışmaya dönüş |
+| Soru çözümü | Ders/konu seçimi, 5 veya 10 soru, cevap kilitleme, boş bırakma, açıklama, sonuç ve inceleme |
+| Düello | Davet, ligden rakip, aynı soruları farklı zamanlarda çözme, soru başına 30 saniye, bekleme ve karar |
+| Lig | Haftalık sıralama, puan, terfi |
+| Profil | Özet istatistikler, unvan yolculuğu ve çıkış |
+| Başarılar | Rozet vitrini, kazanım ilerlemesi |
+| AI açıklama | Cevap kilitlendikten sonra soru hakkında ek açıklama |
+| Sistem durumları | Yükleniyor, boş, hata, çevrimdışı, güncelleme gerekli |
+
+Önceki kapsamın ayrı Vaka modülü, 20 soruluk oturum ve prototip dışı özellikleri şu an bu sürüme eklenmez. Yeni kapsam kararıyla tekrar değerlendirilebilir.
+
+## 5. UI referansının kullanımı
+
+`Karine.html` bir HTML/CSS/JavaScript prototipidir, Flutter uygulaması veya çalışan Firebase entegrasyonu değildir. İçinde temsili profil, skor, rakip, soru ve yapay zekâ yanıtları mevcuttur.
+
+Prototipte 25 önizleme seçeneği vardır. Aynı ekranın farklı durumları (ör. cevap seçili, kilitli; düello sonucu galibiyet/beraberlik/mağlubiyet) farklı ekran sayılmayabilir. Ayrı ekran envanteri, gerçekten farklı ekranların kullanım amacını, rotasını, erişim rolünü ve kabul kriterini tanımlayacaktır.
+
+Tasarım; hukuk temalı koyu yeşil, krem ve bakır tonlarını, mevcut navigasyonu ve görsel hiyerarşiyi referans alır. Tasarım tokenları ve bileşen ölçüleri UI/UX dokümanında netleştirilecektir. HTML ve içindeki örnek içerik bu başlangıç PR'ında public repoya yüklenmez.
+
+## 6. Ders gereksinimleri ve doğrulama
+
+| Gereksinim | Kabul için kanıt |
+|---|---|
+| Flutter/Dart | Hedef cihaz/emülatörde çalışan uygulama |
+| En az 15 anlamlı tablo/koleksiyon | Onaylı Firestore veri modeli, alanlar, ilişkiler, test verisi ve kullanımlar |
+| En az 15 farklı ekran | Ekran envanteri, navigasyon ve çalışan ekran gösterimi |
+| Online backend | Firebase ile gerçek online işlemler ve entegre test |
+| Authentication | Kayıt, giriş, çıkış, korumalı akış, oturum doğrulama |
+| Authorization | Varsayılan kapalı erişim kuralları ve pozitif/negatif yetki testleri |
+| Çoklu rol | Rol bazlı ekran/menü ve işlem izinleri; merkezi güvenlik kontrolleri |
+| Android veya iOS | En az bir platformda temel kullanıcı senaryoları |
+| PDD | Sürümlenmiş gereksinimler, görev promptları, testler ve PR kayıtları |
+
+## 7. Açık kararlar (uygulama öncesi netleştirilecek)
+
+| Kimlik | Konu | Açıklama |
+|---|---|---|
+| Q-001 | Mobil rolleri | USER, CONTENT_EDITOR, CONTENT_REVIEWER, APP_ADMIN, SUPER_ADMIN sistem rolü adaylarıdır. Bunların mobil yetkileri kesinleşmemiştir. Ayrı web admin kararı nedeniyle dersin mobilde çoklu rol beklentisi ayrıca çözülmeli veya hoca tarafından doğrulanmalıdır. |
+| Q-002 | Flutter mimarisi | Katmanlar, state management, navigasyon, DI ve dosya isimleri |
+| Q-003 | Firebase ortamı | Geliştirme/test/prod, Blaze gereksinimi, faturalama, emülatör |
+| Q-004 | Veri modeli | Gerçek en az 15 koleksiyon, ilişkiler, indeksler, erişim matrisi |
+| Q-005 | Soru akışı | Soru seçimi, açıklama anı, boş cevap, kaldığı yerden devam ve yetersiz havuz davranışı |
+| Q-006 | Düello | Davetin geçerliliği, zamanlama ve sona erme, adalet, terk ve sonuç hesaplama |
+| Q-007 | Lig/başarı | LP, terfi/düşme, haftalık kapanış, unvan ve rozet ölçütleri |
+| Q-008 | AI açıklama | Sağlayıcı, güvenlik, kota, doğruluk sınırları, kaynak ve hata davranışı |
+| Q-009 | Ekran envanteri | 15 farklı ekranı gerçek kullanıcı gereksinimlerine göre belirleme |
+| Q-010 | Platform | Android, iOS veya ikisi için ilk teslim kapsamı |
+| Q-011 | İçerik entegrasyonu | Mevcut motorun veri biçimi, onay durumu ve güvenli yayın mekanizması |
+| Q-012 | Uygulama yönetimi | Web panelinin yeri, veri sınırı, yetkileri ve ayrı teslim kapsamı |
+
+Bu dosya detaylı iş kuralları, API sözleşmeleri veya veri şeması yerine geçmez. Açık kararlar tamamlandıkça ilgili PDD dokümanları ayrı PR'larda geliştirilir.
