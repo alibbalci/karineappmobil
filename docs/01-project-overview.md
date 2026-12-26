@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | PDD-01 |
-| Sürüm | 0.1 |
+| Sürüm | 0.2 |
 | Durum | DRAFT — proje sahibi incelemesi gerekli |
 | Repo | https://github.com/alibbalci/karineappmobil |
 
@@ -29,6 +29,8 @@ Proje aynı zamanda mobil uygulama geliştirme dersi için PDD yaklaşımının 
 - Mobil teknoloji: Flutter/Dart.
 - Backend altyapısı: Firebase (Authentication, Cloud Firestore, Cloud Functions ve Security Rules dahil; Storage ve Cloud Messaging ihtiyaca göre).
 - Veri modeli: Cloud Firestore'da koleksiyon ve dokümanlar.
+- İlk sürümde kimlik doğrulama e-posta ve şifre ile gerçekleştirilir. Google ve Apple ile giriş sonraki sürümlere bırakılmıştır.
+- İlk sürümde standart ücretsiz kullanım bulunur; premium üyelik ve ödeme işlemleri ilk sürüm kapsamı dışındadır. Kullanıcı rolü ile üyelik planı ayrı kavramlardır.
 - Firebase ile haberleşen gerçek online uygulama; sadece yerel mock veriler teslim sayılmaz.
 - Görsel ve işlevsel başlangıç referansı: mevcut `Karine.html` prototipi.
 - Uygulama yöneticisi paneli ayrı web uygulamasıdır; mobilin içine kapsamlı admin paneli eklenmez.
@@ -80,7 +82,7 @@ Tasarım; hukuk temalı koyu yeşil, krem ve bakır tonlarını, mevcut navigasy
 
 | Kimlik | Konu | Açıklama |
 |---|---|---|
-| Q-001 | Mobil rolleri | USER, CONTENT_EDITOR, CONTENT_REVIEWER, APP_ADMIN, SUPER_ADMIN sistem rolü adaylarıdır. Bunların mobil yetkileri kesinleşmemiştir. Ayrı web admin kararı nedeniyle dersin mobilde çoklu rol beklentisi ayrıca çözülmeli veya hoca tarafından doğrulanmalıdır. |
+| Q-001 | Mobil rolleri | İlk sürümde standart mobil kullanıcı (USER) ve ayrı web yöneticisi (APP_ADMIN) yönelimi kabul edilmiştir. İçerik stüdyosu rolleri ayrı sistem sorumluluğudur. Mobilde çoklu rol ders şartını bu ayrımın karşılayıp karşılamadığı öğretim elemanı tarafından doğrulanmalıdır; FREE ve gelecekteki PREMIUM üyelik planları admin rolü değildir. |
 | Q-002 | Flutter mimarisi | Katmanlar, state management, navigasyon, DI ve dosya isimleri |
 | Q-003 | Firebase ortamı | Geliştirme/test/prod, Blaze gereksinimi, faturalama, emülatör |
 | Q-004 | Veri modeli | Gerçek en az 15 koleksiyon, ilişkiler, indeksler, erişim matrisi |
@@ -92,5 +94,6 @@ Tasarım; hukuk temalı koyu yeşil, krem ve bakır tonlarını, mevcut navigasy
 | Q-010 | Platform | Android, iOS veya ikisi için ilk teslim kapsamı |
 | Q-011 | İçerik entegrasyonu | Mevcut motorun veri biçimi, onay durumu ve güvenli yayın mekanizması |
 | Q-012 | Uygulama yönetimi | Web panelinin yeri, veri sınırı, yetkileri ve ayrı teslim kapsamı |
+| Q-013 | Authentication | Kayıt alanları, kullanıcı adı ve şifre kuralları, e-posta doğrulama, şifre sıfırlama ve oturum davranışları |
 
 Bu dosya detaylı iş kuralları, API sözleşmeleri veya veri şeması yerine geçmez. Açık kararlar tamamlandıkça ilgili PDD dokümanları ayrı PR'larda geliştirilir.
