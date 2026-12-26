@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | MOD-PRACTICE |
-| Sürüm | 0.7 |
+| Sürüm | 0.8 |
 | Durum | DRAFT — temel akış belirlendi; teknik sözleşmeler açık |
 | Referanslar | PDD-01, MOD-AUTH, MOD-HOME, Karine.html |
 
@@ -121,7 +121,7 @@ Proje sahibinin soru ekranı referansı ve devam etme yönlendirmesi, aşağıda
 | Son soru kilitlenmiş | İleri/sonuç | Oturum sonuç akışı |
 | Aktif oturum | Üst geri ikonu | İlerleme kaydedilerek ana sayfaya dönüş |
 
-AI erişiminin boş bırakıldıktan sonra açılıp açılmayacağı, sonuç butonunun kesin metni, kilitlemenin kayıt onayıyla ilişkisi ve çevrimdışı çözümde doğru cevap erişiminin güvenlik politikası ayrı kararlaştırılacak konulardır.
+Boş olarak kilitlenmiş soruda AI erişimine izin verilir (MOD-AI). Sonuç butonunun kesin metni, kilitlemenin kayıt onayıyla ilişkisi ve çevrimdışı çözümde doğru cevap erişiminin güvenlik politikası ayrıca tanımlanacaktır.
 
 | Test kimliği | Senaryo | Beklenen sonuç |
 |---|---|---|
@@ -187,7 +187,7 @@ Proje sahibinin devam etme yönlendirmesi aşağıdaki önerilerin kabulü olara
 
 - Yayınlanmış soru uygunluğu, son oturum filtresi, onaylanan önceliklerin birlikte uygulanma yorumu, zaman kaynağı ve testte kontrol edilebilir rastgelelik.
 - Kullanıcının daha önce verdiği cevap ve soru sürümü ilişkisi.
-- Soru alanlarının kesin veri sözleşmesi, açıklama ve AI boş cevap erişimi.
+- Soru alanlarının kesin veri sözleşmesi ve açıklama erişiminin teknik tasarımı; AI boş cevap erişimi MOD-AI ile belirlendi.
 - Bireysel oturumlarda süre sınırı bulunmaz; bırakılan oturumun azami saklama süresi kararlaştırılacak.
 - Yarım kalmış oturumun kesin durum geçişleri, çevrimdışı kayıt/senkronizasyon protokolü ve idempotency.
 - Başarı oranının yuvarlanması, sonuç geçmişi ve istatistiklere kayıt sözleşmesi.
