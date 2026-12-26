@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | PDD-01 |
-| Sürüm | 0.3 |
+| Sürüm | 0.4 |
 | Durum | DRAFT — proje sahibi incelemesi gerekli |
 | Repo | https://github.com/alibbalci/karineappmobil |
 
@@ -85,7 +85,7 @@ Tasarım; hukuk temalı koyu yeşil, krem ve bakır tonlarını, mevcut navigasy
 | Q-001 | Mobil rolleri | İlk sürümde standart mobil kullanıcı (USER) ve ayrı web yöneticisi (APP_ADMIN) yönelimi kabul edilmiştir. İçerik stüdyosu rolleri ayrı sistem sorumluluğudur. Mobilde çoklu rol ders şartını bu ayrımın karşılayıp karşılamadığı öğretim elemanı tarafından doğrulanmalıdır; FREE ve gelecekteki PREMIUM üyelik planları admin rolü değildir. |
 | Q-002 | Flutter mimarisi | Katmanlar, state management, navigasyon, DI ve dosya isimleri |
 | Q-003 | Firebase ortamı | Geliştirme/test/prod, Blaze gereksinimi, faturalama, emülatör |
-| Q-004 | Veri modeli | Gerçek en az 15 koleksiyon, ilişkiler, indeksler, erişim matrisi |
+| Q-004 | Veri modeli | [PDD-04](04-database-design.md): 28 kök + 5 alt koleksiyon türü tasarlandı, mantıksal kapsam ve politikalar onaylandı. Fiziksel Firestore, kesin API/Rules/indeks ve test sözleşmeleri açık. |
 | Q-005 | Soru akışı | Soru seçimi, açıklama anı, boş cevap, kaldığı yerden devam ve yetersiz havuz davranışı |
 | Q-006 | Düello | Davetin geçerliliği, zamanlama ve sona erme, adalet, terk ve sonuç hesaplama |
 | Q-007 | Lig/başarı | LP, terfi/düşme, haftalık kapanış, unvan ve rozet ölçütleri |
