@@ -3,9 +3,9 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | MOD-HOME |
-| Sürüm | 0.6 |
+| Sürüm | 0.7 |
 | Durum | DRAFT — temel iş kuralları onaylandı; teknik sözleşmeler açık |
-| Referanslar | PDD-01, MOD-AUTH, Karine.html |
+| Referanslar | PDD-01, PDD-04, MOD-AUTH, Karine.html |
 
 ## 1. Amaç
 
@@ -54,7 +54,7 @@ Bu bölüm `Karine.html` prototipinden türetilmiştir. Temsili sayılar, isimle
 | TC-HOME-004 | Cevaplanmamış soru boş bırakılmış | İlerleme artmaz. |
 | TC-HOME-005 | Aktif ders var, kullanıcı hiç soru cevaplamamış, dersin soru havuzu boş değil | Ders listelenir; ilerleme %0. |
 
-Paydada hangi yayın durumlarının sayılacağı, soru havuzu boşken davranış, arşivlenen soruların etkisi, oturum tamamlanmadan verilen cevapların hangi anda ilerlemeye işleneceği ve yüzde yuvarlama kuralı uygulama öncesi kesinleştirilecektir.
+Bu bölümün kesin kapsamı [PDD-04 Bölüm 15](../04-database-design.md) ile onaylandı: aktif uygun yayınlanmış sorular, yalnız farklı boş olmayan bireysel cevaplar, geri çekilmiş soru hariç, sunucu kabulünde güncelleme, aşağı yuvarlama ve boş havuzda %0. Düello cevapları bireysel ders ilerlemesini artırmaz. Projeksiyon mutabakatı ve offline kabul protokolü açık teknik karardır.
 
 ## 5. Yarım kalan soru oturumu — onaylanan kurallar
 
