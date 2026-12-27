@@ -155,3 +155,21 @@ Kesin yeni teknik test ID, fixture, kaynak/test yolu, komut ve SHA/PR kanıtı i
 Test edilen SHA, komut çıktıları, exit code ve CI koşum bağlantısı görev PR'ının açıklamasındadır. TC-SETUP-008 build kanıtı cihaz smoke testi değildir; NFR-UX-TC-006 bütünüyle NOT RUN kalır.
 
 Kesin dosyalar, test adları ve fixture'lar görev promptu Bölüm 9'dadır. Mevcut FR/BR/UI/API/SEC/NFR/E2E adaylarının durumları değişmemiştir.
+
+## PDD-UI-001 — Karine marka ve auth arayüzü (yerel önizleme)
+
+[Görev promptu](prompts/ui/01-brand-auth-preview.md) v1.0, proje sahibinin 27 Aralık 2026 tarihli yürütme talimatıyla `feature/auth-ui-foundation` branch'inde uygulandı. Kanıt yalnız arayüz önizlemesini kapsar: UI-AUTH-001 statik görünüm, UI-AUTH-002, 003 ve 005 form düzeyinde kısmidir. Gerçek Auth, form doğrulaması, UI-AUTH-004 ve bütün TC-AUTH/UI-AUTH-TC adayları NOT RUN kalır.
+
+| Test ID | Kaynak ve kapsam | Test dosyası veya komut | Beklenen | Tasarım / koşum |
+|---|---|---|---|---|
+| TC-UI-FOUNDATION-001 | UI-AUTH-002 (kısmi), PDD-05 9.1/9.3 | `test/features/auth/auth_preview_test.dart`: `shows original Karine brand and login form` | Varsayılan ekran giriş; özgün SVG, iki alan, iki link, kapalı gönderme butonu | APPROVED / PASS |
+| TC-UI-FOUNDATION-002 | UI-AUTH-003 (kısmi), PDD-05 9.4 | aynı dosya: `opens registration and returns to login` | Altı alan sabit sırada, yardımcı metinler, girişe dönüş | APPROVED / PASS |
+| TC-UI-FOUNDATION-003 | UI-AUTH-005 (kısmi), PDD-05 9.6 | aynı dosya: `opens reset form without sending email` | Tek e-posta alanı, kapalı gönderme, geri ve giriş linki | APPROVED / PASS |
+| TC-UI-FOUNDATION-004 | PDD-05 9.1 | aynı dosya: `password visibility is independent` | İki şifre alanı birbirinden bağımsız gösterilir ve gizlenir | APPROVED / PASS |
+| TC-UI-FOUNDATION-005 | NFR-027, PDD-05 3.3 | aynı dosya: `auth pages fit narrow large-text viewport` | 320×568 dp ve 1.3 yazı ölçeğinde taşma yok, son aksiyon erişilebilir | APPROVED / PASS |
+| TC-UI-FOUNDATION-006 | UI-AUTH-001 (statik, kısmi), PDD-05 9.2 | aynı dosya: `renders dark launch brand from local assets` | Koyu gradient, 185 dp işaret, KARINE; spinner ve zamanlayıcı yok | APPROVED / PASS |
+| TC-UI-FOUNDATION-007 | PDD-10 3.4 | `test/app/app_router_test.dart`: `only guest preview routes are available` | Dört rota; diğer, sorgulu ve fragmanlı adresler `/login` rotasına döner | APPROVED / PASS |
+| TC-UI-FOUNDATION-008 | NFR-030 | `test/architecture/check_architecture_test.dart`: üç test | Yeni graph kabul; yasak import, cycle, fazla/eksik dosya ve symlink ret | APPROVED / PASS |
+| TC-UI-FOUNDATION-009 | NFR-028 (kısmi), NFR-031/032/035/036 | `scripts/check_flutter.sh`, `scripts/test_check_docs.py`, `scripts/check_docs.py`, iki debug build, simülatör, CI | Tüm komutlar exit 0; giriş, kayıt ve açılış görüntüleri | APPROVED / sonuç görev PR'ında |
+
+Test edilen SHA, komut çıktıları, exit code, CI koşumu ve simülatör görüntüleri görev PR'ının açıklamasındadır. Kurulum ekranı kaldırıldığı için TC-SETUP-001–006 satırları yalnız PDD-SETUP-001 sürümünün tarihsel kaydıdır; yukarıdaki testler onların yeniden koşumu sayılmaz.

@@ -1,8 +1,9 @@
 import 'dart:io';
 
-/// Exact import headers of the only Dart files allowed in the foundation.
-/// The allowed graph is main -> app -> app_router -> foundation_status_page,
-/// so any other edge, including a cycle, breaks a header comparison.
+/// Exact import headers of the only Dart files allowed in the app.
+/// The allowed graph is main -> app -> router and theme, router -> auth
+/// pages, pages -> auth widgets and shared, widgets -> shared. Any other
+/// edge, including a cycle, breaks a header comparison.
 const Map<String, String> _allowedHeaders = {
   'lib/main.dart': '''
 import 'package:flutter/foundation.dart';
@@ -17,17 +18,84 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:karine_app/app/routing/app_router.dart';
+import 'package:karine_app/shared/theme/karine_theme.dart';
 
 ''',
   'lib/app/routing/app_router.dart': '''
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:karine_app/app/foundation/foundation_status_page.dart';
+import 'package:karine_app/features/auth/presentation/pages/forgot_password_page.dart';
+import 'package:karine_app/features/auth/presentation/pages/launch_page.dart';
+import 'package:karine_app/features/auth/presentation/pages/login_page.dart';
+import 'package:karine_app/features/auth/presentation/pages/register_page.dart';
 
 ''',
-  'lib/app/foundation/foundation_status_page.dart': '''
+  'lib/features/auth/presentation/pages/forgot_password_page.dart': '''
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import 'package:karine_app/features/auth/presentation/widgets/auth_field.dart';
+import 'package:karine_app/features/auth/presentation/widgets/auth_layout.dart';
+
+''',
+  'lib/features/auth/presentation/pages/launch_page.dart': '''
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import 'package:karine_app/shared/theme/karine_colors.dart';
+import 'package:karine_app/shared/widgets/karine_brand.dart';
+
+''',
+  'lib/features/auth/presentation/pages/login_page.dart': '''
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import 'package:karine_app/features/auth/presentation/widgets/auth_field.dart';
+import 'package:karine_app/features/auth/presentation/widgets/auth_layout.dart';
+
+''',
+  'lib/features/auth/presentation/pages/register_page.dart': '''
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import 'package:karine_app/features/auth/presentation/widgets/auth_field.dart';
+import 'package:karine_app/features/auth/presentation/widgets/auth_layout.dart';
+
+''',
+  'lib/features/auth/presentation/widgets/auth_field.dart': '''
+import 'package:flutter/material.dart';
+
+''',
+  'lib/features/auth/presentation/widgets/auth_layout.dart': '''
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:go_router/go_router.dart';
+
+import 'package:karine_app/shared/theme/karine_colors.dart';
+import 'package:karine_app/shared/widgets/karine_brand.dart';
+
+''',
+  'lib/shared/theme/karine_colors.dart': '''
+import 'package:flutter/painting.dart';
+
+''',
+  'lib/shared/theme/karine_theme.dart': '''
+import 'package:flutter/material.dart';
+
+import 'package:karine_app/shared/theme/karine_colors.dart';
+
+''',
+  'lib/shared/widgets/karine_brand.dart': '''
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+
+import 'package:karine_app/shared/theme/karine_colors.dart';
 
 ''',
 };

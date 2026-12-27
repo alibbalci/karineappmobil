@@ -28,7 +28,24 @@ FLUTTER_FILES = {
     "lib/main.dart",
     "lib/app/app.dart",
     "lib/app/routing/app_router.dart",
+    # Removed by PDD-UI-001; the deletion is part of its diff.
     "lib/app/foundation/foundation_status_page.dart",
+    "lib/features/auth/presentation/pages/forgot_password_page.dart",
+    "lib/features/auth/presentation/pages/launch_page.dart",
+    "lib/features/auth/presentation/pages/login_page.dart",
+    "lib/features/auth/presentation/pages/register_page.dart",
+    "lib/features/auth/presentation/widgets/auth_field.dart",
+    "lib/features/auth/presentation/widgets/auth_layout.dart",
+    "lib/shared/theme/karine_colors.dart",
+    "lib/shared/theme/karine_theme.dart",
+    "lib/shared/widgets/karine_brand.dart",
+    "assets/brand/mark-full-dark.svg",
+    "assets/brand/mark-small-light.svg",
+    "assets/brand/mark-small-dark.svg",
+    "assets/fonts/Inter.ttf",
+    "assets/fonts/Inter-OFL.txt",
+    "assets/fonts/PlayfairDisplay.ttf",
+    "assets/fonts/PlayfairDisplay-OFL.txt",
     "scripts/check_architecture.dart",
     "scripts/check_toolchain.dart",
     "scripts/check_docs.py",
@@ -37,9 +54,16 @@ FLUTTER_FILES = {
     "test/app/foundation_status_test.dart",
     "test/app/app_router_test.dart",
     "test/architecture/check_architecture_test.dart",
+    "test/features/auth/auth_preview_test.dart",
     ".github/workflows/ci.yml",
 }
 FLUTTER_PREFIXES = ("android/", "ios/")
+# Verbatim upstream licenses with trailing spaces; check_toolchain.dart pins
+# their bytes, so only these two files skip the whitespace check.
+VERBATIM_FILES = (
+    "assets/fonts/Inter-OFL.txt",
+    "assets/fonts/PlayfairDisplay-OFL.txt",
+)
 
 SECRET_PATTERNS = {
     "private-key": re.compile(r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY"),
@@ -178,7 +202,10 @@ def check(base, head, cwd=None):
     )
     scope = classify(changed)
 
-    whitespace = git("diff", "--check", base, head, cwd=cwd)
+    whitespace = git(
+        "diff", "--check", base, head, "--", ".",
+        *(f":(exclude,literal){path}" for path in VERBATIM_FILES), cwd=cwd,
+    )
     if whitespace.returncode != 0:
         # The report repeats file content, so only file and line are shown.
         places = re.findall(rb"^(.+:\d+): ", whitespace.stdout, re.MULTILINE)

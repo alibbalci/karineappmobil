@@ -5,8 +5,6 @@ const _flutterVersion = '3.47.5';
 const _flutterRevision = '6a19cca56475dbfba1478ee68d7bd0c2ef891da1';
 const _dartVersion = '3.13.4';
 const _appId = 'tr.com.karineapp.mobile';
-const _wrapperJarSha256 =
-    '621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8';
 const _distributionSha256 =
     '69da9326e9172e435e986b750a438985ebd0b5ba2b908150f4e04b3be18f15d1';
 
@@ -43,21 +41,54 @@ dependencies:
     sdk: flutter
   flutter_riverpod: 3.5.0
   go_router: 18.2.1
+  flutter_svg: 2.6.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: 6.0.0
 flutter:
   uses-material-design: true
+  assets:
+    - assets/brand/mark-full-dark.svg
+    - assets/brand/mark-small-light.svg
+    - assets/brand/mark-small-dark.svg
+    - assets/fonts/Inter-OFL.txt
+    - assets/fonts/PlayfairDisplay-OFL.txt
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter.ttf
+    - family: PlayfairDisplay
+      fonts:
+        - asset: assets/fonts/PlayfairDisplay.ttf
 ''';
 
 const Map<String, (String, String)> _lockedDirectPackages = {
   'flutter_riverpod': ('direct main', '3.5.0'),
   'go_router': ('direct main', '18.2.1'),
+  'flutter_svg': ('direct main', '2.6.0'),
   'flutter_lints': ('direct dev', '6.0.0'),
 };
 
-const _wrapperJar = 'android/gradle/wrapper/gradle-wrapper.jar';
+/// Binary and verbatim files whose bytes are pinned by the approved prompts.
+const Map<String, String> _pinnedHashes = {
+  'android/gradle/wrapper/gradle-wrapper.jar':
+      '621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8',
+  'assets/brand/mark-full-dark.svg':
+      'ba103fe22225230d4c99fc34cc2506fbd95b074899e3bd227cae453f9335f1b7',
+  'assets/brand/mark-small-light.svg':
+      'c8ff7312f3f9305f8435ec3431b29a273c2c25c57bdfa16b8912ff41d397f08f',
+  'assets/brand/mark-small-dark.svg':
+      '9334eb8926236e0af555d650d5add8a54c9f5dd84751e630e80d0dc94ed89615',
+  'assets/fonts/Inter.ttf':
+      '29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031',
+  'assets/fonts/Inter-OFL.txt':
+      '5b9321a4298cfeb6b34354164a1c3afc3db114569984c502b9b35d988fd58c57',
+  'assets/fonts/PlayfairDisplay.ttf':
+      'c40f2293766a503bc70cce9e512ef844a4ccb7cbcde792fe2ea31d191917d8d6',
+  'assets/fonts/PlayfairDisplay-OFL.txt':
+      '566be814f8e96e93dfa16101331557eb6b5467e9e03f627c0910fe93ca12300e',
+};
 const _requiredFiles = [
   '.metadata',
   'android/build.gradle.kts',
@@ -110,7 +141,9 @@ Future<void> main(List<String> arguments) async {
   _requiredFiles.forEach(_read);
   _checkForbiddenFiles(Directory('.'));
   await _checkSdk();
-  await _checkWrapperJar();
+  for (final MapEntry(key: path, value: hash) in _pinnedHashes.entries) {
+    await _checkHash(path, hash);
+  }
 
   if (_errors.isEmpty) {
     stdout.writeln('TOOLCHAIN OK');
@@ -400,21 +433,17 @@ Future<void> _checkSdk() async {
   );
 }
 
-Future<void> _checkWrapperJar() async {
-  if (!File(_wrapperJar).existsSync()) {
-    _errors.add('$_wrapperJar: missing-file');
+Future<void> _checkHash(String path, String expected) async {
+  if (!File(path).existsSync()) {
+    _errors.add('$path: missing-file');
     return;
   }
   String output;
   try {
-    final result = await Process.run('shasum', ['-a', '256', _wrapperJar]);
+    final result = await Process.run('shasum', ['-a', '256', path]);
     output = result.exitCode == 0 ? '${result.stdout}' : '';
   } on ProcessException {
-    output = await _run('sha256sum', [_wrapperJar]);
+    output = await _run('sha256sum', [path]);
   }
-  _expect(
-    '$_wrapperJar sha256',
-    _wrapperJarSha256,
-    output.trim().split(RegExp(r'\s+')).first,
-  );
+  _expect('$path sha256', expected, output.trim().split(RegExp(r'\s+')).first);
 }
