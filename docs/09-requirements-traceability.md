@@ -3,8 +3,8 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | PDD-09 |
-| Sürüm | 0.4 |
-| Durum | DRAFT — modül, API, UI ve güvenlik tasarımı indeksi |
+| Sürüm | 0.5 |
+| Durum | DRAFT — modül, API, UI, güvenlik ve NFR tasarım indeksi |
 | Referans | PDD-00, PDD-02 ve modül kaynakları |
 
 Her FR/BR, gelecekte PDD görev kimliği, kesin TC kimliği, test dosyası ve PR ile eşleştirilecektir. Aşağıdaki tablo yalnızca mevcut doküman envanteridir; FR ve TC aralıklarının aynı satırda bulunması aralıktaki her testin her gereksinimi doğruladığı anlamına gelmez.
@@ -52,7 +52,7 @@ Mevcut durumda hiçbir uygulama kodu ve çalıştırılmış modül testi bulunm
 
 ## UI tasarım ve aday kabul testi indeksi
 
-[PDD-05 v1.0](05-ui-ux-guidelines.md) 27 Aralık 2026 tarihli proje sahibi onayıyla onaylandı. Bu bölüm ekran ve UI aday test kapsamını modül düzeyinde eşleştirir; bir satırdaki her testin her FR'yi doğruladığı anlamına gelmez. Tek tek FR/BR → test fixture → test dosyası → PDD görev/PR eşleştirmesi ve gerçek test sonuçları uygulama aşamasında doldurulur.
+[PDD-05 v1.2](05-ui-ux-guidelines.md) 27 Aralık 2026 tarihli proje sahibi onayıyla onaylandı. Bu bölüm ekran ve UI aday test kapsamını modül düzeyinde eşleştirir; bir satırdaki her testin her FR'yi doğruladığı anlamına gelmez. Tek tek FR/BR → test fixture → test dosyası → PDD görev/PR eşleştirmesi ve gerçek test sonuçları uygulama aşamasında doldurulur.
 
 | FR kapsamı | Ekran/durum kimliği | PDD-05 bölüm | UI aday test kimliği | Uygulama/doğrulama |
 |---|---|---|---|---|
@@ -71,7 +71,7 @@ Ekran ve aday test sayısı: **26 bağımsız fonksiyonel ekran, 183 benzersiz U
 
 ## Güvenlik sözleşmesi aday test indeksi
 
-[PDD-06 v0.11](06-authentication-authorization.md) Bölüm 2–10, 27 Aralık 2026 tarihli onaylı güvenlik kararları. Aşağıdaki indeks 125 benzersiz SEC aday test kimliğini kapsar; doğrudan FR→TC birebir eşleme değildir.
+[PDD-06 v0.12](06-authentication-authorization.md) Bölüm 2–10, 27 Aralık 2026 tarihli onaylı güvenlik kararları. Aşağıdaki indeks 125 benzersiz SEC aday test kimliğini kapsar; doğrudan FR→TC birebir eşleme değildir.
 
 | Alan | SEC aday aralığı | Adet | Durum |
 |---|---|---:|---|
@@ -86,3 +86,17 @@ Ekran ve aday test sayısı: **26 bağımsız fonksiyonel ekran, 183 benzersiz U
 | App Check, abuse, secret/IAM, FCM | SEC-OPS-TC-001–012 | 12 | DRAFT / NOT RUN |
 
 Toplam **125** aday. PDD-06 11.2 SEC-GATE-01–04: tasarım incelemesi, uygulama PR otomatik testleri, ayrı dev/cihaz ve yayın öncesi güvenlik doğrulaması. Gerçek test komutu, fixture, dosya yolu, CI sonucu ve PR henüz yok; uygulama promptuna birebir eşleme zorunlu.
+
+## Fonksiyonel olmayan gereksinimler ve aday test indeksi
+
+[PDD-07 v1.0](07-non-functional-requirements.md) — 27 Aralık 2026 onayı; 36 ölçülebilir NFR ve 40 benzersiz aday test. Bu indeks gerçek test sonucu değildir; her uygulama promptunda birebir NFR/FR/BR ve TC eşlemesi, fixture, komut, dosya, PR ve sonuç tutulur.
+
+| NFR alanı | Gereksinim aralığı | Aday test aralığı | Adet | Durum |
+|---|---|---|---:|---|
+| Performans | NFR-001–007 | NFR-PERF-TC-001–008 | 8 | DRAFT / NOT RUN |
+| Kapasite, kaynak, maliyet | NFR-008–014 | NFR-CAP-TC-001–008 | 8 | DRAFT / NOT RUN |
+| Güvenilirlik/recovery | NFR-015–022 | NFR-REL-TC-001–010 | 10 | DRAFT / NOT RUN |
+| Erişilebilirlik/platform | NFR-023–029 | NFR-UX-TC-001–007 | 7 | DRAFT / NOT RUN |
+| Bakım, güvenlik, kabul | NFR-030–036 | NFR-QUAL-TC-001–007 | 7 | DRAFT / NOT RUN |
+
+Toplam 40 aday; PDD-08 test planı ve PDD-10 coding standardında kesin doğrulama komutları/fixture/coverage hariç tutma ve CI gereksinimleri tanımlanacak. 50 eşzamanlı test kullanıcı/5.000 soru fixture hedefi, performans p95, RPO/RTO ve Android/iOS gerçek ölçümü henüz yoktur. NFR onaylı olması test PASS anlamına gelmez.

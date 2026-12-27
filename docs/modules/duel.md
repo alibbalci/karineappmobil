@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | MOD-DUEL |
-| Sürüm | 0.12 |
+| Sürüm | 0.13 |
 | Durum | DRAFT — temel fonksiyonel kararlar belirlendi; teknik sözleşmeler açık |
 | Referanslar | PDD-01, PDD-11, MOD-AUTH, MOD-HOME, MOD-PRACTICE, Karine.html |
 
@@ -246,3 +246,7 @@ Bu doküman uygulama başlatma izni vermez.
 ### PDD-06 güvenlik uyumu
 
 PDD-06 4–5: askıya alınan/silinen hesabın sonuçlanmamış düellosu veya daveti güvenilir şekilde CANCELLED/ACCOUNT_SUSPENDED veya ACCOUNT_DELETED; yeni sonuç/LP ve rekabet kazanımı yok. Önceki kesinleşmiş karşı tarafın kendi sonucu ve cevapları korunur; silinmiş rakibin eski kimliği ve kişisel skoru dönmez. 20/dk tam username araması, 10/saat yeni davet, mevcut aktif limitler ayrıca uygulanır (PDD-06 10.2).
+
+### PDD-07 kalite uyumu
+
+Gelen davetler 20/sayfa, incomingCursor/incomingNextCursor ve ilgili güncel güvenli lobi item'ı; eski davet için bildirimden getDuelState ile yetkili detay (PDD-11 7.6/8.3). Kuyruk/bekleme 15 sn en sık, tek in-flight görünür poll; düello cevap/sync istemci beklemesi 5 sn, güvenilir sunucu 30 sn soru deadline değişmez. 50 eşzamanlı kullanıcı yük testi ve 1,5 sn warm p95 cevap hedefi PDD-07; gerçek ölçüm yok.

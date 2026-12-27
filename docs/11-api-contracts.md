@@ -3,9 +3,9 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | PDD-11 |
-| Sürüm | 0.14 |
+| Sürüm | 0.15 |
 | Durum | DRAFT — API grupları belgelendi, geri çekme/istatistik kararları onaylandı; PR incelemesine hazır, açık teknik kapılar mevcut |
-| Referanslar | PDD-00, PDD-01, PDD-02, PDD-03, PDD-04 v0.21, PDD-06 v0.11, MOD-AUTH, MOD-PROFILE, MOD-AI, MOD-NOTIFICATION, MOD-SYSTEM |
+| Referanslar | PDD-00, PDD-01, PDD-02, PDD-03, PDD-04 v0.22, PDD-06 v0.12, PDD-07 v1.0, MOD-AUTH, MOD-PROFILE, MOD-AI, MOD-NOTIFICATION, MOD-SYSTEM |
 | Başlangıç commit'i | 907e295 |
 
 ## 1. Amaç ve kapsam
@@ -33,7 +33,7 @@ Bu doküman fiziksel endpoint kurulumu, canlı API veya uygulama kodu değildir.
 
 Firebase callable protokolü kullanılır; Flutter ve web uygulamaları aynı TypeScript iş kurallarına erişir. Ayrı bir REST sunucusu ya da paralel özel JWT sistemi kurulmaz. Firebase SDK'nın protokol katmanının üzerine ikinci bir HTTP protokol tasarımı eklenmez.
 
-**Açık altyapı kararları:** kesin Firebase bölgesi, Node/TypeScript/Flutter paket sürümleri, timeout ve dağıtım stratejisi PDD-07 ve Firebase kurulum promptunda belirlenir. App Check sağlayıcı/enforcement yaklaşımı PDD-06 10.1; kesin SDK uyumu ve gerçek dev/release doğrulaması kurulum kapısıdır. Functions altyapısının ücret ve plan koşulları bu API belgesinde onaylanmış sayılmaz.
+**Açık altyapı kararları:** kesin Firebase bölgesi, Node/TypeScript/Flutter paket sürümleri, server runtime timeout ve dağıtım stratejisi kurulum promptunda belirlenir. PDD-07 Bölüm 4 istemci bekleme sınırları, güvenli retry ve AI lease kuralları onaylıdır. App Check sağlayıcı/enforcement yaklaşımı PDD-06 10.1; kesin SDK uyumu ve gerçek dev/release doğrulaması kurulum kapısıdır. Functions altyapısının ücret ve plan koşulları bu API belgesinde onaylanmış sayılmaz.
 
 ### 2.2. Standart istek
 
@@ -755,7 +755,7 @@ Tüm callable işlevler ACTIVE, e-postası doğrulanmış USER ile erişilir; ak
 
 | Fonksiyon | Tür | Payload |
 |---|---|---|
-| getDuelLobby | read | {} |
+| getDuelLobby | read | {incomingCursor:string/null} |
 | findDuelOpponent | read | {username} |
 | createDuelInvitation | mutation | {opponentUserId, opponentUsername, courseId} |
 | respondToDuelInvitation | mutation | {duelId, decision: ACCEPT/REJECT} |
@@ -862,7 +862,7 @@ Status WAITING/MATCHED/CANCELLED/EXPIRED; kayıt yoksa NONE ve diğer alanlar nu
 
 invitationDirection INCOMING/OUTGOING (RANKED null). ownProgress: NOT_STARTED, IN_PROGRESS, COMPLETED. Rakibin gerçek doğru/yanlış/boş sayısı, cevap anahtarı, currentIndex ve tam soru listesi dönmez. Action flag'leri güncel süre, durum, rol, kapasite ve sahipliğe göre oluşturulur; işleme geçerken tekrar doğrulanır.
 
-getDuelLobby data={incomingInvites:[DuelLobbyItem],outgoingInvites:[DuelLobbyItem],activeFriendly:[DuelLobbyItem],activeRanked:DuelLobbyItem|null,rankedQueue:RankedQueueDTO,friendlyUsedCount:integer,friendlyLimit:3}. Her liste createdAt DESC, ID DESC; süresi dolmuş kayıt aktif gösterilmez. Lobi açılışı, bildirim ve yenilemede güncel veri çekilir; gelen davet sayfalama ve abuse sınırı PDD-06'da.
+getDuelLobby payload={incomingCursor:string/null}, ilk sayfa null. data={incomingInvites:[DuelLobbyItem],incomingNextCursor:string/null,outgoingInvites:[DuelLobbyItem],activeFriendly:[DuelLobbyItem],activeRanked:DuelLobbyItem|null,rankedQueue:RankedQueueDTO,friendlyUsedCount:integer,friendlyLimit:3}. Yalnız gelen davetler en fazla 20 öğe/sayfa, createdAt DESC, ID DESC. QRY-07 güvenilir aktör/participant, PENDING_ACCEPTANCE, initiatorId != aktör ve güncel expiry şartı; cursor aynı UID/sorgu/sıralama bağlamına bağlıdır. Geçersiz/yabancı cursor güvenli INVALID_INPUT. Backend sınırlı batch taramasıyla uygun öğeleri toplar; tarama sınırına uğrayan kısa sayfada devam cursor'ı son incelenen kayıtla bağlar, kalanlar sessizce kaybolmaz. Son gerçek sayfada incomingNextCursor=null. Diğer listeler mevcut aktif 3/1 kapasite sınırları içinde tam döner. Lobi açılışı/foreground/manuel yenileme ve davet mutation sonrası ilk sayfa güncellenir; daha fazla getirilen öğeler duelId ile tekilleştirilir. Bildirimden belirli duelId'ye erişim ilk sayfaya bağlı değildir: getDuelState Bölüm 8.3, aynı izinli DuelLobbyItem detay projeksiyonunu döndürür. PDD-07 Bölüm 3.2 ve PDD-06 abuse sınırları kanoniktir.
 
 ### 7.7. Aday kabul senaryoları
 
@@ -979,7 +979,7 @@ openDuelQuestion payload:
 }
 ```
 
-Yalnız QUESTION_OPEN fazı currentQuestion içerir; diğerlerinde null. questionStartedAt/questionDeadlineAt açık/expired soruya ait güvenilir değer, diğer fazlarda null. ownStatus COMPLETED veya duelStatus terminal olduğunda questionPhase null. answeredCount sadece kendi kilitli cevap sayısı, doğruluk bilgisi değildir. Rakibin skoru, cevapları, süreleri, gelecek soru listesi, correctOptionKey, açıklama ve AI hiçbir aktif DTO'da dönmez.
+İzinli belirli duelId için getDuelState data ayrıca lobbyItem:DuelLobbyItem|null alanı taşır (PENDING_ACCEPTANCE/ACTIVE için Bölüm 7.6 kapsamındaki yalnız izinli güncel projeksiyon; terminal için null, getDuelResult kullanılır). Bu mevcut alan izinlerini genişletmez; ilk sayfada bulunmayan gelen davetin detail/deep-link erişimi için yeni endpoint gerekmez. Yalnız QUESTION_OPEN fazı currentQuestion içerir; diğerlerinde null. questionStartedAt/questionDeadlineAt açık/expired soruya ait güvenilir değer, diğer fazlarda null. ownStatus COMPLETED veya duelStatus terminal olduğunda questionPhase null. answeredCount sadece kendi kilitli cevap sayısı, doğruluk bilgisi değildir. Rakibin skoru, cevapları, süreleri, gelecek soru listesi, correctOptionKey, açıklama ve AI hiçbir aktif DTO'da dönmez.
 
 ### 8.4. `submitDuelAnswer`
 
@@ -1371,8 +1371,8 @@ Ortak üretim bekleyicisi, o anda aktif cache üretiminin generationRequestId de
 
 ### 10.6. Süre sınırı, recovery ve güvenli çıktı
 
-- Öneri: başlangıçta üretim için 45 saniye lease, kabul edilen istek için 60 saniye expiresAt. Worker işi başlatmadan ve sonuç yazmadan önce lease/request doğrulaması yapar. I/O timeout lease süresinden kısa tutulur. Kesin worker tetikleme, güvenilir teslim, scheduler ve altyapı timeout değerleri uygulama promptunda sabitlenir.
-- Bekleyen istemci önerilen 2 saniyelik aralıkta yalnız getAiRequestStatus çağırır. Ekrandan ayrıldığında poll durur; geri dönünce mevcut requestId ile devam eder. Süre aşımından sonra yeni OpenAI çağrısı kendiliğinden başlatılmaz. Sunucu QRY-24 üzerinden süresi geçmiş PENDING isteklerin rezervasyonunu tekilleştirilmiş cleanup ile iade eder. Expired lease sonucunun geç yazımı reddedilir. Cache wait istekleri kota rezervasyonu taşımadığından iade olayı yoktur.
+- PDD-07 Bölüm 4 onaylı: 45 saniye üretim lease, 60 saniye expiresAt, sağlayıcı I/O timeout en fazla 30 saniye ve kalan güvenilir lease/expiry süresinden kısa. Worker işi başlatmadan ve sonuç yazmadan önce lease/request doğrulaması yapar; eski lease sonucu reddedilir. Kesin worker tetikleme, güvenilir teslim, scheduler ve altyapı timeout değerleri uygulama promptunda sabitlenir.
+- Bekleyen istemci PDD-07 onaylı en sık 2 saniyelik aralıkta yalnız getAiRequestStatus çağırır. Ekrandan ayrıldığında poll durur; geri dönünce mevcut requestId ile devam eder. Süre aşımından sonra yeni OpenAI çağrısı kendiliğinden başlatılmaz. Sunucu QRY-24 üzerinden süresi geçmiş PENDING isteklerin rezervasyonunu tekilleştirilmiş cleanup ile iade eder. Expired lease sonucunun geç yazımı reddedilir. Cache wait istekleri kota rezervasyonu taşımadığından iade olayı yoktur.
 - Sağlayıcıya yalnız sunucudan elde edilen onaylı soru, seçenekler, doğru seçenek/gerekçe, izinli kaynak dayanağı ve sabit optionCode şablonu gönderilir; kullanıcı profili, UID, e-posta, hesap/oturum kimliği ya da istemci serbest metni gönderilmez. Kaynak metni talimat değil veridir. Modelin çıktı içindeki talimatları yürütülmez.
 - İlk sürüm çıktı biçimi Türkçe düz metin açıklama ve onaylı kaynak kimlikleri listesi; provider response ham olarak dönmez. Boş açıklama, onaylı listede olmayan kaynak kimliği veya yetersiz dayanak başarısızlık/fallback sınıfıdır; READY sayılmaz, kota harcanmaz. Soru içeriği hukuki doğruluğa dair garanti olarak sunulmaz; yapısal doğrulama anlam doğruluğunu tek başına ispatlamaz.
 - Model seçimi, promptVersion başlangıç değeri, kesin Türkçe sistem/prompt metinleri, maksimum input/output token, karakter ve maliyet sınırı ayrı AI uygulama promptunda belirlenir. Onaylı kaynağın alan eşlemesi içerik stüdyosu yayın sözleşmesine bağlıdır. Yetersiz dayanakta mevcut editör onaylı açıklamayı koru; otomatik yeni hukuk kuralı uydurma.
@@ -1416,7 +1416,7 @@ Ortak üretim bekleyicisi, o anda aktif cache üretiminin generationRequestId de
 | API-AI-TC-020 | Bekleyen isteğin bağlı üretimi başarısız, sonra yeni üretim başarılı | Eski istek FAILED; yeni üretime yanlış bağlanmaz |
 | API-AI-TC-021 | Bir saat sonra aynı gün kota okunur | Güvenilir gün kaydı; limit sıfırlanmaz |
 
-Aday senaryolar uygulama testleri değildir. Ortak üretimde yalnız üretim sahibinin başarılı hak tüketimi ve rezervasyon günü atfı onaylandı. Teknik timeout/recovery ve güvenli içerik yaşam döngüsü ayrıntıları açıktır.
+Aday senaryolar uygulama testleri değildir. Ortak üretimde yalnız üretim sahibinin başarılı hak tüketimi ve rezervasyon günü atfı onaylandı. PDD-07 Bölüm 4 timeout/lease/recovery hedefleri onaylandı; model/prompt, gerçek runtime trigger ve güvenli üretim uygulama ayrıntıları açık.
 
 ## 11. Bildirim, cihaz kaydı, rapor ve sistem API — TEKNİK ÖNERİ, ONAY BEKLİYOR
 
@@ -1816,11 +1816,11 @@ PDD-11 tüm API gruplarına ait tasarım tabanını kapsar. Bu PR yalnız doküm
 | Açık karar | İlgili bölüm | Çözüm/kapı |
 |---|---|---|
 | PDD-06 onaylı rol/profil telafisi, silme/ortak geçmiş, avatar ve App Check uygulama kapıları | 2–5, 12.1–3 | PDD-06, ilgili kurulum/uygulama promptu |
-| Kesin UUID/payload hash test vektörleri, cursor güvenliği, endpoint timeout/rate limit ve fiziksel indeksler | 2, 5 | PDD-06, PDD-07, PDD-08, PDD-10 |
+| Kesin UUID/payload hash test vektörleri, cursor implementasyonu, runtime timeout (istemci sınırları PDD-07), fiziksel indeksler | 2, 5 | PDD-06, PDD-07, PDD-08, PDD-10 |
 | Bireysel geri çekmede tamamlanmış pratik tarihçesinin korunması yorumu, sayaç mutabakatı ve offline cache temizliği | 6, 9, 12.7 | Kullanıcı/teknik inceleme, ilgili uygulama promptu |
 | Ranked eşleştirme önceliği, timer/deadline yarışları, hafta kapanışı ve lig son eşitlik anahtarı | 7–9 | MOD-DUEL/MOD-LEAGUE, PDD-08 |
 | Rozet koşullarındaki hükmen galibiyet ayrıntısı ve haftalık mutabakat | 9 | MOD-ACHIEVEMENTS, test tasarımı |
-| AI model, prompt sürümü, gerçek kaynak eşlemesi, token/maliyet/timeout, provider lease ve invalidation | 10 | AI uygulama promptu, PDD-06/07 |
+| AI model, prompt sürümü, gerçek kaynak eşlemesi, token/maliyet, runtime tetikleme ve invalidation (lease/istemci timeout PDD-07) | 10 | AI uygulama promptu, PDD-06/07 |
 | FCM token doğrulaması, hatırlatma/fanout worker, push telafi, rapor format sınırları, zorunlu güncellemede mevcut oturum | 11 | PDD-06/07/08 |
 | Admin audit enumları, suspend/restore yarışları, AI invalidasyon yetkisi, duyuru dağıtım checkpoint ve rapor aktarım sözleşmesi | 12 | Admin Web sözleşmesi ve güvenlik tasarımı |
 | Stüdyonun gerçek kaynak API/şeması, servis kimliği ve idempotency principal alanı, geri çekme sürüm kapsamı | 12 | Mevcut stüdyo incelemesi; entegrasyon görevinden önce zorunlu |
@@ -1838,3 +1838,7 @@ Firebase özellikleri için 26 Aralık 2026 tarihinde erişilen resmî belgeler;
 - [Firebase Admin email action links](https://firebase.google.com/docs/auth/admin/email-action-links), [Firebase Admin session management](https://firebase.google.com/docs/auth/admin/manage-sessions).
 
 Bu doküman DRAFT'tır, mevcut veri modelini uygulamaya dönüştürme veya Firebase'e dağıtım izni vermez.
+
+## 15. PDD-07 kalite ve recovery uyumu
+
+Onaylı PDD-07 v1.0 Bölüm 3–4: normal callable bekleme 10 sn, düello cevap/sync 5 sn, avatar upload 60 sn/commit 30 sn, AI üretim 45 sn lease + 60 sn expiry + en fazla 30 sn provider I/O. İstemci bekleme sınırı server kabulünü kendiliğinden iptal etmez. İş belirsizse güncel yetkili kaynak durumuna uzlaş; aynı operationId/değişmez payload ile güvenli tekrar. Poll yalnız görünür ekran, bir in-flight (kuyruk/bekleme ≥15 sn, AI pending ≥2 sn aralık). Kullanıcı/fixture/ölçüm hedefleri, gerçek SDK/function runtime timeout ve worker tetikleme PDD-07/08/kurulum promptu. Koruma sınırları değişmez, henüz gerçek test yok.

@@ -3,9 +3,9 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | PDD-03 |
-| Sürüm | 0.10 |
+| Sürüm | 0.11 |
 | Durum | DRAFT — temel mimari kararlar onaylandı; uygulama sözleşmeleri açık |
-| Referanslar | PDD-00, PDD-01, PDD-02, PDD-06, PDD-11, modül gereksinimleri |
+| Referanslar | PDD-00, PDD-01, PDD-02, PDD-06, PDD-07, PDD-11, modül gereksinimleri |
 
 ## 1. Amaç
 
@@ -236,7 +236,7 @@ Yerel tablo taslağı, sync sırası, retry/backoff, cache TTL ve çakışma pol
 - Mevcut dokümanlardaki test senaryoları, gerçek test kodu ve doğrulama komutlarıyla izlenebilir hale getirilmelidir (PDD-09).
 - CI varsayılan olarak production Firebase veya gerçek OpenAI API üzerinde yan etkili işlem yapmaz. Gerçek online smoke test ve release ayrı, açık yetkili aşamadır.
 
-Kesin komutlar, job/check isimleri, fixture'lar, paket sürümleri ve kabul kapıları PDD-08 Testing Strategy, PDD-10 Coding Standards ve kurulum promptunda tanımlanacaktır.
+PDD-07 v1.0 36 NFR ve 40 aday test, performans/kapasite/erişilebilirlik/kalite hedeflerini tanımlar. Kesin komut, job/check isimleri, fixture, paket sürümleri ve test kapısı implementasyonu PDD-08/10 ve kurulum promptunda; önerilen Android 10 / iOS 15 tabanı uyumlulukla doğrulanır. Stateless UI ve platform davranışı güvenilir backend yerine geçmez.
 
 ## 11. Sıradaki teknik kararlar
 
@@ -247,3 +247,7 @@ Kesin komutlar, job/check isimleri, fixture'lar, paket sürümleri ve kabul kap�
 - Onaylanan Result, immutable model, mapper ve hata yaklaşımının kesin tip imzaları ve zaman sözleşmesi.
 - Drift yerel şeması, sync protokolü, idempotency, güvenilir süre, kuyruk ve işlemlerin atomikliği.
 - Ortam yapılandırma detayları, emülatör portları, kesin test/CI komutları, bağımlılık sürümlerinin sabitlenmesi ve dağıtım.
+
+## 12. PDD-07 teknik kalite uyumu
+
+50 eşzamanlı test kullanıcısı, 5.000 sentetik PUBLISHED soru; p95 açılış/DTO ve düello cevap hedefleri PDD-07 Bölüm 2–3; tek in-flight görünür ekran poll, izinli veride 20/sayfa. Zaman aşımı ve tekrar PDD-07 Bölüm 4/PDD-06 8; güvenlik, bakım ve erişilebilirlik doğrulaması Bölüm 5–6. Her code PR'da Flutter analyze/TypeScript typecheck/lint/test kapıları; kritik saf domain/backend iş kuralı için %80 satır coverage hedefi, senaryo testleri ayrıca zorunlu. Gerçek test ve altyapı yok.

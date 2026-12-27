@@ -3,10 +3,10 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | PDD-06 |
-| Sürüm | 0.11 |
+| Sürüm | 0.12 |
 | Durum | DRAFT — Bölüm 2–10 kararları onaylandı; doğrulama planı ve belge uyumu PR incelemesine hazır; açık uygulama kapıları mevcut |
 | Başlangıç commit'i | 49f5da9 (PR #6 sonrası main) |
-| Referanslar | PDD-03 v0.10, PDD-04 v0.21, PDD-05 v1.1, PDD-11 v0.14, MOD-AUTH, MOD-PROFILE, MOD-SYSTEM |
+| Referanslar | PDD-03 v0.11, PDD-04 v0.22, PDD-05 v1.2, PDD-07 v1.0, PDD-11 v0.15, MOD-AUTH, MOD-PROFILE, MOD-SYSTEM |
 
 ## 1. Amaç ve kapsam
 
@@ -249,7 +249,7 @@ Kaynak: FR-AUTH-008, PDD-04 Bölüm 17.2, PDD-11 Bölüm 3.7, 8.7, 9.4, 10 ve 11
 - İlk kabul transaction'ı Auth UID, güncel hesap ve reauth koşullarını doğrular, profil varsa yalnız USER rolünü kabul eder, job lock ile `users.status=DELETING`, deletionRequestedAt, deletionOperationId ve minAuthTimeSec değerini atomik set eder. ADMIN provisioning rezervasyonu, başka rol veya yanlış UID reddedilir. Profil eksikliği senaryosunda Auth e-posta/şifre kimliği ve güvenilir provisioning/silme kilidi kontrol edilir; profil oluşturma aynı lock belgesini transaction'da okumalı, job varsa yeni USER kaydı oluşturamaz. Korumalı tüm modül ve izinli doğrudan Rules için eksik/DELETING profil yetki vermez.
 - `getSessionState` mevcut geçerli Auth için job varsa ACCOUNT_DELETING bildirir; PROFILE_REQUIRED ile silme yarışı oluşturmaz. Aynı UID'ye ait tekrar istek mevcut ilk deletionOperationId'yi esas alır (ikinci iş yok, diğer operationId ile yeniden silme yok); geçersiz veya iptal edilmiş Auth oturumu yine reddedilir. Önceki `api_operations` genel tekilleştirme sözleşmesi korunur, ancak hesabın silinmesi sonunda job'a ait geçici belge de kaldırılır.
 - İlk başarılı callable yanıtı `{status:"DELETING", acceptedAt:...}`; yalnız talep alındı anlamındadır. Kullanıcı korumalı uygulamaya devam edemez; UI-PROFILE-005 uyarısı ve yerel temizleme/çıkış işlemi uygulanır. Auth hesabı silinmişse veya hata sonrasında geçerli oturum kanıtlanamıyorsa UI başarılı kapanış uydurmaz. İlk sürümde ek e-posta gönderme sistemi veya dışarıya açık silme sorgu endpoint'i yok. Silme isteğini geri alma/hesabı canlandırma yok.
-- Yetkili arka plan işçisi, PDD-04 QRY-28 ve ek job izleme sorguları ile phase/lease kontrollü, küçük sayfalı batch'lerde ilerler. Dış Storage/Auth işlemleri Firestore transaction'ına dahil değildir. Her adım güncel job ve tek kaynak sahibi/lease kontrolüyle tekrar çalışabilir. Geçici hata halinde aynı job, phase ve güvenli hata koduyla yeniden denenir; erişim açılmaz. Job ve username rezervasyonu ayrıntılı final kontrol bitene kadar silinmez. Worker fencing, batch sınırları ve retry/backoff değerleri PDD-07/uygulama promptunda sabitlenir.
+- Yetkili arka plan işçisi, PDD-04 QRY-28 ve ek job izleme sorguları ile phase/lease kontrollü, küçük sayfalı batch'lerde ilerler. Dış Storage/Auth işlemleri Firestore transaction'ına dahil değildir. Her adım güncel job ve tek kaynak sahibi/lease kontrolüyle tekrar çalışabilir. Geçici hata halinde aynı job, phase ve güvenli hata koduyla yeniden denenir; erişim açılmaz. Job ve username rezervasyonu ayrıntılı final kontrol bitene kadar silinmez. PDD-07 4.2 onaylı worker fencing, 120 sn lease, 90 sn çalışma bütçesi, ≤100 yazım/silme batch ve 1/2/4/8/15/30 dk hata retry; kesin tetikleme/index testleri uygulama promptunda.
 
 ### 5.3. Silme sırası (önerilen)
 
@@ -633,7 +633,7 @@ PDD-11 uygulama kuralları (AI 5 kullanım/gün, avatar yükleme rezervasyonu 5/
 - Veritabanında yalnız mevcut users/{uid} belgesine server-managed `abuseWindows` map'i eklenir; ilk değer {}. Sabit anahtarlar `opponentLookup`, `duelInvite`, `aiRequest`, `avatarRead`; her dolu anahtar {windowStartSec: integer, count: integer} içerir. Serbest kullanıcı tanımlı anahtar, büyüyen geçmiş liste ya da yeni koleksiyon yok. Kullanıcı silme sırasında alan diğer özel kullanıcı belgesiyle birlikte silinir.
 - Pencere başlangıcı floor(serverEpochSec / windowSeconds) * windowSeconds; tam yeni pencere sınırında sayaç sıfırlanır. Limit kontrolü ve geçerli çağrıların sayımı atomik transaction ile yapılır. Okumalar için sayaç, hedef lookup işleminden önce; davet/AI için yeni isteğin kabulüyle aynı transaction'da artar. İdempotent başarılı işlem tekrarında yeni iş üretilmez; yeni pencere bile aynı işlem UUID'sini yeni işlem yapmaz. Geçersiz giriş, rol veya payload doğrulaması iş verisine erişim vermez; bu liste bütün ağ trafiğini sınırladığını iddia etmez.
 - Limit dolduğunda yeni ilgili işlem oluşturulmaz; PDD-11 `resource-exhausted / RATE_LIMITED` sözleşmesi ve `retryAfterSeconds` (pencere sonuna kadar kalan tam saniye, minimum 1) kullanılır. İstemci tekrar denemek için kullanıcının eylemini bekler; otomatik yoğun tekrar yoktur. AI günlük kullanım hakkı farklı kurala göre hesaplanır; istek sınırlama nedeniyle başarısız çağrı AI kotasından düşmez. AI durum sorgusu mevcut 2 saniyelik poll kuralına uyar; cevap kilidi, boş cevap ve süreye duyarlı düello cevapları bu ek kota listesine dahil değildir.
-- E-posta doğrulama resend için mevcut 60 saniye UX guard ve Firebase Auth sağlayıcı sınırları devam eder; yerel bekleme server-side saldırı engeli olarak sunulmaz. Genel DDoS ve yoğun hatalı isteklerin sınırlanması ileride yayın/ölçek izleme konusu; burada harici rate limiter kurulmaz. Düello lobisi gelen davetlerin görünür biçimde sayfalanması ve güvenli sorgu sınırı API sözleşmesi uyumlaştırmasında ayrıca netleştirilir.
+- E-posta doğrulama resend için mevcut 60 saniye UX guard ve Firebase Auth sağlayıcı sınırları devam eder; yerel bekleme server-side saldırı engeli olarak sunulmaz. Genel DDoS ve yoğun hatalı isteklerin sınırlanması ileride yayın/ölçek izleme konusu; burada harici rate limiter kurulmaz. Düello lobisi gelen davetler PDD-07 3.2/PDD-11 7.6 onaylı 20 öğe/sayfa ve güvenli cursor; belirli izinli davet detail ilk sayfaya bağlı değildir.
 
 ### 10.3. Bildirim gönderim sınırı
 
@@ -708,10 +708,10 @@ Uygulama promptunda ilgili PDD sürümü/commit'i, FR/BR, SEC/API/UI test ID'ler
 Bölüm 2–10 onaylı güvenlik kararlarını içerir. Bölüm 11 doğrulama planı proje sahibinin devam yönlendirmesiyle PR incelemesine hazır kabul edilmiştir; gerçek testler henüz çalıştırılmamıştır; bu belge kodun veya canlı Firebase ortamının güvenli olduğuna ilişkin bir iddia değildir. Nihai doküman/PR onayı proje sahibine aittir.
 
 - İçerik Stüdyosu'nun gerçek servis kimliği ve entegrasyon sözleşmesi, Firebase planı/bölgesi, kesin SDK/runtime sürümleri, emulator ve CI kurulumu.
-- Hesap silme worker fencing/batch/tekrar ve diğer kullanıcıya ait redakte idempotency kayıtlarının kesin şeması, yedek/log saklama ve üretim restore politikası; tamamlanmadan gerçek hesap silme yayına açılmaz.
-- Harici Firebase Auth iptalinin izinli doğrudan katalog/Storage Rules'a yayılma sınırı, OS offline logout token telafisi/TTL, düello gelen davet sayfalaması, gerçek cihaz provider ve şifreleme testi.
+- PDD-07 onaylı hesap silme worker fencing/batch/tekrar kurallarının gerçek uygulaması, diğer kullanıcıya ait redakte idempotency kayıtlarının kesin şeması, yedek/log saklama ve üretim restore politikası; tamamlanmadan gerçek hesap silme yayına açılmaz.
+- Harici Firebase Auth iptalinin izinli doğrudan katalog/Storage Rules'a yayılma sınırı, OS offline logout token telafisi/TTL, PDD-07 onaylı gelen davet sayfalamasının uygulama testi, gerçek cihaz provider ve şifreleme testi.
 - Web APP_ADMIN rolünün çoklu rol ödev şartını karşılaması öğretim elemanına doğrulatılmalıdır (PDD-11 Bölüm 12.1). Admin paneli ilk sürümde Bölüm 9'un sade kapsamını aşmaz.
-- PDD-07, PDD-08, PDD-10 ve uygulama promptları henüz tamamlanmamıştır; bu belgeden otomatik kodlama/dağıtım izni türetilmez.
+- PDD-07 onaylıdır; PDD-08, PDD-10 ve uygulama promptları henüz tamamlanmamıştır; bu belgeden otomatik kodlama/dağıtım izni türetilmez.
 
 ## Resmî teknik kaynaklar
 
