@@ -10,9 +10,23 @@ dependencies:
     sdk: flutter
   flutter_riverpod: 3.5.0
   go_router: 18.2.1
+  flutter_svg: 2.6.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: 6.0.0
 flutter:
   uses-material-design: true
+  assets:
+    - assets/brand/mark-full-dark.svg
+    - assets/brand/mark-small-light.svg
+    - assets/brand/mark-small-dark.svg
+    - assets/fonts/Inter-OFL.txt
+    - assets/fonts/PlayfairDisplay-OFL.txt
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter.ttf
+    - family: PlayfairDisplay
+      fonts:
+        - asset: assets/fonts/PlayfairDisplay.ttf

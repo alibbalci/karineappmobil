@@ -92,6 +92,27 @@ class CheckDocsTest(unittest.TestCase):
         )
         self.assert_scope(self.run_check(head), "flutter")
 
+    def test_approved_assets_pass(self):
+        head = self.commit(
+            {
+                "assets/brand/mark-full-dark.svg": "<svg/>\n",
+                "assets/fonts/Inter.ttf": "fixture\n",
+                # The upstream license text contains trailing spaces.
+                "assets/fonts/Inter-OFL.txt": "License \n",
+            }
+        )
+        self.assert_scope(self.run_check(head), "flutter")
+
+    def test_trailing_whitespace_fails(self):
+        for path in ("docs/guide.md", "assets/brand/mark-full-dark.svg"):
+            with self.subTest(path=path):
+                base = self.git("rev-parse", "HEAD")
+                head = self.commit({path: "fixture \n"})
+                self.assert_failure(
+                    self.run_check(head, base),
+                    f"git diff --check failed: {path}:1",
+                )
+
     def test_unknown_path_fails(self):
         for path in (
             "functions/src/index.ts",
@@ -100,7 +121,10 @@ class CheckDocsTest(unittest.TestCase):
             "storage.rules",
             "integration_test/app_test.dart",
             "assets/logo.svg",
+            "assets/brand/app-icon-dark.svg",
+            "assets/fonts/Other.ttf",
             "lib/features/evil.dart",
+            "lib/features/auth/data/auth_repository_impl.dart",
         ):
             with self.subTest(path=path):
                 base = self.git("rev-parse", "HEAD")
