@@ -3,9 +3,9 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | PDD-09 |
-| Sürüm | 0.5 |
-| Durum | DRAFT — modül, API, UI, güvenlik ve NFR tasarım indeksi |
-| Referans | PDD-00, PDD-02 ve modül kaynakları |
+| Sürüm | 0.6 |
+| Durum | DRAFT — modül, API, UI, güvenlik, NFR ve E2E tasarım indeksi; uygulama kanıtları açık |
+| Referans | PDD-00, PDD-02, PDD-08 v1.0 ve modül kaynakları |
 
 Her FR/BR, gelecekte PDD görev kimliği, kesin TC kimliği, test dosyası ve PR ile eşleştirilecektir. Aşağıdaki tablo yalnızca mevcut doküman envanteridir; FR ve TC aralıklarının aynı satırda bulunması aralıktaki her testin her gereksinimi doğruladığı anlamına gelmez.
 
@@ -42,10 +42,10 @@ Her satırın doğrulama durumu DRAFT; test kodu, test sonucu ve uygulama PR ba�
 
 ## Ayrıntılı eşleştirme şablonu
 
-| FR/BR ID | Gereksinim sürümü | Modül | PDD görev ID | İlgili TC ID | Fixture / beklenen sonuç | Test dosyası | PR | Doğrulama |
+| Gereksinim ID (FR/BR/NFR/UI/API/SEC) | Kaynak/sürüm/bölüm | PDD görev ID / prompt sürümü | TC ID / seviye | Fixture / eylem / beklenen | Test dosyası / adı | Test edilen SHA / PR / koşum kanıtı | Tasarım durumu | Koşum sonucu |
 |---|---|---|---|---|---|---|---|---|
 
-Her gerçek geliştirme görevinde bu satırlar doldurulur. Bir test “PASS” sayılmadan önce yürütülmüş test komutu ve sonucu kaydedilmeli; çalıştırılamayan testler “BLOCKED” olarak işaretlenmeli; yalnızca senaryo taslağında “DRAFT” kullanılmalıdır.
+Her gerçek geliştirme görevinde bu satırlar PDD-08 Bölüm 5'e göre doldurulur. DRAFT/READY test tasarım ve hazırlık durumu; PASS/FAIL/NOT RUN/BLOCKED/N/A ayrı koşum sonucu. PASS yalnız ilgili SHA üzerinde gerçek test komutu, çıktısı ve tüm zorunlu assertion'lar kanıtlandığında yazılır. Çalıştırılmayan test NOT RUN, ortam/izin nedeniyle ilerlemeyen test BLOCKED, yalnız gerekçeli kapsam dışı N/A. PDD-08 Bölüm 5.3 zorunlu PR raporu ve kanıt sözleşmesidir.
 
 Mevcut durumda hiçbir uygulama kodu ve çalıştırılmış modül testi bulunmadığından, tüm test senaryoları DRAFT durumundadır.
 
@@ -99,4 +99,25 @@ Toplam **125** aday. PDD-06 11.2 SEC-GATE-01–04: tasarım incelemesi, uygulama
 | Erişilebilirlik/platform | NFR-023–029 | NFR-UX-TC-001–007 | 7 | DRAFT / NOT RUN |
 | Bakım, güvenlik, kabul | NFR-030–036 | NFR-QUAL-TC-001–007 | 7 | DRAFT / NOT RUN |
 
-Toplam 40 aday; PDD-08 test planı ve PDD-10 coding standardında kesin doğrulama komutları/fixture/coverage hariç tutma ve CI gereksinimleri tanımlanacak. 50 eşzamanlı test kullanıcı/5.000 soru fixture hedefi, performans p95, RPO/RTO ve Android/iOS gerçek ölçümü henüz yoktur. NFR onaylı olması test PASS anlamına gelmez.
+Toplam 40 aday; PDD-08 v1.0 Bölüm 3–5 ortak fixture, doğrulama komutları, coverage ve CI sözleşmesini tanımlar; paket sürümleri, script implementasyonu ve kesin dosya yolları PDD-10/uygulama promptlarında sabitlenir. 50 eşzamanlı test kullanıcı/5.000 soru fixture hedefi, performans p95, RPO/RTO ve Android/iOS gerçek ölçümü henüz yoktur. NFR onaylı olması test PASS anlamına gelmez.
+
+## Kritik uçtan uca kabul senaryoları
+
+[PDD-08 v1.0](08-testing-strategy.md) Bölüm 3.3 — 12 benzersiz E2E aday senaryosu. Aşağıdaki ilişki modül düzeyi indeksidir, FR/BR/API/SEC ile tek tek assertion eşleştirmesi değildir. Her uygulama görevinde ilgili testin kesin fixture, dosya/komut ve PR kanıtı eklenir.
+
+| E2E ID | Kapsam | Kaynak sözleşme | Tasarım / koşum |
+|---|---|---|---|
+| E2E-TC-001 | Kayıt, doğrulama, giriş | MOD-AUTH, PDD-06 2–3 | DRAFT / NOT RUN |
+| E2E-TC-002 | Eksik soru havuzu, çözüm, sonuç | MOD-PRACTICE, PDD-11 6 | DRAFT / NOT RUN |
+| E2E-TC-003 | Offline devam ve idempotent sync | MOD-PRACTICE, PDD-06 8 | DRAFT / NOT RUN |
+| E2E-TC-004 | FRIENDLY davet, kabul, çözüm | MOD-DUEL, PDD-11 7–8 | DRAFT / NOT RUN |
+| E2E-TC-005 | RANKED, puan ve tekil resolve | MOD-DUEL, MOD-LEAGUE, PDD-11 8–9 | DRAFT / NOT RUN |
+| E2E-TC-006 | AI erişimi, cache, kota | MOD-AI, PDD-11 10 | DRAFT / NOT RUN |
+| E2E-TC-007 | Bildirim, okunma ve sahiplik | MOD-NOTIF, PDD-11 11, PDD-06 | DRAFT / NOT RUN |
+| E2E-TC-008 | Avatar ve Storage erişimi | MOD-PROFILE, PDD-06 7 | DRAFT / NOT RUN |
+| E2E-TC-009 | Admin rolü, askı/restore | PDD-06 4, 9; PDD-11 12 | DRAFT / NOT RUN |
+| E2E-TC-010 | Hesap silme ve tekrar worker | MOD-PROFILE, PDD-06 5 | DRAFT / NOT RUN |
+| E2E-TC-011 | İçerik Stüdyosu yayın/geri çekme | PDD-11 12.7 | DRAFT / NOT RUN |
+| E2E-TC-012 | Bakım, güncelleme ve auth guard | MOD-SYSTEM, PDD-11 11.6 | DRAFT / NOT RUN |
+
+Bu 12 senaryo 183 UI, 125 SEC ve 40 NFR aday testinin yerine geçmez; hiçbirinin yazıldığı/çalıştırıldığı ileri sürülmez. Doküman-only PR'da kod testi ve coverage ölçülmez.

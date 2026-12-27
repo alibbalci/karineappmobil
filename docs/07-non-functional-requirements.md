@@ -10,7 +10,7 @@
 
 ## 1. Amaç ve kapsam
 
-Karine Mobile işlevlerinin hangi kalite koşullarında kabul edileceğini ölçülebilir gereksinimlerle belirlemek. PDD-02 ve modül belgeleri ne yapılacağını; PDD-07 performans, güvenilirlik, kaynak tüketimi, erişilebilirlik, bakım, ölçeklenebilirlik ve diğer kalite sınırlarını tanımlar. Sonraki PDD-08 test stratejisi ile uygulama promptları bu gereksinimlere ve test kimliklerine bağlanır.
+Karine Mobile işlevlerinin hangi kalite koşullarında kabul edileceğini ölçülebilir gereksinimlerle belirlemek. PDD-02 ve modül belgeleri ne yapılacağını; PDD-07 performans, güvenilirlik, kaynak tüketimi, erişilebilirlik, bakım, ölçeklenebilirlik ve diğer kalite sınırlarını tanımlar. Onaylı PDD-08 v1.0 test stratejisi ve sonraki uygulama promptları bu gereksinimlere ve test kimliklerine bağlanır.
 
 İlk sürüm ödev/prototip kapsamındadır; gerçek üretim SLA'sı, ücretli servis kapasitesi veya canlı yayına hazır olma garantisi verilmez. Backend için Firebase tercihi, PDD-06 güvenlik politikaları, Flutter mimarisi ve onaylanan 26 ekran korunur. Ayrı Admin Web sade kalır; İçerik Stüdyosu bu repo kapsamında yeniden geliştirilmez. Prototip görünümünü değiştirmek, kullanıcı erişim kontrollerini kaldırmak, veri uydurmak, daha hızlı görünmek için erken başarı bildirmek veya ücretli altyapı etkinleştirmek kalite hedeflerine ulaşma yöntemi değildir.
 
@@ -230,4 +230,4 @@ Resmî tasarım referansı: [W3C, WCAG Minimum Contrast](https://www.w3.org/WAI/
 
 ## 7. Tamamlama ve sonraki adım
 
-Bölüm 2–6 onaylandı; 36 NFR gereksinimi ve 40 benzersiz aday TC indeksi PDD-09 ile uyumlaştırıldı. PDD-03/04/05/06/11 ve ilgili modüllerde gelen davet sayfalaması, timeout, recovery ve kalite hedefleri bu belgeye bağlandı. PDD-08 ve PDD-10 tamamlanmadan uygulama görevleri tüm teknik kararları kesinleşmiş varsayamaz. Bu dokümanda belirtilen performans, ölçek, RPO/RTO, coverage ve cihaz testi değerleri hedeflerdir; gerçek test/ölçüm yoktur. Üretim Firebase, gerçek ücretli servis, kişisel veri, deploy veya mağaza yayını yapılmamıştır.
+Bölüm 2–6 onaylandı; 36 NFR gereksinimi ve 40 benzersiz aday TC indeksi PDD-09 ile uyumlaştırıldı. PDD-03/04/05/06/11 ve ilgili modüllerde gelen davet sayfalaması, timeout, recovery ve kalite hedefleri bu belgeye bağlandı. PDD-08 v1.0 test stratejisi onaylandı; PDD-10, kurulum ve ilgili uygulama promptları tamamlanmadan uygulama görevleri tüm teknik kararları kesinleşmiş varsayamaz. Bu dokümanda belirtilen performans, ölçek, RPO/RTO, coverage ve cihaz testi değerleri hedeflerdir; gerçek test/ölçüm yoktur. Üretim Firebase, gerçek ücretli servis, kişisel veri, deploy veya mağaza yayını yapılmamıştır.
