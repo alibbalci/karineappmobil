@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | MOD-AUTH |
-| Sürüm | 0.7 |
+| Sürüm | 0.8 |
 | Durum | DRAFT — fonksiyonel kararlar onaylandı; teknik sözleşmeler ve hata mesajları açık |
 | Referanslar | PDD-01, PDD-11, Karine.html, öğretim elemanı proje gereksinimleri |
 
@@ -126,7 +126,7 @@ Kayıt ekranı aşağıdaki altı alanı bu sırayla içerir. Tüm alanlar zorun
 | Kullanıcı adı değiştirme | İlk sürümde reddedilir. |
 | Hesap silme | Kullanıcı onayı ve başarılı yeniden kimlik doğrulama yoksa silme başlatılmaz. |
 
-Hesap silme işlemi için Firestore verilerinin silinmesi/anonimleştirilmesi, saklama politikası, devam eden düelloların durumu, tekrar deneme ve hesap kimliğinin kaldırılması arasındaki tutarlılık ayrıca kararlaştırılmalıdır.
+PDD-06 Bölüm 5 kanoniktir: kendi ACTIVE/SUSPENDED/doğrulanmamış veya eksik profil hesabı, açık onay ve 0–300 sn recent reauth ile silmeyi talep edebilir; kabul güvenilir account_deletions işini başlatır, tamamlanma anlamına gelmez. Yedek/restore ve worker uygulama kapısıdır.
 
 | Test kimliği | Senaryo | Beklenen sonuç |
 |---|---|---|
@@ -137,7 +137,7 @@ Hesap silme işlemi için Firestore verilerinin silinmesi/anonimleştirilmesi, s
 | TC-AUTH-020 | Kayıtlı kullanıcı kendi kullanıcı adını değiştirmeyi dener | İlk sürüm politikası gereği reddedilir. |
 | TC-AUTH-021 | Kullanıcı hesap silme onayını iptal eder | Hesap silinmez. |
 | TC-AUTH-022 | Kullanıcı silmeyi onaylar fakat yeniden kimlik doğrulama başarısızdır | Hesap silinmez. |
-| TC-AUTH-023 | Kullanıcı silmeyi onaylar ve yeniden kimlik doğrulama başarılıdır | Onaylanacak veri silme sözleşmesine göre hesap silme süreci yürütülür. |
+| TC-AUTH-023 | Kullanıcı silmeyi onaylar ve yeniden kimlik doğrulama başarılıdır | PDD-06 Bölüm 5 ve SEC-DELETE testleri uyarınca tek silme işi kabul edilir. |
 
 ## 9. İlk ekran envanteri (rota ve tasarım ayrıntıları UI/UX dokümanında kesinleşecek)
 
@@ -163,3 +163,7 @@ Hesap silme işlemi için Firestore verilerinin silinmesi/anonimleştirilmesi, s
 Uygulama promptu üretilmeden önce her gereksinim için doğrulanabilir iş kuralları, veri sözleşmesi, ekran envanteri, hata mesajları, Firebase erişim matrisi ve test fixture'ları tanımlanmalıdır. Özellikle kimliği doğrulanmamış erişim, standart kullanıcının rol yükseltme denemesi ve başka kullanıcıya ait veriye erişim negatif testler ile kapsanacaktır.
 
 Bu doküman henüz uygulama başlatma izni vermez.
+
+### PDD-06 güvenlik uyumu
+
+Validasyon ve Auth sağlayıcı politikası Bölüm 3, askı/geri açma Bölüm 4, silme Bölüm 5, çıkış ve özel cache Bölüm 8 ile uygulanır. Rol USER/APP_ADMIN ve üyelik FREE ayrıdır. Aynı UID/installation 60 sn UI cooldown; normal login erişimi yalnız güncel READY şartıyla. Eksik profil ve doğrulanmamış kullanıcı kendi kaydını tamamlayabilir veya yakın reauth ile kendi hesabını silebilir; başka korumalı işlem yok.

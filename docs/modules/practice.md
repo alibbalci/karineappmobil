@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | MOD-PRACTICE |
-| Sürüm | 0.11 |
+| Sürüm | 0.12 |
 | Durum | DRAFT — temel akış belirlendi; teknik sözleşmeler açık |
 | Referanslar | PDD-01, PDD-11, MOD-AUTH, MOD-HOME, Karine.html |
 
@@ -171,7 +171,7 @@ Proje sahibinin devam etme yönlendirmesi aşağıdaki önerilerin kabulü olara
 | BR-PRACTICE-025 | Aynı oturum-soru cevabının yeniden gönderilmesi tekrar istatistik artışı veya ikinci cevap kaydı oluşturmamalıdır. |
 | BR-PRACTICE-026 | Aktif oturumda kullanılan soru içeriği ve seçenekleri oturum süresince sabit kalır. Soru havuzundaki normal güncellemeler mevcut soruyu değiştirmez. |
 
-**Sınırlar:** çevrimdışı devam, önceden kimliği doğrulanmış kullanıcının mevcut oturumuyla sınırlıdır. Başka kullanıcının önbelleği kullanılamaz. Cevap anahtarı erişimi, senkronizasyon sırası, güvenlik ve sunucu tarafında idempotency mekanizması mimari/güvenlik dokümanlarında belirlenir. Onaylanan içerik geri çekme istisnası: mevcut oturumdaki hatalı yayın değerlendirme dışı bırakılır, diğer sabit sorularla devam edilir. Hatalı pozisyon için başka soru eklenmez, yanlış/boş sayılmaz. Çevrimdışı bekleyen cevap kabul anında geri çekilmişse uygulanmaz. PDD-11 Bölüm 12.7: tüm sorular çekilirse sistem CANCELLED, kullanıcı terki veya tamamlanmış test sayılmaz. Hatalı cevabın aktif oturum skor ve genel/ders istatistik etkisi bir kez kaldırılır; kazanılmış rozet, unvan ve günlük seri korunur. Veri sözlüğü PDD-04 v0.20. Tamamlanmış geçmiş pratik tarihçesinin teknik yorumu ve mutabakat uygulaması açık ayrıntıdır.
+**Sınırlar:** çevrimdışı devam, aynı UID/installation ve süreçte geçerli online bundle sonrası 24 saatten az mevcut oturumla sınırlıdır (PDD-06 8). Cold-start offline yeni cevap yok; pending korunur. Başka kullanıcının önbelleği kullanılamaz. Cevap anahtarı erişimi, senkronizasyon sırası, güvenlik ve sunucu tarafında idempotency mekanizması mimari/güvenlik dokümanlarında belirlenir. Onaylanan içerik geri çekme istisnası: mevcut oturumdaki hatalı yayın değerlendirme dışı bırakılır, diğer sabit sorularla devam edilir. Hatalı pozisyon için başka soru eklenmez, yanlış/boş sayılmaz. Çevrimdışı bekleyen cevap kabul anında geri çekilmişse uygulanmaz. PDD-11 Bölüm 12.7: tüm sorular çekilirse sistem CANCELLED, kullanıcı terki veya tamamlanmış test sayılmaz. Hatalı cevabın aktif oturum skor ve genel/ders istatistik etkisi bir kez kaldırılır; kazanılmış rozet, unvan ve günlük seri korunur. Veri sözlüğü PDD-04 v0.21. Tamamlanmış geçmiş pratik tarihçesinin teknik yorumu ve mutabakat uygulaması açık ayrıntıdır.
 
 | Test kimliği | Senaryo | Beklenen sonuç |
 |---|---|---|
@@ -194,3 +194,7 @@ Proje sahibinin devam etme yönlendirmesi aşağıdaki önerilerin kabulü olara
 - Veri sözleşmeleri, erişim kuralları, tam ekran envanteri ve test senaryoları.
 
 Bu doküman uygulama başlatma izni vermez.
+
+### PDD-06 güvenlik uyumu
+
+Şifreli Drift, lease, doğrulanmış server dönüşü, pending sync ve çıkış PDD-06 8 kanoniktir. Account SUSPENDED olduğunda aktif pratik CANCELLED/ACCOUNT_SUSPENDED; önceki güvenilir cevap ve kazanımlar korunur, yeni tamamlanma/terk sayacı yok. Restore eski aktifi açmaz (PDD-06 4).
