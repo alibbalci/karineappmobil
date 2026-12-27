@@ -79,7 +79,7 @@ Süre, saat dilimi, skor, eşitlik, sınır değer, tekrar işlem, eşzamanlıl�
 
 ## 9. Test ve kabul sözleşmesi
 
-PDD-08 v1.0 Bölüm 3–5 ortak test sözleşmesi uygulanır.
+PDD-08 v1.0 Bölüm 3–5 ortak test sözleşmesi ve PDD-10 v1.0 Bölüm 2–6 kodlama/kalite standardı uygulanır.
 
 | Test ID | Gereksinim / kaynak sürümü | Önkoşul/fixture | Eylem (payload/etkileşim) | Beklenen (çıktı, hata, veri, değişmemesi gerekenler) | Test seviyesi | Dosya / test adı |
 |---|---|---|---|---|---|---|
@@ -106,7 +106,10 @@ Referanslarda belirsizlik varsa bu belirsizliği raporla. Uydurulmuş veya tahmi
 
 ## 11. Definition of Done
 
+PDD-10 v1.0 Bölüm 6.5 zorunlu kontrol listesinin tamamı göreve uyarlanır; uygulanmayan maddeler gerekçeli N/A.
+
 - [ ] İstenen dosyalar ve sözleşmeler uygulandı.
+- [ ] Pin/lock ve ortam guard, format/lint/analyze/typecheck/build ve mimari/import kontrolleri (uygulanabilir kapsam) doğrulandı.
 - [ ] Gereksinimler ve test kimlikleri izlenebilir.
 - [ ] Kabul kriterleri karşılandı.
 - [ ] İlgili zorunlu testler gerçek koşumda geçti; komut/exit code, fixture, SHA, coverage ve kanıt kaydedildi.

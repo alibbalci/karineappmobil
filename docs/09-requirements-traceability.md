@@ -3,9 +3,9 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | PDD-09 |
-| Sürüm | 0.6 |
+| Sürüm | 0.7 |
 | Durum | DRAFT — modül, API, UI, güvenlik, NFR ve E2E tasarım indeksi; uygulama kanıtları açık |
-| Referans | PDD-00, PDD-02, PDD-08 v1.0 ve modül kaynakları |
+| Referans | PDD-00, PDD-02, PDD-08 v1.0, PDD-10 v1.0 ve modül kaynakları |
 
 Her FR/BR, gelecekte PDD görev kimliği, kesin TC kimliği, test dosyası ve PR ile eşleştirilecektir. Aşağıdaki tablo yalnızca mevcut doküman envanteridir; FR ve TC aralıklarının aynı satırda bulunması aralıktaki her testin her gereksinimi doğruladığı anlamına gelmez.
 
@@ -121,3 +121,15 @@ Toplam 40 aday; PDD-08 v1.0 Bölüm 3–5 ortak fixture, doğrulama komutları, 
 | E2E-TC-012 | Bakım, güncelleme ve auth guard | MOD-SYSTEM, PDD-11 11.6 | DRAFT / NOT RUN |
 
 Bu 12 senaryo 183 UI, 125 SEC ve 40 NFR aday testinin yerine geçmez; hiçbirinin yazıldığı/çalıştırıldığı ileri sürülmez. Doküman-only PR'da kod testi ve coverage ölçülmez.
+
+## Ortak kodlama ve kalite kontrolleri
+
+[PDD-10 v1.0](10-coding-standards.md) Bölüm 3.5 ve 4.6 ortak teknik test adayları; Bölüm 5–6 sürüm, format, mimari, güvenlik ve DoD kapılarına kaynak oluşturur. Bu kontroller mevcut FR/BR/UI/API/SEC/NFR/TC kimliklerini değiştirmez.
+
+| Kontrol grubu | Kaynak | Durum / kanıt |
+|---|---|---|
+| Immutable model, Result/hata eşlemi, controller ve guard | PDD-10 3.5 | Aday; NOT RUN |
+| Callable parser/yetki, transaction, key/payload hash ve güvenli log | PDD-10 4.4–4.6 | Aday; 4 hash değeri doküman hesabı, gerçek helper testi NOT RUN |
+| Pin/lock, format/lint/typecheck, mimari sınırları ve DoD | PDD-10 5–6, PDD-08 4–5 | Aday; kurulum/CI NOT RUN |
+
+Kesin yeni teknik test ID, fixture, kaynak/test yolu, komut ve SHA/PR kanıtı ilgili uygulama promptunda eklenir. Bu indeks yeni başarılı koşum veya yeni iş kuralı değildir.

@@ -104,9 +104,9 @@ Ajan bu katmanları kendi takdirine göre birleştiremez veya farklı mimariye g
 - Feature UI state'leri test edilebilir olmalı, loading/success/error/empty/offline durumları gereken feature sözleşmesine göre ayrılmalıdır.
 - Bir ajan Riverpod yerine BLoC, Provider veya kendi global singleton state yaklaşımını seçmemelidir.
 
-### 4.1. Sağlayıcı türleri ve controller standardı (detaylandırılacak)
+### 4.1. Sağlayıcı türleri ve controller standardı
 
-Kesin Riverpod paket sürümü, provider tanım yöntemi (manuel veya code generation), async/sync controller sınıfları, state modelleri, disposal ve provider override/test sözleşmesi teknik/coding standards dokümanında kararlaştırılacaktır.
+[PDD-10 v1.0](10-coding-standards.md) Bölüm 2.2 ve 3.3, manuel Riverpod provider/Notifier, composition, immutable state, yaşam döngüsü ve test override kurallarını tanımlar. Bölüm 5 paket sürüm adayını belirler; uyumluluk, lock ve gerçek dosya imzaları kurulum/uygulama görevlerinde doğrulanır.
 
 ## 5. Navigasyon — onaylanan karar
 
@@ -204,7 +204,7 @@ Page / Widget
 | UI State | Immutable; controller UI durumunu ve kullanıcı etkileşimini yönetir, data repository işlemlerini doğrudan yapmaz. |
 | Kullanıcı mesajı | Firebase hata ayrıntısı, stack trace veya gizli teknik veri doğrudan kullanıcıya gösterilmez. |
 
-Success/Failure tiplerinin kesin Dart imzası, hata kodları, stream sözleşmesi, entity equality, mapper ve controller isimlendirmesi kodlama standartlarında tanımlanmalıdır. Her agent aynı tip ve hata sözleşmesini import etmeli; feature'a özel yeni Result veya genel hata sınıfı oluşturmamalıdır.
+Ortak Result/Success/Failure/AppFailure tip sözleşmesi, hata, entity/mapper, state ve controller standardı PDD-10 v1.0 Bölüm 2–3'te tanımlıdır; feature'a özgü kesin imzalar uygulama promptunda yazılır. Her agent aynı tip ve hata sözleşmesini import etmeli; feature'a özel yeni Result veya genel hata sınıfı oluşturmamalıdır.
 
 ## 9. Çevrimdışı çalışma ve local persistence — onaylanan karar
 
@@ -236,15 +236,15 @@ Yerel tablo taslağı, sync sırası, retry/backoff, cache TTL ve çakışma pol
 - Mevcut dokümanlardaki test senaryoları, gerçek test kodu ve doğrulama komutlarıyla izlenebilir hale getirilmelidir (PDD-09).
 - CI varsayılan olarak production Firebase veya gerçek OpenAI API üzerinde yan etkili işlem yapmaz. Gerçek online smoke test ve release ayrı, açık yetkili aşamadır.
 
-PDD-07 v1.0 36 NFR ve 40 aday test, performans/kapasite/erişilebilirlik/kalite hedeflerini tanımlar. Komut, job/check isimleri (`docs-check`, `flutter-check`, `backend-check`, `firebase-emulator-check`, `android-e2e`, `pdd-gate`) ve fixture sözleşmesi PDD-08 v1.0; paket sürümleri ve test kapısı implementasyonu PDD-10 ve kurulum promptunda; önerilen Android 10 / iOS 15 tabanı uyumlulukla doğrulanır. Stateless UI ve platform davranışı güvenilir backend yerine geçmez.
+PDD-07 v1.0 36 NFR ve 40 aday test, performans/kapasite/erişilebilirlik/kalite hedeflerini tanımlar. Komut, job/check isimleri (`docs-check`, `flutter-check`, `backend-check`, `firebase-emulator-check`, `android-e2e`, `pdd-gate`) ve fixture sözleşmesi PDD-08 v1.0; paket sürüm adayları ve kalite standardı PDD-10 v1.0 Bölüm 5–6'da, gerçek lock/CI implementasyonu kurulum promptunda; önerilen Android 10 / iOS 15 tabanı uyumlulukla doğrulanır. Stateless UI ve platform davranışı güvenilir backend yerine geçmez.
 
-## 11. Sıradaki teknik kararlar
+## 11. Sıradaki teknik kararlar ve uygulama kapıları
 
 - Feature arası bağımlılık sınırları ve kesin class/function dosya sözleşmeleri.
-- Riverpod sağlayıcı tipleri, manuel/code generation politikası ve test/yaşam döngüsü standartları.
-- Onaylanan GoRouter için adlandırılmış rotalar, parametreler, redirect öncelikleri ve navigation shell.
-- PDD-06 izinli Firestore işlemleri ve PDD-11 API sözleşmeleri doğrultusunda kesin TypeScript çalışma zamanı.
-- Onaylanan Result, immutable model, mapper ve hata yaklaşımının kesin tip imzaları ve zaman sözleşmesi.
+- PDD-10 Bölüm 3'teki Riverpod manuel provider, test/yaşam döngüsü kurallarının gerçek feature implementasyonu.
+- PDD-10 Bölüm 3.4 merkezi guard ve PDD-05 adlandırılmış rota sözleşmesinin görev bazında gerçek implementasyonu.
+- PDD-10 Bölüm 4–5 backend ve TypeScript çalışma zamanı adayının gerçek uyumluluk/derleme doğrulaması.
+- PDD-10 Bölüm 3'teki ortak Result/model/hata sözleşmesinin gerçek tip ve zaman testleri.
 - Drift yerel şeması, sync protokolü, idempotency, güvenilir süre, kuyruk ve işlemlerin atomikliği.
 - Ortam yapılandırma detayları, emülatör portları, kesin test/CI komutları, bağımlılık sürümlerinin sabitlenmesi ve dağıtım.
 

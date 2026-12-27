@@ -788,7 +788,7 @@ Doküman kimliği PDD-04 key algoritmasıyla key("api-operation", actorUserId, o
 | updatedAt | timestamp | Son işlem |
 | completedAt | timestamp veya null | Terminal işlem zamanı |
 
-PayloadHash girdisi endpoint, contractVersion ve alan adlarına göre artan sırada sıralanmış normalize edilmiş payload'ın kanonik UTF-8 JSON gösteriminden üretilir; iç nesne anahtarları da sıralanır, array sırası korunur. İzin listesi ve tip doğrulaması hash hesaplamadan önce tamamlanır. operationId ve client sürüm meta bilgisi iş payload'ı değildir. Kesin hash yardımcı implementasyonu ve test vektörü coding promptunda sabitlenir.
+PayloadHash girdisi endpoint, contractVersion ve alan adlarına göre artan sırada sıralanmış normalize edilmiş payload'ın kanonik UTF-8 JSON gösteriminden üretilir; iç nesne anahtarları da sıralanır, array sırası korunur. İzin listesi ve tip doğrulaması hash hesaplamadan önce tamamlanır. operationId ve client sürüm meta bilgisi iş payload'ı değildir. Kanonik kök nesne, recursive UTF-16 anahtar sıralaması, JSON primitive gösterimi ve SHA-256 test vektörleri [PDD-10 v1.0](10-coding-standards.md) Bölüm 4.4.2'de kesinleştirilmiştir. Gerçek yardımcı implementasyonu ve testleri ilgili uygulama görevinde yazılır.
 
 #### İşlem kuralları
 
@@ -1027,6 +1027,8 @@ parts = session-1, 0
 utf8 input = 15:practice-answer9:session-11:0
 sha256 = 052a2ddc9af7d8b5f5044cc2ab6ab125422312b5690cc000b3432f4728f9290c
 ```
+
+PDD-10 v1.0 Bölüm 4.4.1 ortak helper imzasını, safe integer/geçerli Unicode sınırını ve ek Türkçe UTF-8 test vektörünü tanımlar; implementasyon ve gerçek test henüz yoktur.
 
 ### 14.3. Koleksiyonlara göre belge kimlikleri
 

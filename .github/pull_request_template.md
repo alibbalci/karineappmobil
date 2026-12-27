@@ -27,9 +27,10 @@
 
 Doküman-only PR'da kod testleri/coverage için N/A ve gerekçe yazılır; aday test koşumu NOT RUN. PASS yalnız gerçek çalıştırma kanıtıyla belirtilir; zorunlu FAIL/NOT RUN/BLOCKED testi olan kod PR'ı hazır sayılmaz.
 
-## İnceleme
+## İnceleme (PDD-10 v1.0 Bölüm 6.5)
 
 - [ ] Kapsam, mimari ve veri sözleşmelerine uyuyor.
+- [ ] Pin/lock, ortam guard, format/lint/analyze/typecheck/build ve mimari kontrolleri geçti veya gerekçeli N/A.
 - [ ] İlgili PDD dokümanları ve izlenebilirlik kaydı güncel.
 - [ ] Yetki, hata ve sınır durumları görevin kapsamına göre kontrol edildi.
 - [ ] Gizli bilgi veya üretim kimlik bilgisi eklenmedi.

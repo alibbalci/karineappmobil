@@ -6,7 +6,7 @@
 | Sürüm | 1.0 |
 | Durum | APPROVED — 27 Aralık 2026; Bölüm 2–5 test stratejisi onaylandı. Gerçek test kodu, CI, ölçüm ve yayın kapıları açık. |
 | Başlangıç commit'i | 855f97a (PR #8 sonrası main) |
-| Referanslar | PDD-00, PDD-02, PDD-03 v0.11, PDD-04 v0.22, PDD-05 v1.2, PDD-06 v0.12, PDD-07 v1.0, PDD-09 v0.6, PDD-11 v0.15, MOD-*, prompt şablonu |
+| Referanslar | PDD-00, PDD-02, PDD-03 v0.11, PDD-04 v0.22, PDD-05 v1.2, PDD-06 v0.12, PDD-07 v1.0, PDD-09 v0.7, PDD-10 v1.0, PDD-11 v0.15, MOD-*, prompt şablonu |
 
 ## 1. Amaç ve kapsam
 
@@ -157,7 +157,7 @@ Bölüm 3 fixture kararları ve E2E testleri onaylandı; gerçek test/fixture do
 
 ## 4. Test komutları, coverage ve CI kabul kapıları — ONAYLANDI
 
-Proje sahibinin 27 Aralık 2026 tarihli onayıyla test komut sözleşmesi, coverage ve CI kabul kapıları kabul edildi. Bu bölüm gelecekte kurulacak test çalıştırma düzenini belirler. Aşağıdaki araçlar/script'ler henüz repo'da oluşturulmuş veya çalıştırılmış değildir. PDD-10 ve proje kurulum promptu Flutter/Dart, Node/TypeScript, Firebase CLI, Vitest, SDK ve runner sürümlerini sabitleyecek; farklı ajanlar aynı versiyon ve komutları kullanacaktır.
+Proje sahibinin 27 Aralık 2026 tarihli onayıyla test komut sözleşmesi, coverage ve CI kabul kapıları kabul edildi. Bu bölüm gelecekte kurulacak test çalıştırma düzenini belirler. Aşağıdaki araçlar/script'ler henüz repo'da oluşturulmuş veya çalıştırılmış değildir. PDD-10 v1.0 Bölüm 5 aday sürümlerini, Bölüm 6 format/lint/mimari kalite kapılarını belirler. Proje kurulum promptu gerçek uyumluluğu, SDK/runner pinlerini ve lockfile'ları doğrulayacak; farklı ajanlar aynı versiyon ve komutları kullanacaktır.
 
 ### 4.1. Standart komut sözleşmesi (kurulumdan sonra)
 
@@ -166,11 +166,12 @@ Aşağıdaki komutların çalışma dizini repo kökü `karineappmobil/`. Kurulu
 | Adım | Komut | Beklenen |
 |---|---|---|
 | Flutter bağımlılık | `flutter pub get` | Sabitlenen SDK ve version control altındaki pubspec.lock, bağımlılık uyuşmazlığı varsa dur. |
+| Flutter format | `dart format --output=none --set-exit-if-changed` (ilgili mevcut Dart dizinleri; kesin argümanlar görevde) | PDD-10 6.1; biçim farkı varsa FAIL. |
 | Flutter analiz | `flutter analyze --fatal-infos --fatal-warnings` | Herhangi analyzer error/warning/info nedeniyle başarısız olan kontrol code PR'ı bloklar; kasıtlı istisna ancak ayrı onay ve tanımlı standarda göre. |
 | Flutter unit/widget/golden | `flutter test --coverage` | İlgili testler PASS, coverage/lcov.info; golden'lar salt karşılaştırılır, CI'da baseline güncellenmez. |
 | TypeScript bağımlılık | `npm --prefix functions ci` | Repo'daki functions/package-lock.json ile temiz kurulum. |
-| Backend typecheck | `npm --prefix functions run typecheck` | Script `tsc --noEmit`; tip hatası yok. |
-| Backend lint | `npm --prefix functions run lint` | PDD-10 lint kuralı; düzeltme/format mutasyonu CI'da otomatik yapılmaz. |
+| Backend typecheck | `npm --prefix functions run typecheck` | PDD-10 6.2; src ve test tsconfig ayrı `tsc --noEmit` kontrolleri; tip hatası yok. |
+| Backend lint | `npm --prefix functions run lint` | PDD-10 6.2 ESLint sıfır warning + Prettier check; düzeltme/format mutasyonu CI'da otomatik yapılmaz. |
 | Backend unit/coverage | `npm --prefix functions run test:unit` | Script, Vitest unit testlerini ve coverage raporunu çalıştırır; gerçek emulator/cloud erişimi yok. |
 | Backend build | `npm --prefix functions run build` | TypeScript derleme, emulator'ün kullanacağı fonksiyon entrypoint; gerçek deploy yok. |
 | Firebase emulator test | `./functions/node_modules/.bin/firebase emulators:exec --project demo-karine-test --only auth,firestore,functions,storage "npm --prefix functions run test:rules && npm --prefix functions run test:integration"` | Yerel kurallar, callable ve veri bütünlüğü; gerçek servis yok. |
@@ -296,4 +297,4 @@ Rapor PR açıklamasında veya PR açıklamasından bağlantılı repo/CI artifa
 - [x] Markdown yerel bağlantıları, benzersiz E2E kimlikleri, belge sürümleri ve `git diff --check` kontrol edildi; gerçek test/CI/coverage varmış gibi işaretlenmedi.
 - [x] Dokümantasyon branch'inde değişiklikler incelemeye hazır; main'e merge proje sahibine bırakılır.
 
-PDD-08 doküman onayı yalnız test stratejisinin kabulüdür. Flutter/Firebase proje kurulumu, test altyapısı, gerçek işlevsel test sonuçları, platform ve yayın doğrulaması ayrı aşamalardır. PDD-10 coding standards ile kesin sürüm/format/lint/script sözleşmesi ve ilk proje kurulum promptu sonraki çalışma kapsamıdır.
+PDD-08 doküman onayı yalnız test stratejisinin kabulüdür. Flutter/Firebase proje kurulumu, test altyapısı, gerçek işlevsel test sonuçları, platform ve yayın doğrulaması ayrı aşamalardır. PDD-10 v1.0 kodlama standardı ve DoD onaylıdır; gerçek sürüm/lock uyumluluğu, mimari kontrol scripti, CI ve ilk proje kurulum promptu sonraki çalışma kapsamıdır.
