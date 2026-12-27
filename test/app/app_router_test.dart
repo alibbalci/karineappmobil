@@ -82,6 +82,8 @@ void main() {
     await settle(tester);
     expect(AppHarness.location(tester), '/home');
     expect(find.byType(HomeEntryPage), findsOneWidget);
+    // Dark icons stay readable on the light page after the dark launch.
+    expect(SystemChrome.latestStyle, SystemUiOverlayStyle.dark);
   });
 
   // UI-AUTH-TC-014
