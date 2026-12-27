@@ -3,8 +3,8 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | PDD-09 |
-| Sürüm | 0.3 |
-| Durum | DRAFT — modül, API ve UI tasarım indeksi |
+| Sürüm | 0.4 |
+| Durum | DRAFT — modül, API, UI ve güvenlik tasarımı indeksi |
 | Referans | PDD-00, PDD-02 ve modül kaynakları |
 
 Her FR/BR, gelecekte PDD görev kimliği, kesin TC kimliği, test dosyası ve PR ile eşleştirilecektir. Aşağıdaki tablo yalnızca mevcut doküman envanteridir; FR ve TC aralıklarının aynı satırda bulunması aralıktaki her testin her gereksinimi doğruladığı anlamına gelmez.
@@ -68,3 +68,21 @@ Mevcut durumda hiçbir uygulama kodu ve çalıştırılmış modül testi bulunm
 | FR-SYSTEM-001–010 | Ortak ekran durumları, rapor paneli (UI-PRACTICE-002/004, UI-DUEL-007) | 16 | UI-SYSTEM-TC-001–018; UI-BASE-TC-001–010 | DRAFT |
 
 Ekran ve aday test sayısı: **26 bağımsız fonksiyonel ekran, 183 benzersiz UI aday test kimliği** (10 temel + 22 Auth + 15 Home + 25 Practice + 28 Duel + 19 League + 28 Profile + 18 Notification + 18 System). UI-AUTH-001 açılış, ortak hata/bakım/rapor/dialog, AI kartı, terfi ve sonuç varyantları ayrı ekran sayılmaz. Uygulama henüz yazılmamıştır; test case sayısı test çalıştırma sonucu değildir. Tüm aday testlerin doğrulama durumu DRAFT, uygulama görevleri/PR'ları TBD; UI sözleşmesinin APPROVED olması bunları PASS yapmaz.
+
+## Güvenlik sözleşmesi aday test indeksi
+
+[PDD-06 v0.11](06-authentication-authorization.md) Bölüm 2–10, 27 Aralık 2026 tarihli onaylı güvenlik kararları. Aşağıdaki indeks 125 benzersiz SEC aday test kimliğini kapsar; doğrudan FR→TC birebir eşleme değildir.
+
+| Alan | SEC aday aralığı | Adet | Durum |
+|---|---|---:|---|
+| Rol/provisioning, FR-AUTH, FR-SYSTEM | SEC-ROLE-TC-001–010 | 10 | DRAFT / NOT RUN |
+| Auth, FR-AUTH | SEC-AUTH-TC-001–015 | 15 | DRAFT / NOT RUN |
+| Askı/restore, FR-SYSTEM, FR-PRACTICE, FR-DUEL | SEC-LIFE-TC-001–014 | 14 | DRAFT / NOT RUN |
+| Hesap silme, FR-AUTH, FR-PROFILE, FR-DUEL | SEC-DELETE-TC-001–015 | 15 | DRAFT / NOT RUN |
+| Rules; tüm korumalı modüller | SEC-RULES-TC-001–018 | 18 | DRAFT / NOT RUN |
+| Avatar, FR-PROFILE-010 | SEC-STORAGE-TC-001–017 | 17 | DRAFT / NOT RUN |
+| Offline ve session, FR-PRACTICE/FR-HOME/FR-AUTH | SEC-OFFLINE-TC-001–018 | 18 | DRAFT / NOT RUN |
+| Admin Web ve API-ADMIN | SEC-ADMIN-TC-001–006 | 6 | DRAFT / NOT RUN |
+| App Check, abuse, secret/IAM, FCM | SEC-OPS-TC-001–012 | 12 | DRAFT / NOT RUN |
+
+Toplam **125** aday. PDD-06 11.2 SEC-GATE-01–04: tasarım incelemesi, uygulama PR otomatik testleri, ayrı dev/cihaz ve yayın öncesi güvenlik doğrulaması. Gerçek test komutu, fixture, dosya yolu, CI sonucu ve PR henüz yok; uygulama promptuna birebir eşleme zorunlu.

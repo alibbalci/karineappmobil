@@ -3,9 +3,9 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | PDD-11 |
-| Sürüm | 0.13 |
+| Sürüm | 0.14 |
 | Durum | DRAFT — API grupları belgelendi, geri çekme/istatistik kararları onaylandı; PR incelemesine hazır, açık teknik kapılar mevcut |
-| Referanslar | PDD-00, PDD-01, PDD-02, PDD-03, PDD-04 v0.20, MOD-AUTH, MOD-PROFILE, MOD-AI, MOD-NOTIFICATION, MOD-SYSTEM |
+| Referanslar | PDD-00, PDD-01, PDD-02, PDD-03, PDD-04 v0.21, PDD-06 v0.11, MOD-AUTH, MOD-PROFILE, MOD-AI, MOD-NOTIFICATION, MOD-SYSTEM |
 | Başlangıç commit'i | 907e295 |
 
 ## 1. Amaç ve kapsam
@@ -33,7 +33,7 @@ Bu doküman fiziksel endpoint kurulumu, canlı API veya uygulama kodu değildir.
 
 Firebase callable protokolü kullanılır; Flutter ve web uygulamaları aynı TypeScript iş kurallarına erişir. Ayrı bir REST sunucusu ya da paralel özel JWT sistemi kurulmaz. Firebase SDK'nın protokol katmanının üzerine ikinci bir HTTP protokol tasarımı eklenmez.
 
-**Açık altyapı kararları:** kesin Firebase bölgesi, Node/TypeScript/Flutter paket sürümleri, App Check sağlayıcıları/enforcement, timeout ve dağıtım stratejisi PDD-06/07 ve Firebase kurulum promptunda belirlenir. Functions altyapısının ücret ve plan koşulları bu API belgesinde onaylanmış sayılmaz.
+**Açık altyapı kararları:** kesin Firebase bölgesi, Node/TypeScript/Flutter paket sürümleri, timeout ve dağıtım stratejisi PDD-07 ve Firebase kurulum promptunda belirlenir. App Check sağlayıcı/enforcement yaklaşımı PDD-06 10.1; kesin SDK uyumu ve gerçek dev/release doğrulaması kurulum kapısıdır. Functions altyapısının ücret ve plan koşulları bu API belgesinde onaylanmış sayılmaz.
 
 ### 2.2. Standart istek
 
@@ -115,8 +115,8 @@ Bu liste başlangıç ortak kod kümesidir. Modüller için özel iş kuralı ko
 
 ### 2.5. Erişim ve tekrar ilkeleri
 
-- Normal mobil korumalı callable: geçerli ve iptal edilmemiş Firebase ID token, UID, doğrulanan e-posta, mevcut ACTIVE profil ve USER rolü. Web yönetim çağrısı ayrıca APP_ADMIN yetkisi ister.
-- Kayıt tamamlama ve oturum durumu fonksiyonları sınırlı giriş sonrası istisnadır; doğrulanmamış hesap yalnız bu fonksiyonlarla kendi kayıt durumunu tamamlayabilir. Korunmuş normal kullanıcı verisi dönmez.
+- Normal mobil korumalı callable: iptali kontrol edilmiş Firebase ID token, güncel doğrulanmış e-posta, tutarlı ACTIVE USER, int auth_time >= minAuthTimeSec, silme işi yok ve kaynak yetkisi. App Check enforcement aşamasında mobil çağrı doğrulanır. Web yönetimi ayrı ACTIVE APP_ADMIN guard; PDD-06 Bölüm 2–6, 9–10 kanoniktir.
+- Kayıt tamamlama ve oturum durumu fonksiyonları sınırlı giriş sonrası istisnadır; doğrulanmamış hesap bu fonksiyonlarla kendi kayıt durumunu tamamlayabilir; yakın reauth ile Bölüm 3.7 kendi hesabını silme dar istisnası da vardır. Korunmuş normal kullanıcı verisi dönmez.
 - Tokenın doğrulanması tek başına Karine erişim kararı değildir. Sunucu ilgili kullanıcı belge durumunu, işlemin sahipliğini, rolleri, sabit referansları ve iş kurallarını doğrular. Backend SDK'nın Rules kısıtlamalarını devraldığı varsayılmaz.
 - Doğrudan izinli Firestore okumaları PDD-06 kimlik, rol, ACTIVE durum, sahiplik ve query filtre şartlarına tabidir.
 - Aynı mantıksal mutasyonun ağ kesintisi ve tekrarından çift kayıt/yan etki oluşmaz. PDD-04 deterministik kimlikleri, aktifleştirme işaretçileri ve işlem durumları öncelikle kullanılır. Rastgele ID üreten ve bu yöntemle tekilleştirilemeyen işlemler için kesin saklama anahtarı ayrıca ilgili modülde tanımlanır.
@@ -157,7 +157,7 @@ Karine backend'inde login(email,password), register(password) veya kendi JWT ür
 
 Auth hesabı oluşturulup profil transaction'ı tamamlanmadan ağ kesilebilir. Bu durumda yeniden giriş veya uygulama açılışında PROFILE_REQUIRED görülür; kullanıcı kayıt formunun profil tamamlama adımına geri yönlendirilir. Geçerli Auth hesabının e-postası ve şifresi yeniden kaydedilmez; ad, soyad ve kullanıcı adı tekrar girilebilir. Bu yöntem yetkisiz eksik profili otomatik USER olarak kabul etmek veya sessizce ikinci hesap açmak değildir.
 
-Sahipsiz/tamamlanmamış hesapların üretim saklama/temizleme politikası PDD-06'da kararlaştırılmadan otomatik Auth hesabı silme işi kurulmaz.
+PDD-06 3.2/5.1: tamamlanmamış hesap otomatik süreli silinmez; aynı UID ile kurtarma veya yakın reauth ile kendi hesabını silme sağlanır.
 
 ### 3.3. `createUserProfile`
 
@@ -182,9 +182,9 @@ Payload:
 | username | string, tam eşleşme ^[a-z0-9_]{3,20}$; trim/lowercase ile geçersiz giriş otomatik düzeltilmez |
 
 Transaction:
-- `users/{uid}`, `public_profiles/{uid}`, `usernames/{username}`, `user_statistics/{uid}` okunur.
+- `users/{uid}`, `public_profiles/{uid}`, `usernames/{username}`, `user_statistics/{uid}` ve `account_deletions/{uid}` okunur; silme kilidi veya admin provisioning rezervasyonu varsa normal USER profil oluşturma reddedilir.
 - Başka UID'ye ayrılan username reddedilir; doğrulanmamış oturuma rezervasyon sahibi UID döndürülmez.
-- İlk profil: users ve public_profiles PDD-04 başlangıç alanlarıyla oluşturulur. role=USER, membershipPlan=FREE, status=ACTIVE, aktif oturum/hesap silme işaretçileri başlangıç değerinde; public leagueTier=SULH, title=STAJYER, avatarPath=null. user_statistics PDD-04'teki practice/friendly/ranked map sayaçları ve distinctCorrectCount/currentStreak = 0, lastActivityDayKey=null, güvenilir updatedAt ile oluşturulur.
+- İlk profil: users ve public_profiles PDD-04 başlangıç alanlarıyla oluşturulur. role=USER, membershipPlan=FREE, status=ACTIVE, aktif oturum/hesap silme ve güvenlik alanları PDD-04 v0.21 başlangıç değerinde; public leagueTier=SULH, title=STAJYER, avatarPath=null. user_statistics PDD-04'teki practice/friendly/ranked map sayaçları ve distinctCorrectCount/currentStreak = 0, lastActivityDayKey=null, güvenilir updatedAt ile oluşturulur.
 - users oluşturulmuşsa aynı kullanıcı adı ve ilişkileri tutarlı olan kayıt ikinci kez oluşturulmaz, mevcut profil üzerine alan yazılmaz. Aynı profil tamamlama isteği yeniden gelirse başarı idempotent olarak döner. Kullanıcı adı veya başka profil oluşturma girdileri değişmişse PROFILE_ALREADY_CREATED; profil alanı düzenlemesi ayrı yetkili endpointtir.
 - Bir ilişkisi eksik/uyumsuz kayıt normal kayıt çağrısında üzerine yazılarak düzeltilmez; güvenli INTERNAL_ERROR ve inceleme.
 - Yalnız bütün dört kayıt geçerli/atomik olarak tamamlandığında CREATED veya ALREADY_CREATED döner.
@@ -206,7 +206,7 @@ profileStatus: CREATED | ALREADY_CREATED. nextState: EMAIL_VERIFICATION_REQUIRED
 
 **Tür:** salt okuma callable; operationId=null, payload boş nesne.
 
-**Yetki:** geçerli Firebase Auth token; e-posta doğrulama ve Firestore profil koşulu henüz eksik olabilir. Kendi UID'si dışında istek yapılmaz. Bu endpoint korumalı modül verilerini vermez.
+**Yetki:** geçerli Firebase Auth token; e-posta doğrulama ve Firestore profil koşulu henüz eksik olabilir. Kendi UID'si dışında istek yapılmaz. Bu endpoint korumalı modül verilerini vermez; silme lock/provisioning ve minAuthTimeSec denetimleri PDD-06 Bölüm 3–5 uyarınca uygulanır.
 
 Başarılı data örneği:
 
@@ -227,7 +227,7 @@ Başarılı data örneği:
 | ACCOUNT_DELETING | Firestore profil DELETING | Silme sürecinde erişim kapalı |
 | ROLE_NOT_ALLOWED | Mobil oturumda USER olmayan rol | Mobil erişim reddedilir |
 
-Öncelik: geçersiz/iptal edilmiş Auth oturumunu önce reddet; profil yoksa PROFILE_REQUIRED; DELETING/SUSPENDED ve rol kontrolü normal erişimden önce; e-posta doğrulaması eksikse EMAIL_VERIFICATION_REQUIRED; diğer koşullar uyumluysa READY. Firebase Auth hesabı devre dışı veya yoksa SESSION_INVALID. Profil bütünlüğü hatasında READY dönmez.
+Öncelik: geçersiz/iptal edilmiş Auth oturumunu önce reddet; silme job varsa ACCOUNT_DELETING; job yoksa ve admin provisioning istisnası yoksa eksik profil PROFILE_REQUIRED; DELETING/SUSPENDED ve rol kontrolü normal erişimden önce; e-posta doğrulaması eksikse EMAIL_VERIFICATION_REQUIRED; diğer koşullar uyumluysa READY. Firebase Auth hesabı devre dışı veya yoksa SESSION_INVALID. Profil bütünlüğü hatasında READY dönmez. ACTIVE hesap auth_time eşiğinin altında ise SESSION_INVALID ve yeniden şifreyle giriş gerekir.
 
 emailVerified, erişim için güncel sunucu doğrulama durumu ve token e-posta claim koşulunun birlikte geçerli olduğunu belirtir. UI local emailVerified alanından tek başına korumalı erişim vermemelidir. Auth durumunun cihazda saklanması, çevrimiçi yetki kontrolünün yerine geçmez. Önceden izinli çevrimdışı pratiğin özel devam sözleşmesi ayrı tutulur; ağ yokken yeni oturum veya yeni korumalı online işlem başlatılmaz.
 
@@ -248,7 +248,7 @@ Bu yaklaşımda 60 saniyelik kural normal uygulama istemcisi davranışıdır; b
 
 **Tür:** mutation callable; operationId zorunlu.
 
-**Yetki:** kendi ACTIVE USER hesabı; UI açık onaydan sonra Firebase Auth reauthentication yapar ve token yeniler. Sunucu son kimlik doğrulama zamanını güvenilir token auth_time alanından değerlendirir. Önerilen yakın doğrulama süresi 5 dakika (300 saniye dahil); istemciden "yeniden doğruladım" boolean kanıt kabul edilmez. Yan etkili işlemde güncel iptal durumu ve devre dışı hesap kontrolü yapılır.
+**Yetki:** geçerli, iptali kontrol edilmiş kendi USER Auth hesabı (ACTIVE/SUSPENDED, doğrulanmamış dahil) veya güvenilir admin provisioning rezervasyonu bulunmayan eksik mobil profil; UI açık onaydan sonra Firebase Auth reauthentication yapar ve token yeniler. Sunucu son kimlik doğrulama zamanını güvenilir token auth_time alanından değerlendirir. Önerilen yakın doğrulama süresi 5 dakika (300 saniye dahil); istemciden "yeniden doğruladım" boolean kanıt kabul edilmez. Yan etkili işlemde güncel iptal durumu ve devre dışı hesap kontrolü yapılır.
 
 Payload:
 
@@ -260,7 +260,7 @@ Payload:
 
 confirmed tam boolean true olmalıdır. Bu alan tek başına güvenlik kanıtı değildir ve başka UID gönderilemez.
 
-İlk başarılı işlem PDD-04 Bölüm 17.2 doğrultusunda kullanıcının status değerini DELETING yapar, deletionOperationId ve deletionRequestedAt alanlarını güvenilir ve idempotent biçimde yazar. Sonraki normal erişim kapanır. İlgili ortak düello/lig kayıtlarını kimliksiz tarihçeye dönüştürme, Auth/Storage silme, FCM ve yedek saklama kesin iş akışı PDD-06'nın açık konusudur. Bu alt sözleşme tamamlanmadan hesap silme implementasyonu başlatılmaz.
+İlk kabul PDD-06 Bölüm 5 uyarınca atomik account_deletions/{uid} lock ve varsa mevcut USER profilinde DELETING/deletionOperationId/deletionRequestedAt/minAuthTimeSec geçişi yapar; eksik profile sahte users belgesi açılmaz. Aynı UID için tek iş. Sonraki normal erişim, profil oluşturma ve admin restore engellenir. Ortak tarihçe, Auth/Storage/FCM temizliği ve silme iş fazları PDD-06 5.2–5.5; fiziksel yedek/restore ve worker ayrıntıları uygulama kapısıdır.
 
 Önerilen başarılı data:
 
@@ -306,11 +306,12 @@ Referanslar: MOD-HOME, MOD-PROFILE, MOD-ACHIEVEMENTS, PDD-04 Bölüm 3, 8, 13 ve
 | Ana sayfa özeti | getHomeOverview | Salt okuma callable, kendi kullanıcı özeti |
 | Profil ve performans özeti | getMyProfileOverview | Salt okuma callable, kendi özel veri özeti |
 | Görünen ad/soyad düzenleme | updateMyProfile | Mutation callable, yalnız ad ve soyad |
-| Başka kullanıcının açık profili | Firestore public_profiles/{uid} | PDD-04 sahibi olmayan izinli okumaların sınırı, anonim okuma yok |
-| Avatar yükleme | Storage staging upload + commitMyAvatar | Kendi staging dosyası, güvenilir server validasyonu |
+| Başka kullanıcının açık profili | findDuelOpponent / getLeagueOverview / yetkili düello DTO | Ham public_profiles okuma yok; bağlamla sınırlı |
+| Avatar yükleme | beginMyAvatarUpload + Storage staging create + commitMyAvatar | PDD-06 7.2 süreli izin, kendi staging ve güvenilir validasyon |
+| Avatar görüntüleme | getProfileAvatar | Salt read, PDD-06 7.4 yetkili bağlam ve DTO |
 | Avatar kaldırma | removeMyAvatar | Mutation callable, varsayılana geçiş |
 
-Çalışma ve düello geçmişi sayfalama/inceleme API'leri ilgili pratik ve düello bölümlerinde tanımlanır. Rozet ayrıntıları ve lig sıralama fonksiyonları kendi bölümünde tanımlanır. Yukarıdaki callable'ların tümünde normal ACTIVE, e-postası doğrulanmış USER erişimi gerekir. Salt okunabilir fonksiyonlarda operationId=null, payload={}; mutation'larda UUID v4 işlem kimliği gerekir.
+Çalışma ve düello geçmişi sayfalama/inceleme API'leri ilgili pratik ve düello bölümlerinde tanımlanır. Rozet ayrıntıları ve lig sıralama fonksiyonları kendi bölümünde tanımlanır. Yukarıdaki callable'ların tümünde normal ACTIVE, e-postası doğrulanmış USER erişimi gerekir. Salt okunabilir fonksiyonlarda operationId=null, ilgili fonksiyona özgü payload; mutation'larda UUID v4 işlem kimliği gerekir.
 
 ### 4.2. `getHomeOverview`
 
@@ -473,13 +474,13 @@ Aynı mantıksal işlem yeniden gönderildiğinde eski bir düzenleme yeni düze
 
 ### 4.5. Avatar işlemleri
 
-Önerilen sınır: kullanıcı kendi cihazından JPEG veya PNG fotoğraf seçebilir, üst sınır 5 MiB (5 × 1024 × 1024 byte); çıktı en fazla 512×512 piksel, doğru en-boy oranı korunarak sunucu tarafından JPEG'e dönüştürülür. Varsayılan avatar durumda avatarPath=null.
+PDD-06 Bölüm 7.1–7.5 kanoniktir: JPEG/PNG 1 byte–5 MiB, yalnız izinli kendi staging create, sunucuda doğrulanmış JPEG dönüşümü en fazla 512×512 ve 256 KiB. Yayınlanmış nesne için doğrudan Storage read veya public URL yok, avatarPath yalnız nesne referansıdır.
 
-- Storage staging yolu `users/{uid}/avatar_staging/{operationId}`; yalnız kendi geçerli hesap kurulumunun izinli upload'ı. Kullanıcı girişte role/UID veya rastgele üretim Storage yolu atayamaz. Sadece metadata contentType kontrolü gerçek içerik validasyonu sayılmaz.
-- `commitMyAvatar` payload={} ve operationId staging upload kimliğiyle aynı. Sunucu gerçek dosyayı, boyutu ve görüntü tipini doğrular, zararlı/başka tip/decode edilemeyen içeriği reddeder, EXIF dahil gereksiz metadata'yı kaldırır. Üretim yolu `users/{uid}/avatars/{operationId}.jpg` sunucuda türetilir. Sadece doğrulanmış çıktı sonrası public_profiles.avatarPath güvenilir işlemle değiştirilir. Başarılı data: { "avatarPath": "...", "updatedAt": "<UTC ISO timestamp>" }.
-- `removeMyAvatar` payload={}; avatarPath=null; tekrar uygulama ikinci mantıksal yan etki oluşturmaz. Başarılı data: { "avatarPath": null, "updatedAt": "<UTC ISO timestamp>" }.
-- Yarım kalan staging dosyalarının temizliği ve eski avatar silme işlemi profil pointer güncellemesinden sonra güvenli biçimde yürütülür. Geçerli pointer silme hatasında bozulmaz. Başka kullanıcı staging verisine erişemez; güncel yayınlanmış avatar yetkili uygulama kullanıcılarıyla sınırlıdır. Anonim public veya kalıcı herkese açık link önerilmez.
-- ACCOUNT_SUSPENDED, ACCESS_DENIED, INVALID_INPUT, RESOURCE_NOT_FOUND, OPERATION_CONFLICT, INTERNAL_ERROR; gerçek görüntü geçersizliği için INVALID_AVATAR özel appCode (invalid-argument). Staging TTL, görüntü dönüştürme paketi, kesin Storage Rules ve transaction-dışı telafi/idempotency PDD-06/07 ile belirlenir.
+- `beginMyAvatarUpload`: mutation payload={uploadOperationId}; üst operationId bu begin işlemine ait farklı UUID v4. data={uploadOperationId,stagingPath,expiresAt}; 15 dakika rezervasyon, 5 yeni başarılı rezervasyon/saat; mevcut tek rezervasyon önceki yükleme iznini geçersiz kılar. Storage yolu users/{uid}/avatar_staging/{uploadOperationId}.
+- `commitMyAvatar`: mutation payload={}, üst operationId=uploadOperationId; geçerli rezervasyon, generation, gerçek decode ve metadata temizliği; published yolu users/{uid}/avatars/{uploadOperationId}.jpg. data={avatarPath,updatedAt}. Eski worker yeni pointer'ı değiştiremez.
+- `removeMyAvatar`: mutation payload={}; güncel pointer null ve mevcut rezervasyonu geçersizleştir, güvenli cleanup; data={avatarPath:null,updatedAt}.
+- `getProfileAvatar`: salt read, payload={targetUserId,contextType,contextId,expectedAvatarPath}; contextType SELF/DUEL/LEAGUE/USERNAME_SEARCH, contextId sırasıyla null/duelId/groupId/tam username. PDD-06 7.4 aktör ve hedef koşulları, pointer/generation eşleşmesi; AVAILABLE data={status:"AVAILABLE",avatarPath,contentType:"image/jpeg",bytesBase64}; UNAVAILABLE/STALE data={status,avatarPath:null,contentType:null,bytesBase64:null}. En fazla 30 geçerli biçimli yetkili istek/dk (PDD-06 10.2); client 3 eşzamanlı fetch, en fazla 5 dakika bellek cache. Diğer kişisel veya eski nesne erişimi yok.
+- ACCOUNT_SUSPENDED, ACCESS_DENIED, INVALID_INPUT, RESOURCE_NOT_FOUND, OPERATION_CONFLICT, INTERNAL_ERROR, INVALID_AVATAR (invalid-argument), RATE_LIMITED (resource-exhausted). Gerçek decode/Storage entegrasyon testleri ve sürüm paketleri uygulama kapısıdır.
 
 ### 4.6. Kabul senaryoları (taslak)
 
@@ -712,7 +713,7 @@ Onaylanan cevap anahtarı politikası ve önerilen senkronizasyon ayrıntıları
 - Her yerel submit/advance işlemine oluşturulduğu anda sabit operationId ata; UID ve session/order ile ayrıştır. Ağ geldiğinde normal API'leri baştan sırayla gönder; sunucu sabit soru sürümü, indeks, sahiplik ve durum kontrolü yapar. Oturumun kilitli soru/advance sırası korunur.
 - Başka cihaz aynı oturumda farklı cevap veya ilerleme kaydetmişse ilk güvenilir backend kabulü otoritedir. İstemci eski cevabı değiştiremez; uyumsuz yerel sırayı zorla uygulama, güncel oturumu al ve kullanıcıya çakışmayı bildir. Kabul edilmeyen kayıt istatistiğe/seriye eklenmez. Offline last result kullanıcıya sunucu kabulü tamamlanmadan nihai başarı olarak gösterilmez.
 - Onaylanan takvim günü: offline cevabın seri günü sunucunun güvenilir ilk kabul günüdür (Europe/Istanbul), cihazın beyan ettiği tarih değil. Gece yarısı sonrasında senkronize edilen çevrimdışı cevap yeni güne yazılır (Bölüm 9.6).
-- Cache yalnız aynı UID'nin ve uygun oturumun verisi; yeni oturum, aktif düello ve AI offline başlatılmaz. Hesap askıya alındığında/silindiğinde bağlantı dönüşünde sunucu işlemleri reddeder. Güvenilir cache süre sınırı ve logout/hesap değişimi, güvenlik/storage sözleşmesinde kesinleşir.
+- Cache yalnız aynı UID'nin ve uygun oturumun verisi; yeni oturum, aktif düello ve AI offline başlatılmaz. Hesap askıya alındığında/silindiğinde bağlantı dönüşünde sunucu işlemleri reddeder. PDD-06 Bölüm 8: aynı UID/installation ve süreçte 24 saatten az offline lease; cold-start offline yeni kilit yok, pending korunur. Sync önce güncel Auth/session/config/oturum doğrulaması, sonra aynı operationId ile ordinal sıra. Şifreli Drift, disk persistence kapalı; logout ve güvenilir erişim kaybında belirlenen temizlik uygulanır.
 - İzinli bireysel pratikte daha önce görülmüş soru/cevap bilgisi gelecekteki bir düelloda insan hafızasından tamamen silinemez. Bu tasarım erken backend ifşasını engellemeye yöneliktir, mutlak hile önleme garantisi değildir.
 
 ### 6.9. Aday kabul senaryoları
@@ -765,7 +766,7 @@ Tüm callable işlevler ACTIVE, e-postası doğrulanmış USER ile erişilir; ak
 
 ### 7.2. Rakip arama ve arkadaş düellosu kapasitesi
 
-- findDuelOpponent tam username eşleşmesiyle usernames ve public_profiles referanslarını doğrular. Başarılı data: {userId,username,avatarPath,leagueTier,title}. Kendi hesabı, geçersiz/kullanılamayan hedef ve doğrulanmamış/etkin olmayan hesap OPPONENT_UNAVAILABLE (not-found); özel hesap durumu ifşa edilmez. E-posta/gerçek ad ile arama yok. API abuse sınırı PDD-06'da belirlenir.
+- findDuelOpponent tam username eşleşmesiyle usernames ve public_profiles referanslarını doğrular. Başarılı data: {userId,username,avatarPath,leagueTier,title}. Kendi hesabı, geçersiz/kullanılamayan hedef ve doğrulanmamış/etkin olmayan hesap OPPONENT_UNAVAILABLE (not-found); özel hesap durumu ifşa edilmez. E-posta/gerçek ad ile arama yok. PDD-06 10.2: geçerli biçimli arama 20/dk, bulunmayan hedef dahil; yeni başarılı createDuelInvitation 10/saat. Aynı operationId tekrar sayılmaz. RATE_LIMITED + retryAfterSeconds.
 - PENDING_ACCEPTANCE: gönderen kabulden önce çözebildiği için gönderenin activeFriendlyDuelIds alanında bir slot kullanır; davet alan, kabul etmeden slot kullanmaz. Böylece istenmeyen davetler alıcının üç düello hakkını doldurmaz.
 - ACCEPT ile davet alanın da slotu ayrılır. Her kullanıcının en fazla 3 pending giden/kabul edilmiş arkadaş düellosu olabilir. Kendi sorularını bitirip diğerini bekleyen taraf sonuç gelene kadar kapasiteyi kullanır.
 - Davet alanın üç slotu doluysa FRIENDLY_LIMIT_REACHED (failed-precondition); geçerli bekleyen davet korunur. Kullanıcı reddedebilir veya süre dolmadan slot boşalırsa kabul edebilir.
@@ -783,7 +784,7 @@ Tüm callable işlevler ACTIVE, e-postası doğrulanmış USER ile erişilir; ak
 
 - Gönderen token UID'si, opponentUserId ve username güncel rezervasyonla eşleşmeli; eski kullanıcı adı arama sonucu yeni hesaba davet oluşturamaz.
 - Seçili aktif dersin active konularında tam 5 benzersiz kullanılabilir PUBLISHED soru gerekir; 5'ten azsa NO_DUEL_QUESTIONS (failed-precondition), diğer derslerden soru alınmaz.
-- Atomik oluşturma: duels.type=FRIENDLY, status=PENDING_ACCEPTANCE, initiatorId=caller, participantIds tam iki UID, sabit questionRefs tam 5, createdAt=now, invitationExpiresAt=now+24 saat; acceptedAt/completionDeadlineAt/resolutionType/winnerId/cancellationReason/resolvedAt=null. İki duel_participants NOT_STARTED ve sıfır sayaçlarla hazırlanır. Gönderen slotu, idempotent işlem ve tekil DUEL_INVITE olayı birlikte oluşturulur.
+- Atomik oluşturma: duels.type=FRIENDLY, status=PENDING_ACCEPTANCE, initiatorId=caller, participantIds tam iki UID, deletedParticipantCount=0, sabit questionRefs tam 5, createdAt=now, invitationExpiresAt=now+24 saat; acceptedAt/completionDeadlineAt/resolutionType/winnerId/cancellationReason/resolvedAt=null. İki duel_participants NOT_STARTED ve sıfır sayaçlarla hazırlanır. Gönderen slotu, idempotent işlem ve tekil DUEL_INVITE olayı birlikte oluşturulur.
 - Gönderen kabulden önce çözebilir; davet alan kabul etmeden çözemez. Davet son sınırı invitationExpiresAt hariçtir; tam 24 saat sonra kabul edilemez. Scheduler gecikse de süre uzamaz.
 - Başarılı data Bölüm 7.6 DuelLobbyItem'dır. Aynı operationId tekrarında yeni davet, yeni soru seti veya ikinci bildirim oluşturulmaz.
 
@@ -1030,7 +1031,7 @@ FRIENDLY her sonuçta LP=0 ve league_point_events yok. NORMAL doğru cevap sayı
 
 ### 8.7. Sonuç, geçmiş ve inceleme
 
-getDuelResult payload {duelId}; yalnız iki izinli katılımcı. RESOLVED data örneği:
+getDuelResult payload {duelId}; yalnız mevcut gerçek izinli katılımcılar (normal iki; redakte terminal kayıtta kalan bir). RESOLVED data örneği:
 
 ```json
 {
@@ -1048,9 +1049,9 @@ getDuelResult payload {duelId}; yalnız iki izinli katılımcı. RESOLVED data �
 }
 ```
 
-outcome WIN/DRAW/LOSS; FRIENDLY lpDelta=0, seasonId=null. FORFEIT tamamlamayanın answeredCount <5 olabilir; açılmamışlar yanlış/boş sayılmaz. CANCELLED durumda resolutionType/outcome/own/opponent/seasonId=null, lpDelta=0, canReview=false ve cancellationReason ayrı güvenli kod. PENDING/ACTIVE için RESULT_NOT_READY (failed-precondition); doğru sayıları dönmez. Silinmiş rakip gösterimi PDD-04 kesin silme sözleşmesine bağlıdır.
+outcome WIN/DRAW/LOSS; FRIENDLY lpDelta=0, seasonId=null. FORFEIT tamamlamayanın answeredCount <5 olabilir; açılmamışlar yanlış/boş sayılmaz. CANCELLED durumda resolutionType/outcome/own/opponent/seasonId=null, lpDelta=0, canReview=false ve cancellationReason ayrı güvenli kod. PENDING/ACTIVE için RESULT_NOT_READY (failed-precondition); doğru sayıları dönmez. PDD-06 5.4: silinmiş rakipli RESOLVED geçmişte yalnız kalan gerçek katılımcı yetkilidir; retainedResult outcome/resolutionType/lpDelta/seasonId otoritedir, kendi skor korunur, opponent=null, winnerId=null otomatik DRAW değildir; CANCELLED puansız ve incelemesiz kalır.
 
-getDuelHistory payload {cursor:string/null}; kendi participant ilişkisi üzerinden RESOLVED/CANCELLED, createdAt DESC ve ID DESC, 20 kayıt; nextCursor. Öğeler duelId,type,courseId,status,opponent açık kimlik projeksiyonu (veya silinmiş kullanıcı), createdAt,resolvedAt,outcome,resolutionType,lpDelta,canReview. Aktif düellolar lobi üzerinden.
+getDuelHistory payload {cursor:string/null}; kendi participant ilişkisi üzerinden RESOLVED/CANCELLED, createdAt DESC ve ID DESC, 20 kayıt; nextCursor. Öğeler duelId,type,courseId,status,opponent izinli kimlik projeksiyonu (silinmişse isDeleted=true,userId=null,username/avatarPath/title=null; görünen metin “Silinmiş kullanıcı”), createdAt,resolvedAt,outcome,resolutionType,lpDelta,canReview. Aktif düellolar lobi üzerinden.
 
 getDuelReview payload {duelId}; yalnız RESOLVED owner participant, ayrıntı Bölüm 6.7'ye benzer izinli kendi kilitlenmiş sorular: questionIndex,questionId,versionId,stem,options,selectedOptionKey,result,correctOptionKey,explanation,sources,aiAvailable. Öneri: iptal edilen düelloda veya kullanıcının hiç kilitli cevap/timeout kaydı olmayan sorularda çözüm/AI yok. Rakibin özel cevap seçimleri gösterilmez. FORFEIT'te yalnız kendi kilitlenmiş sorular; sonuç özetindeki rakip toplamları izinli fakat ham seçimler özel.
 
@@ -1282,7 +1283,7 @@ contextType PRACTICE veya DUEL; contextId boş olmayan ilgili belge kimliği; qu
 - PRACTICE: kullanıcı oturum sahibidir; ilgili indeks gerçekten server tarafından kilitlenmiş ANSWERED veya BLANK cevap kaydına sahiptir. Yalnız telefonda bekleyen offline kilit yeterli değildir.
 - DUEL: kullanıcı kendi izinli inceleme kaydına sahiptir ve ana düello RESOLVED durumundadır. Bölüm 8.7 inceleme sınırı değişmez; ACTIVE veya CANCELLED düello için AI açılmaz. Başka katılımcının özel cevabı AI erişimi oluşturmaz.
 - Onaylı soru sürümü ve çözüm belgesi bulunmalı, kaynak kullanımı geçerli olmalıdır. Geri çekme/INVALIDATED durumunda eski cache dahil içerik sunulmaz; normal sürüm değişimi eski oturumun sabit sürümünü kendiliğinden değiştirmez. İçerik geri çekme ile geçmiş inceleme ilişkisi yayın sözleşmesinde kesinleşir.
-- Cache varlığı, kota özeti veya istek ID'si ayrı yetki vermez. requestAiExplanation ve getAiRequestStatus her çağrıda geçerli kullanıcı ve bağlamı yeniden doğrular. Yetkisiz yabancı istek RESOURCE_NOT_FOUND; kendi izin verilmeyen bağlamı AI_NOT_AVAILABLE. Account DELETING/SUSPENDED mevcut ortak erişim hatalarını alır.
+- PDD-06 10.2: requestAiExplanation için 10 kabul edilmiş farklı yeni istek/dk (cache hit dahil); günlük 5 kullanım ayrı. Aynı operationId tekrar artmaz. Cache varlığı, kota özeti veya istek ID'si ayrı yetki vermez. requestAiExplanation ve getAiRequestStatus her çağrıda geçerli kullanıcı ve bağlamı yeniden doğrular. Yetkisiz yabancı istek RESOURCE_NOT_FOUND; kendi izin verilmeyen bağlamı AI_NOT_AVAILABLE. Account DELETING/SUSPENDED mevcut ortak erişim hatalarını alır.
 - AI istekleri offline oluşturulmaz. Kayıtlı sonucu yeniden alma da güncel server erişim kontrolünden geçer.
 
 ### 10.3. Günlük kota DTO
@@ -1647,11 +1648,11 @@ Listelerde cursor null veya opak string; 20 kayıt, sıralama createdAt DESC ve 
 
 ### 12.3. Kullanıcı yönetimi
 
-adminGetUsers data={items,nextCursor}; öğe {userId,username,firstName,lastName,email,role,membershipPlan,status,createdAt,updatedAt}. APP_ADMIN yetkili kullanıcı yönetimi ekranlarında ad, soyad ve e-posta görüntüleme onaylandı. firstName/lastName mevcut private users belgesinden, email Firebase Auth yetkili sunucu okumasından birleştirilir; e-posta Firestore'da tekrar saklanmaz. email string/null; Auth kaydı bulunmayan geçici silme durumunda null, UI "E-posta mevcut değil" gösterir. Geçici Auth servis hatasında yanlış/sahte e-posta üretilmez, güvenli TEMPORARILY_UNAVAILABLE dönüşü yapılır. Liste 20 kayıtla sınırlandırılır; isim/e-posta diğer mobil kullanıcılara, toplu export'a, audit changes alanına, bildirim push'ına veya stüdyo rapor aktarımına açılmaz. İlk sürüm kullanıcı adını/hesap alanlarını düzenleme, kullanıcı şifresini görme, rol/plan değiştirme, başkasını silme, otomatik premium veya toplu ban içermez. adminGetUser aynı yetkili DTO alanları ve gerekli durum bilgilerini döndürür; özel soru cevapları, kişisel AI talepleri, FCM tokenı ve Auth tokenı dönmez. Admin liste ve detay erişimi backend rol/hesap/oturum kontrolü ile korunur; personal DTO loglanmaz.
+adminGetUsers data={items,nextCursor}; öğe {userId,username,firstName,lastName,email,role,membershipPlan,status,createdAt,updatedAt}. APP_ADMIN yetkili kullanıcı yönetimi ekranlarında ad, soyad ve e-posta görüntüleme onaylandı. firstName/lastName mevcut private users belgesinden, email Firebase Auth yetkili sunucu okumasından birleştirilir; e-posta Firestore'da tekrar saklanmaz. email string/null. PDD-06 5.3 DELETING hesapta yalnız gerekli UID, durum ve süreç özeti döner; firstName,lastName,email,username ve avatar dönmez (sabit nullable kimlik alanları için null); ham kişisel veri açılmaz. Geçici Auth servis hatasında yanlış/sahte e-posta üretilmez, güvenli TEMPORARILY_UNAVAILABLE dönüşü yapılır. Liste 20 kayıtla sınırlandırılır; isim/e-posta diğer mobil kullanıcılara, toplu export'a, audit changes alanına, bildirim push'ına veya stüdyo rapor aktarımına açılmaz. İlk sürüm kullanıcı adını/hesap alanlarını düzenleme, kullanıcı şifresini görme, rol/plan değiştirme, başkasını silme, otomatik premium veya toplu ban içermez. adminGetUser aynı yetkili DTO alanları ve gerekli durum bilgilerini döndürür; özel soru cevapları, kişisel AI talepleri, FCM tokenı ve Auth tokenı dönmez. Admin liste ve detay erişimi backend rol/hesap/oturum kontrolü ile korunur; personal DTO loglanmaz.
 
 adminSetUserStatus yalnız USER hesabı üzerinde ACTIVE→SUSPENDED veya SUSPENDED→ACTIVE. expectedStatus ile optimistic kontrol; işlem çakışırsa OPERATION_CONFLICT. DELETING, kendi hesabı, başka APP_ADMIN, bilinmeyen kullanıcı veya istemcinin rol değiştirme isteği reddedilir. reason trim sonrası 1–500 Unicode code point, plain text. Başarı data={userId,status,updatedAt}; audit actionCode SUSPEND_USER veya RESTORE_USER, targetType USER; changes içinde previousStatus,nextStatus,reason. API işlemi ve durum/audit tekilleşir.
 
-Önerilen askıya alma etkisi: yeni korumalı okuma/yazma hemen engellenir; ilgili Auth oturum güvenliği ve token bağlarının kapatılması güvenilir telafi iş akışı gerektirir. İlgili sonuçlanmamış düello/queue güvenli biçimde iptal edilir, yeni LP/galibiyet/mağlubiyet üretmez; sponsor/taraf kesinleşmiş sonuçları korunur. Bireysel çalışma güvenli kapatılır veya askıya alınır; kesin terminal durumu ve hesap geri açılınca oturuma devam politikası güvenlik/hesap yaşam döngüsü tasarımında onaylanacaktır. Restore eski iptal edilmiş düelloları canlandırmaz. Worker restore yarışında eski askıya alma görevi güncel ACTIVE hesabı yanlışlıkla tekrar devre dışı bırakmamalıdır.
+PDD-06 Bölüm 4 onaylı davranış: durum/audit ve minAuthTimeSec + accountStatusOperationId atomik; geçerli iş guard'ları hem eski tokenı hem SUSPENDED hesabı reddeder. Önce tamamlanmamış bireysel test CANCELLED/ACCOUNT_SUSPENDED, düello/davet/queue iptal; güvenilir önceki kazanımlar korunur. Bekleyen askı telafisi bitmeden restore olmaz. Restore eski oturumu canlandırmaz; yeni şifreyle login ve yeni yetki eşiği gerekir. Sırf Karine askısı nedeniyle Auth disable/revoke işçisi yok. Gecikmiş işçi güncel accountStatusOperationId ile eşleşmeden yeni hesabı kapatamaz.
 
 ### 12.4. İçerik raporu incelemesi
 
@@ -1814,7 +1815,7 @@ PDD-11 tüm API gruplarına ait tasarım tabanını kapsar. Bu PR yalnız doküm
 
 | Açık karar | İlgili bölüm | Çözüm/kapı |
 |---|---|---|
-| Auth rol provisioning, App Check, profil telafisi, silme/ortak geçmiş ve güvenli avatar izinleri | 2–5, 12.1–3 | PDD-06, ilgili kurulum/uygulama promptu |
+| PDD-06 onaylı rol/profil telafisi, silme/ortak geçmiş, avatar ve App Check uygulama kapıları | 2–5, 12.1–3 | PDD-06, ilgili kurulum/uygulama promptu |
 | Kesin UUID/payload hash test vektörleri, cursor güvenliği, endpoint timeout/rate limit ve fiziksel indeksler | 2, 5 | PDD-06, PDD-07, PDD-08, PDD-10 |
 | Bireysel geri çekmede tamamlanmış pratik tarihçesinin korunması yorumu, sayaç mutabakatı ve offline cache temizliği | 6, 9, 12.7 | Kullanıcı/teknik inceleme, ilgili uygulama promptu |
 | Ranked eşleştirme önceliği, timer/deadline yarışları, hafta kapanışı ve lig son eşitlik anahtarı | 7–9 | MOD-DUEL/MOD-LEAGUE, PDD-08 |

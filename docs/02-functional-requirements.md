@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | PDD-02 |
-| Sürüm | 0.4 |
+| Sürüm | 0.5 |
 | Durum | DRAFT — fonksiyonel kararlar derlendi, inceleme ve teknik sözleşmeler bekleniyor |
 | Referans | PDD-01, PDD-00, modül dokümanları |
 
@@ -67,7 +67,7 @@ Kaynak: [home.md](modules/home.md)
 | FR-HOME-007 | Error | Veri yüklemesi başarısız olduğunda hata mesajı ve “Tekrar dene” aksiyonu gösterilir. |
 | FR-HOME-008 | Empty | Veri bulunmadığında ilgili boş durum açıklaması gösterilir. |
 | FR-HOME-009 | Success | Gerçek ve güncel kullanıcı verileri gösterilir. |
-| FR-HOME-010 | Offline | Bağlantı yokken çevrimdışı uyarısı ve varsa son kaydedilmiş veriler gösterilir. Önbellekteki verilerin güncel olmadığı anlaşılır olmalıdır. |
+| FR-HOME-010 | Offline | Bağlantı yokken uyarı ve varsa PDD-06 8.1 izinli, aynı UID için en fazla 15 dakikalık bellek özeti gösterilir; güncel olmadığı anlaşılır. |
 
 ### 3.3. Soru Çözümü
 
@@ -197,7 +197,7 @@ Kaynak: [system-states.md](modules/system-states.md)
 
 | Kriter | Planlanan kanıt | Mevcut durum |
 |---|---|---|
-| En az 15 anlamlı tablo/koleksiyon | [PDD-04](04-database-design.md) veri sözlüğü, ilişkiler, CRUD ve kullanım eşlemesi | 30 kök + 5 alt koleksiyon türü mantıksal tasarımı onaylandı; uygulama ve test kanıtı yok |
+| En az 15 anlamlı tablo/koleksiyon | [PDD-04](04-database-design.md) veri sözlüğü, ilişkiler, CRUD ve kullanım eşlemesi | 31 kök + 5 alt koleksiyon türü mantıksal tasarımı onaylandı; uygulama ve test kanıtı yok |
 | En az 15 farklı ekran | PDD-05 ekran envanteri, rota ve modül bağlantıları | Açık; prototip durumları ayrı ekran sayılmayacak |
 | Online backend | Firebase entegrasyonu, Rules ve Functions testleri | Teknoloji seçildi; uygulama yok |
 | Authentication ve Authorization | Auth modülü ve sunucu erişim matrisi | Fonksiyonel kapsam taslak; teknik sözleşme/test yok |

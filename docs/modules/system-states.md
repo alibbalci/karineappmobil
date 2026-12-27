@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | MOD-SYSTEM |
-| Sürüm | 0.3 |
+| Sürüm | 0.4 |
 | Durum | DRAFT — temel sistem ve rapor iş kuralları belirlendi; teknik sözleşmeler açık |
 | Referanslar | PDD-01, MOD-AUTH, MOD-HOME, MOD-PRACTICE, MOD-DUEL, MOD-AI, MOD-NOTIFICATION |
 
@@ -86,3 +86,7 @@ Rapor açıklaması boş olabilir. Maksimum uzunluk, içerik doğrulaması, rapo
 - Durumların gerçek bağımsız ekran mı yoksa mevcut ekran durumu mu sayılacağı.
 
 Bu doküman uygulama başlatma izni vermez.
+
+### PDD-06 güvenlik uyumu
+
+Güncel session/config ve kaynak yetkisi olmadan korumalı online erişim yok. Askıya alma ve silme sonrası yeni iş verisi yetkisi kapalı; eski cache anında uzaktan silinmiş sayılmaz, ağ dönüşünde önce guard. Askı/eksik profil/doğrulanmamış kendi hesabı için yakın reauth ile silme istisnası (PDD-06 5); yalnız mevcut izinli pratik offline PDD-06 8 sınırlarında.

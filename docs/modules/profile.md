@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | MOD-PROFILE |
-| Sürüm | 0.5 |
+| Sürüm | 0.6 |
 | Durum | DRAFT — temel profil ve istatistik kararları onaylandı; teknik sözleşmeler açık |
 | Referanslar | PDD-01, MOD-AUTH, MOD-HOME, MOD-PRACTICE, MOD-DUEL, MOD-LEAGUE, Karine.html |
 
@@ -86,13 +86,13 @@ Sıfır payda durumunda yüzde hesaplanmaz; uygun empty-state ve UI gösterim ku
 | BR-PROFILE-015 | Bir takvim günü çalışma şartı sağlanmazsa kesintisiz seri sona erer. Sonraki uygun günde yeni seri başlar. |
 | BR-PROFILE-016 | Çalışma serisi gün sınırı Türkiye saatiyle 00.00'dır (Europe/Istanbul). |
 
-Profil güncellemeleri yalnız hesap sahibinin izinli alanlarına uygulanır. Kullanıcı adı, rol, lig, unvan, LP ve hesaplanan metrikler sıradan profil düzenleme işlemiyle değiştirilemez. Fotoğraf boyutu/türü, depolama yolu, varsayılan avatar ve e-posta/isim validasyonu daha ayrıntılı sözleşmede tanımlanacaktır. Onaylanan gün atfı: çevrimdışı bireysel cevap sunucunun ilk kabul ettiği Türkiye takvim gününe yazılır. Sonradan iptal edilen düellodaki güvenilir kabul edilmiş boş olmayan cevap günlük seri katkısını korur; LP, galibiyet/mağlubiyet, farklı doğru, unvan veya doğruluğa dayalı rozet kazanımı oluşturmaz. Günlük seriye dayalı rozet hariçtir. PDD-11 Bölüm 9.6. Aktif pratikte daha sonra hatalı olduğu için değerlendirme dışı bırakılan cevabın istatistik katkısı çıkarılsa da önceden kazanılmış günlük seri, unvan ve rozet korunur (PDD-11 Bölüm 12.7).
+Profil güncellemeleri yalnız hesap sahibinin izinli alanlarına uygulanır. Kullanıcı adı, rol, lig, unvan, LP ve hesaplanan metrikler sıradan profil düzenleme işlemiyle değiştirilemez. Fotoğraf/Storage sözleşmesi PDD-06 Bölüm 7, profil validasyonu Bölüm 3; ham Firestore kişisel belge ve doğrudan published Storage okuma kapalıdır. Onaylanan gün atfı: çevrimdışı bireysel cevap sunucunun ilk kabul ettiği Türkiye takvim gününe yazılır. Sonradan iptal edilen düellodaki güvenilir kabul edilmiş boş olmayan cevap günlük seri katkısını korur; LP, galibiyet/mağlubiyet, farklı doğru, unvan veya doğruluğa dayalı rozet kazanımı oluşturmaz. Günlük seriye dayalı rozet hariçtir. PDD-11 Bölüm 9.6. Aktif pratikte daha sonra hatalı olduğu için değerlendirme dışı bırakılan cevabın istatistik katkısı çıkarılsa da önceden kazanılmış günlük seri, unvan ve rozet korunur (PDD-11 Bölüm 12.7).
 
 | Test kimliği | Senaryo | Beklenen sonuç |
 |---|---|---|
 | TC-PROFILE-008 | Kullanıcı geçerli ad/soyadla kendi profilini günceller | İzinli alanlar güncellenir. |
 | TC-PROFILE-009 | Kullanıcı profil düzenlemesiyle kullanıcı adı veya LP değiştirmeye çalışır | Yetkisiz alanlar değişmez. |
-| TC-PROFILE-010 | Başka kullanıcı herkese açık profili okur | Yalnız izinli alanlar döner; e-posta ve özel istatistikler gösterilmez. |
+| TC-PROFILE-010 | Başka kullanıcı izinli callable profil DTO alır | Yalnız izinli alanlar döner; e-posta ve özel istatistikler gösterilmez. |
 | TC-PROFILE-011 | Birden fazla geçmiş kaydı oluşur | En yeni kayıt ilk sıradadır. |
 | TC-PROFILE-012 | Kullanıcı aynı gün 10 geçerli boş olmayan cevap verir | Seriye en fazla bir gün katkı. |
 | TC-PROFILE-013 | Kullanıcı yalnız boş cevaplar verir | O gün seri şartı sağlanmaz. |
@@ -111,3 +111,7 @@ Profil güncellemeleri yalnız hesap sahibinin izinli alanlarına uygulanır. Ku
 - Yetkilendirme, veri sözleşmesi ve detaylı testler.
 
 Bu doküman uygulama başlatma izni vermez.
+
+### PDD-06 güvenlik uyumu
+
+Profil, istatistik, geçmiş ve avatar yalnız ilgili yetkili callable DTO ile. Avatar begin/upload/commit ve getProfileAvatar PDD-06 7; özel özet bellek 15 dk, avatar 5 dk. Silinen rakip için eski kullanıcı ID/isim/avatar/kişisel skor yok; izinli kendi geçmiş sonucu PDD-06 5.4 retainedResult ile korunur.

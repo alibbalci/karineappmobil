@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | MOD-NOTIFICATION |
-| Sürüm | 0.4 |
+| Sürüm | 0.5 |
 | Durum | DRAFT — temel bildirim kararları onaylandı; teknik sözleşmeler açık |
 | Referanslar | PDD-01, MOD-HOME, MOD-DUEL, MOD-LEAGUE, MOD-PROFILE, MOD-ACHIEVEMENTS |
 
@@ -97,3 +97,7 @@ Genel duyuru desteği proje sahibinin toplu onayına dahil olarak yorumlanmışt
 - Admin duyuru hedefleme, erişim sözleşmesi ve kullanıcı tercihleri.
 
 Bu doküman uygulama başlatma izni vermez.
+
+### PDD-06 güvenlik uyumu
+
+PDD-06 Bölüm 8.5 ve 10.3: push gerçek başlığı/içeriği korunur; kayıt ve gönderimde güncel UID/installation/token bağı kontrol edilir. Offline logout anında eski sunucu bağını kaldırma/önceki OS push'ını geri çekme garantisi yok; sonraki oturumda eski özel hedef yeni hesaba açılmaz.

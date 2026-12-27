@@ -3,9 +3,9 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | PDD-03 |
-| Sürüm | 0.9 |
+| Sürüm | 0.10 |
 | Durum | DRAFT — temel mimari kararlar onaylandı; uygulama sözleşmeleri açık |
-| Referanslar | PDD-00, PDD-01, PDD-02, modül gereksinimleri |
+| Referanslar | PDD-00, PDD-01, PDD-02, PDD-06, PDD-11, modül gereksinimleri |
 
 ## 1. Amaç
 
@@ -126,8 +126,9 @@ Firebase Cloud Functions backend kodu TypeScript ile geliştirilecektir. Flutter
 | İşlem | Güvenilir uygulama noktası |
 |---|---|
 | E-posta ve şifre kimlik işlemleri | Firebase Authentication SDK |
-| İzinli ders, konu ve profil okuma | Cloud Firestore SDK + Security Rules |
-| Güvenli ve sınırlı profil alanı güncellemesi | Security Rules veya kesin veri sözleşmesinde tanımlanmış backend işlemi |
+| Yalnız izinli katalog/config okuma | Cloud Firestore SDK + Security Rules; PDD-06 Bölüm 6 |
+| Kişisel/açık profil ve tüm diğer iş verisi okumaları | Yetkili Cloud Functions DTO |
+| Güvenli ve sınırlı profil alanı güncellemesi | Cloud Functions |
 | Benzersiz kullanıcı adı ve profil oluşturma | Cloud Functions |
 | Bireysel test oluşturma, cevap kaydı ve sonuç | Cloud Functions |
 | Düello daveti/eşleştirme, süre, cevap ve karar | Cloud Functions |
@@ -135,16 +136,16 @@ Firebase Cloud Functions backend kodu TypeScript ile geliştirilecektir. Flutter
 | İstatistik, rozet ve unvan hesaplama | Cloud Functions |
 | AI açıklaması ve kota yönetimi | Cloud Functions |
 | Cihaz bildirimi | Güvenilir backend + Firebase Cloud Messaging |
-| Profil fotoğrafı dosyası | Cloud Storage + erişim/validasyon kuralları |
+| Profil fotoğrafı dosyası | Cloud Storage yalnız süreli kendi staging create; commit ve görüntü okuma yetkili Cloud Functions (PDD-06 Bölüm 7) |
 
-- Mobil istemci, izinli okuma veya güvenli basit yazma dışında Firestore'a doğrudan iş verisi yazmaz.
+- Mobil ve web istemcisi hiçbir Firestore iş verisini doğrudan yazmaz. Yalnız PDD-06 Bölüm 6'daki beş katalog/config türünün tanımlı get/list işlemleri doğrudan okunabilir; 31 tür backend-only.
 - Soru cevap anahtarları, rol, LP, sonuç, istatistik, unvan, ödül, kota ve güvenilir zaman alanları sıradan istemci tarafından atanamaz veya değiştirilemez.
 - Firestore Security Rules varsayılan olarak erişime izin vermez; izinli erişimler kaynak, sahiplik, rol ve işlem bazında açıkça tanımlanır.
 - Cloud Functions her korumalı istekte ilgili kimlik, e-posta doğrulaması, hesap durumu ve yetkiyi bağımsız doğrular; istemci parametrelerine güvenmez.
 - Atomik veri değişiklikleri, idempotency, süre ve kuyruk koşulları ilgili backend sözleşmelerinde tanımlanacaktır.
 - Çevrimdışı bireysel cevaplar geçici olarak saklanabilir ancak güvenilir kayıt, sonuç ve istatistikler online backend doğrulamasına tabidir.
 
-Kesin Firestore direct-write allowlist, Functions isimleri, istek/yanıt DTO'ları, hata kodları, bölge ve TypeScript sürüm politikası teknik tasarımda sabitlenecektir.
+Firestore direct-write allowlist boştur. PDD-06 Bölüm 2–10 kimlik, rol, reauth, hesap yaşam döngüsü, App Check, Storage ve abuse sınırlarını; PDD-11 API sözleşmelerini belirler. Bölge, paket/runtime sürümleri ve açık uygulama kapıları daha sonra sabitlenir.
 
 ## 7. Monorepo ve ortamlar
 
@@ -172,7 +173,7 @@ Karine Mobile'a ait Flutter kodu, Firebase backend, rules, indeksler ve PDD dok�
 | Development | Ayrı online Firebase geliştirme projesi; entegrasyon ve test cihazları |
 | Production | Gerçek kullanıcıların ayrı Firebase üretim projesi |
 
-- Gerçek üretim verisi geliştirme veya test verisi olarak kullanılmaz.
+- Gerçek üretim verisi geliştirme veya test verisi olarak kullanılmaz. PDD-06 Bölüm 10: açık ortam/project ID eşleşmesi, dev-only debug provider, release App Check enforcement öncesi gerçek cihaz doğrulaması, secret/IAM sınırları.
 - Yerel/test ortamında AI sağlayıcı ve bildirim yan etkileri test doubles ile doğrulanabilir; CI'da gerçek API çağrısı varsayılmaz.
 - Ortam seçimi açık olmalıdır; varsayılan geliştirme çalıştırması gizlice production ortamına bağlanmamalıdır.
 - Service account anahtarları, OpenAI API anahtarı, imzalama anahtarları ve gerçek ortam sırları repo dışında tutulur.
@@ -218,13 +219,13 @@ Drift (SQLite tabanlı yerel veritabanı), bireysel testin çevrimdışı ilerle
 | Sır, sağlayıcı anahtarı, admin credential | Güvenilir backend; cihazda Drift içine yazılmaz |
 
 - Kullanıcı offline iken yeni bireysel oturum veya düello oluşturamaz.
-- Yalnız daha önce oluşturulmuş ve gerekli verileri kaydedilmiş bireysel oturuma devam edilebilir.
+- Yalnız online yetkilendirilmiş mevcut ACTIVE bireysel oturuma, aynı UID/installation ve process içinde geçerli monotonic bundle lease ile 24 saatten az süreyle çevrimdışı devam edilebilir. Cold-start offline yeni cevap yok; şifreli pending korunur. PDD-06 Bölüm 8 kanoniktir.
 - Ağ geri geldiğinde bekleyen cevaplar güvenilir backend'e gönderilir. Aynı cevap için ikinci kayıt veya ikinci istatistik artışı olmaması idempotency anahtarıyla garanti edilecek şekilde tasarlanır.
-- Yerel kayıtlar hesap ve oturum bazında ayrılır; başka oturum sahibiyle paylaşılmaz.
-- Oturum kapatma sırasında hesaba ait yerel veriler temizlenir. Bekleyen senkronizasyon verisi varken çıkışın kullanıcı onayı veya uzlaştırma politikasının kesin davranışı ayrıca belirtilir; verinin sessiz kaybı veya hesaplar arası sızıntı kabul edilebilir değildir.
-- Offline bireysel çalışma için gereken açıklama/cevap içeriği ile aktif düello verisi ayrılacak; Drift'e aktif düellonun cevap anahtarı veya çevrimdışı düello oturumu aktarılmayacaktır.
+- Drift şifreli (UID/installation başına 256 bit anahtar), Firestore disk persistence kapalı; özel özetler yalnız bellekte en fazla 15 dakika, avatar 5 dakika. Başka hesaba veri aktarılmaz; yanlış anahtar veya cipher hatasında plaintext fallback yok.
+- Oturum kapatma sırasında hesaba ait yerel veriler temizlenir. Bekleyen cevap varsa çıkış onayı ve mümkünse online sync seçeneği gösterilir; onaylı çıkışta yerel pending/anahtar temizlenir. Güvenilir yetki reddinde zorunlu temizleme, yalnız ağ hatasında pending koruma (PDD-06 8.4–8.5).
+- Drift’e kilitlenmemiş bireysel soru çözümü/AI, aktif düello veya özel admin DTO aktarılmaz. Yalnız daha önce izinli olarak server tarafından LOCKED edilmiş kendi test cevabı ve açıklaması saklanabilir.
 
-Yerel tablo şeması ve migration planı, senkronizasyon sırası, retry/backoff, hesap değişimi, cache TTL, çoklu cihaz çakışması ve sunucu hatalarının yerel duruma eşlemesi PDD-04 ve uygulama promptlarında kesinleştirilmelidir.
+Yerel tablo taslağı, sync sırası, retry/backoff, cache TTL ve çakışma politikası PDD-06 Bölüm 8 ile tanımlıdır. Kesin Drift migration, sınıf/DB yolları ve gerçek platform şifreleme testi uygulama promptunda sabitlenir.
 
 ## 10. Test, CI ve hedef platformlar — onaylanan karar
 
@@ -242,7 +243,7 @@ Kesin komutlar, job/check isimleri, fixture'lar, paket sürümleri ve kabul kap�
 - Feature arası bağımlılık sınırları ve kesin class/function dosya sözleşmeleri.
 - Riverpod sağlayıcı tipleri, manuel/code generation politikası ve test/yaşam döngüsü standartları.
 - Onaylanan GoRouter için adlandırılmış rotalar, parametreler, redirect öncelikleri ve navigation shell.
-- İzinli doğrudan Firestore işlemlerinin kesin listesi, Functions API/data sözleşmeleri ve TypeScript çalışma zamanı.
+- PDD-06 izinli Firestore işlemleri ve PDD-11 API sözleşmeleri doğrultusunda kesin TypeScript çalışma zamanı.
 - Onaylanan Result, immutable model, mapper ve hata yaklaşımının kesin tip imzaları ve zaman sözleşmesi.
 - Drift yerel şeması, sync protokolü, idempotency, güvenilir süre, kuyruk ve işlemlerin atomikliği.
 - Ortam yapılandırma detayları, emülatör portları, kesin test/CI komutları, bağımlılık sürümlerinin sabitlenmesi ve dağıtım.

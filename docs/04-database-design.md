@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | PDD-04 |
-| Sürüm | 0.20 |
+| Sürüm | 0.21 |
 | Durum | DRAFT — proje sahibi mantıksal veri modelini ve politikaları onayladı; uygulama sözleşmeleri/testler bekleniyor |
 | Referanslar | PDD-01, PDD-02, PDD-03, PDD-11, modül gereksinimleri |
 
@@ -50,9 +50,14 @@ Doküman kimliği, Firebase Authentication hesabından gelen UID'dir. Alanlar:
 | activeRankedDuelId | string veya null | Evet | Aktif lig düellosu işaretçisi; başlangıç null, yalnız backend |
 | activeFriendlyDuelIds | array<string> | Evet | Başlangıç boş liste; en fazla 3 aktif arkadaş düellosu, yalnız backend |
 | deletionRequestedAt | timestamp veya null | Evet | Normal hesapta null; silme başladığında güvenilir kabul zamanı |
-| deletionOperationId | string veya null | Evet | Normal hesapta null; silme sürecinin benzersiz işlem kimliği |
+| deletionOperationId | string veya null | Evet | Normal hesapta null; silme sürecinin ilk UUID v4 işlem kimliği |
+| minAuthTimeSec | integer | Evet | Başlangıç 0; PDD-06 4.2 güvenilir auth_time alt sınırı |
+| accountStatusOperationId | string veya null | Evet | Başlangıç null; admin durum geçişinin deterministik api_operations belge anahtarı |
+| avatarUpload | map veya null | Evet | Başlangıç null; {operationId, expiresAt}, PDD-06 7.2 |
+| avatarUploadRate | map veya null | Evet | Başlangıç null; {windowStartAt, count}, PDD-06 7.2 |
+| abuseWindows | map | Evet | Başlangıç {}; yalnız opponentLookup, duelInvite, aiRequest, avatarRead anahtarları, her biri {windowStartSec, count}, PDD-06 10.2 |
 
-Onaylanan karar: parola, şifre tekrarı, Auth token ve e-postayı burada tekrar depolamamak; e-posta ve doğrulama durumunun otoritesi Firebase Auth olsun. APP_ADMIN için yetkili yönetim listesi/detayında ad, soyad ve e-posta gösterimi onaylandı: private users ad/soyad ve Firebase Auth e-posta sunucu DTO'sunda birleştirilir; e-posta ayrıca Firestore'a yazılmaz, diğer USER erişimi ve public_profiles alan sınırı değişmez (PDD-11 Bölüm 12.3). Rol/status alanları istemci tarafından yazılamaz. Yönetici rolleri merkezi rol kararında kesinleşecektir.
+Onaylanan karar: parola, şifre tekrarı, Auth token ve e-postayı burada tekrar depolamamak; e-posta ve doğrulama durumunun otoritesi Firebase Auth olsun. APP_ADMIN için yetkili yönetim listesi/detayında ad, soyad ve e-posta gösterimi onaylandı: private users ad/soyad ve Firebase Auth e-posta sunucu DTO'sunda birleştirilir; e-posta ayrıca Firestore'a yazılmaz, diğer USER erişimi ve public_profiles alan sınırı değişmez (PDD-11 Bölüm 12.3). Rol/status alanları istemci tarafından yazılamaz. Kanonik rol USER/APP_ADMIN, PDD-06 Bölüm 2; sunucu alanları ham DTO’ya açılmaz. DELETING yönetim DTO’sunda kişisel alanlar döndürülmez.
 
 ### 3.2. `public_profiles/{uid}` — diğer izinli kullanıcılara gösterilen profil
 
@@ -64,18 +69,18 @@ Onaylanan karar: parola, şifre tekrarı, Auth token ve e-postayı burada tekrar
 | title | string (enum) | Evet | Başlangıç STAJYER |
 | updatedAt | timestamp | Evet | Son projeksiyon güncellemesi |
 
-Ad, soyad, e-posta ve kişisel istatistikler açık profil dokümanına yazılmaz. Herkese açık burada internete anonim açık anlamına gelmez; kimliği doğrulanmış, uygulama erişim hakkı bulunan diğer kullanıcılara izinli okuma anlamındadır. Güvenilir backend lig/unvan projeksiyonunu günceller.
+Ad, soyad, e-posta ve kişisel istatistikler açık profil dokümanına yazılmaz. Herkese açık burada internete anonim açık anlamına gelmez; kimliği doğrulanmış, uygulama erişim hakkı bulunan diğer kullanıcılara yalnız yetkili callable DTO ile izinli veri sunumu anlamındadır. Güvenilir backend lig/unvan projeksiyonunu günceller.
 
 ### 3.3. `usernames/{username}` — benzersiz kullanıcı adı rezervasyonu
 
-Doküman kimliği onaylı biçimde normalize edilmiş kullanıcı adıdır. Firestore anahtarını kullanarak iki kayıt işleminin aynı kullanıcı adı için çakışması önlenmek istenir.
+Doküman kimliği onaylı regex ile birebir eşleşen (otomatik normalizasyon yapılmayan) kullanıcı adıdır. Firestore anahtarını kullanarak iki kayıt işleminin aynı kullanıcı adı için çakışması önlenmek istenir.
 
 | Alan | Firestore tipi | Zorunlu | Önerilen kural |
 |---|---|---|---|
 | uid | string | Evet | İlgili Firebase Auth UID |
 | createdAt | timestamp | Evet | Rezervasyonun güvenilir oluşturma zamanı |
 
-Rezervasyon güvenilir backend ve atomik işlemle oluşturulur. PDD-11 onayıyla profil oluşturma transaction'ı users, public_profiles, usernames ve sıfır başlangıç user_statistics kaydını birlikte oluşturur. Mobil istemci bu koleksiyona doğrudan yazamaz. Auth hesabının oluşturulması ile Firestore profil/rezervasyon işlemi arasındaki kısmi başarısızlıkların telafisi açık tekniktir. Kullanıcı adı rezervasyonu, Bölüm 17.2 uyarınca hesap silme tamamlandıktan sonra yeniden kullanılabilir.
+Rezervasyon güvenilir backend ve atomik işlemle oluşturulur. PDD-11 onayıyla profil oluşturma transaction'ı users, public_profiles, usernames ve sıfır başlangıç user_statistics kaydını birlikte oluşturur. Mobil istemci bu koleksiyona doğrudan yazamaz. Auth hesabı var fakat profil yoksa aynı UID ile tamamlama; transaction account_deletions kilidini de okur (PDD-06 3.2/5.1). Kullanıcı adı rezervasyonu, Bölüm 17.2 uyarınca hesap silme tamamlandıktan sonra yeniden kullanılabilir.
 
 ### 3.4. İlişkiler ve erişim özeti
 
@@ -203,7 +208,7 @@ Doküman ID'si backend tarafından üretilen stabil oturum kimliğidir.
 | excludedQuestionIndexes | array<integer> | Evet | İlk []; artan, benzersiz, geri çekilen 0 tabanlı indeksler. evaluatedCount=actualCount-length |
 | currentIndex | integer | Evet | 0 tabanlı mevcut soru konumu; 0 ile actualCount-1 arasında |
 | status | string enum | Evet | ACTIVE, COMPLETED, ABANDONED, CANCELLED |
-| cancellationReason | string enum veya null | Evet | CANCELLED için CONTENT_WITHDRAWN; diğerlerinde null |
+| cancellationReason | string enum veya null | Evet | CANCELLED için CONTENT_WITHDRAWN veya ACCOUNT_SUSPENDED; diğerlerinde null; silme davranışı PDD-06 5 |
 | correctCount | integer | Evet | Güvenilir backend, başlangıç 0 |
 | wrongCount | integer | Evet | Güvenilir backend, başlangıç 0 |
 | blankCount | integer | Evet | Güvenilir backend, başlangıç 0 |
@@ -280,8 +285,9 @@ Referanslar: MOD-DUEL, MOD-LEAGUE, MOD-HOME ve MOD-NOTIFICATION. Arkadaş daveti
 |---|---|---|---|
 | type | string enum | Evet | FRIENDLY veya RANKED |
 | courseId | string | Evet | Seçili ders |
-| participantIds | array<string> | Evet | Tam iki farklı UID |
-| initiatorId | string veya null | Evet | FRIENDLY gönderen; RANKED sistem eşleşmesinde null |
+| participantIds | array<string> | Evet | Normal iki farklı UID; silinmiş katılımcılı terminal geçmişte yalnız kalan gerçek UID |
+| deletedParticipantCount | integer | Evet | Başlangıç 0; yalnız terminal geçmişte 1; iki hesap silindiyse ortak kayıt kaldırılır |
+| initiatorId | string veya null | Evet | FRIENDLY gönderen; RANKED sistem eşleşmesinde veya gönderen silindiyse null |
 | questionRefs | array<map> | Evet | Tam 5 sıralı questionId/versionId |
 | questionVersionIds | array<string> | Evet | questionRefs sürüm kimlikleri aynı sırada; yalnız backend türetir |
 | status | string enum | Evet | PENDING_ACCEPTANCE, ACTIVE, RESOLVED, CANCELLED |
@@ -289,8 +295,8 @@ Referanslar: MOD-DUEL, MOD-LEAGUE, MOD-HOME ve MOD-NOTIFICATION. Arkadaş daveti
 | acceptedAt | timestamp veya null | Evet | Davet kabul zamanı veya RANKED eşleşme başlangıcı |
 | completionDeadlineAt | timestamp veya null | Evet | Kabul/eşleşmeden sonra ortak 24 saatlik süre |
 | resolutionType | string enum veya null | Evet | NORMAL, FORFEIT; tamamlanmadan null |
-| winnerId | string veya null | Evet | Galibiyette kazanan; null beraberlik/sonuç yok |
-| cancellationReason | string enum veya null | Evet | İptal gerekçesi; kesin enum durum makinesinde tanımlanır |
+| winnerId | string veya null | Evet | Galibiyette kazanan; null beraberlik/sonuç yok veya silinmiş kazanan (retainedResult otorite) |
+| cancellationReason | string enum veya null | Evet | İptal gerekçesi; PDD-11 enum + ACCOUNT_SUSPENDED/ACCOUNT_DELETED |
 | createdAt | timestamp | Evet | Güvenilir oluşturma zamanı |
 | updatedAt | timestamp | Evet | Son güncelleme |
 | resolvedAt | timestamp veya null | Evet | Nihai sonucun veya iptalin zamanı |
@@ -315,6 +321,7 @@ Deterministik kimlik, duelId ve userId çiftinden türetilir.
 | startedAt | timestamp veya null | Evet | Katılımcının ilk çözüm başlangıcı |
 | completedAt | timestamp veya null | Evet | Katılımcının çözüm bitişi |
 | updatedAt | timestamp | Evet | Son işlem |
+| retainedResult | map veya null | Evet | Başlangıç null; silinmiş rakipli RESOLVED geçmişte {outcome, resolutionType, lpDelta, seasonId}; PDD-06 5.4 |
 
 Aktif katılımcı yalnız izinli kendi konum/zaman durumunu alır; rakibin cevapları ve doğru sayısı açıklanmaz. Diğer tarafa tamamlanma/bekleme gibi güvenli durum bilgileri sunulabilir.
 
@@ -807,6 +814,22 @@ Belge ID: FCM tokenının değişmeden UTF-8 baytlarının SHA-256 özeti, 64 k�
 
 Sadece backend erişir; ham FCM token burada çoğaltılmaz. Etkin device_tokens kaydı için tek bir global bağ bulunmalıdır. Yeni bağlama aynı transaction içinde eski eşleşen cihaz kaydını kapatır ve yeni etkin kaydı oluşturur/günceller. Eski token yenileme, çıkış, izin iptali veya kalıcı hata temizliğinde yalnız hâlâ aynı UID/kurulum/token eşleşmesinin bağı kaldırılır. Etkin olmayan kaydın global bağı bulunmaz. Eski asenkron hata yeni bağı bozamaz. Gönderimden önce iki yönlü eşleşme ve hesabın ACTIVE durumu kontrol edilir. Hesap silme QRY-39 ile kendi bağlarını temizler; yeni kullanıcıya geçmiş bağ yanlışlıkla silinmez. Fiziksel token sahipliği doğrulaması ve dış servis teslimi ayrıca PDD-06/07 kapsamındadır.
 
+### 10.10. `account_deletions/{uid}` — güvenilir hesap silme işi
+
+Backend-only. Belge ID Auth UID; eksik kullanıcı profili durumunda da aynı silme kilidi kullanılır; kullanıcı veya web admin ham iş dokümanına erişemez. PDD-06 Bölüm 5 kanoniktir.
+
+| Alan | Firestore tipi | Kural |
+|---|---|---|
+| operationId | string | İlk kabul UUID v4, değişmez |
+| phase | enum | ACCEPTED, SHARED_CLEANUP, PRIVATE_CLEANUP, AUTH_CLEANUP, FINAL_CHECK |
+| requestedAt / updatedAt | timestamp | Sunucu zamanı |
+| leaseId | string veya null | Geçerli işçi kimliği |
+| leaseExpiresAt | timestamp veya null | Güvenilir lease sonu |
+| attemptCount | integer | Non-negative |
+| lastErrorCode | string veya null | Güvenli sabit kod |
+
+Başarılı final kontrolden önce job/username rezervasyonu kaldırılmaz. Auth silme, Storage ve Firestore tek atomik transaction değildir; tekrar çalıştırılabilir worker, lease ve sahibi eşleşen güncel iş kontrolü zorunludur.
+
 ## 11. Koleksiyon envanteri — ONAYLANAN KAPSAM
 
 Buradaki sayılar mantıksal koleksiyon türlerini ifade eder. Örneğin her kullanıcının ayrı question_progress yolu bulunabilir, ancak bu tasarım envanterinde yalnız bir alt koleksiyon türü olarak sayılır.
@@ -823,7 +846,8 @@ Buradaki sayılar mantıksal koleksiyon türlerini ifade eder. Örneğin her kul
 | Bildirim ve yönetim | 5 | 1 | 6 | Bölüm 10 |
 | API işlem tekilleştirme | 1 | 0 | 1 | Bölüm 10.8 / PDD-11 |
 | Global FCM token bağlama | 1 | 0 | 1 | Bölüm 10.9 / PDD-11 |
-| **Toplam** | **30** | **5** | **35** | |
+| Hesap silme iş kilidi | 1 | 0 | 1 | Bölüm 10.10 / PDD-06 |
+| **Toplam** | **31** | **5** | **36** | |
 
 Ödevin en az 15 online koleksiyon beklentisi, alt koleksiyonları dahi saymadan tasarım düzeyinde karşılanır. Gerçek teslim kanıtı için ilgili koleksiyonların çalışan uygulamada oluşturulması ve işlevsel kullanımının test edilmesi gerekir. Firebase Auth hesapları, Storage dosyaları, FCM ve Drift tabloları bu sayıya dahil değildir.
 
@@ -919,45 +943,46 @@ Aşağıdaki tablo mobil istemci ile güvenilir backend arasındaki sınırdır.
 
 | No | Koleksiyon | Mobil doğrudan okuma | Yetkili backend işlemi |
 |---:|---|---|---|
-| 1 | users | Yalnız kendi özel profili | Profil sağlama, güvenli düzenleme, hesap durumu, aktif oturumlar |
-| 2 | public_profiles | Uygun oturum, izinli açık profil | Profil projeksiyonu, lig/unvan, avatar |
+| 1 | users | Hayır | Profil sağlama, güvenli düzenleme, hesap durumu, aktif oturumlar |
+| 2 | public_profiles | Hayır | Profil projeksiyonu, lig/unvan, avatar |
 | 3 | usernames | Hayır | Benzersiz kullanıcı adı rezervasyonu ve güvenli arama |
-| 4 | courses | Yalnız aktif dersler | Onaylı katalog yönetimi |
-| 5 | topics | Yalnız aktif dersin aktif konuları | Onaylı katalog yönetimi |
+| 4 | courses | G/L aktif | Onaylı katalog yönetimi |
+| 5 | topics | G/L aktif konu + aktif üst ders | Onaylı katalog yönetimi |
 | 6 | questions | Hayır | Yayın, seçim, geri çekme |
 | 7 | question_versions | Hayır | Yayın ve yetkili oturum soru içeriği |
 | 8 | question_solutions | Hayır | Yayın ve yalnız izinli çözüm DTO'su |
-| 9 | practice_sessions | Yalnız kendi oturumları | Başlat, cevapla, tamamla, sonlandır |
-| 10 | practice_answers | Yalnız kendi kilitli cevapları | Cevap kabulü ve sonuç |
-| 11 | users/{uid}/question_progress | Yalnız kendi kayıtları | Güvenilir soru ilerleme güncellemesi |
+| 9 | practice_sessions | Hayır | Başlat, cevapla, tamamla, sonlandır |
+| 10 | practice_answers | Hayır | Cevap kabulü ve sonuç |
+| 11 | users/{uid}/question_progress | Hayır | Güvenilir soru ilerleme güncellemesi |
 | 12 | duels | Hayır | Davet, kabul/ret, eşleşme, sonuç için yetkili DTO |
 | 13 | duel_participants | Hayır | Katılımcı yaşam döngüsü ve izinli durum DTO'su |
 | 14 | duel_answers | Hayır | Süre kontrolü, cevap ve izinli nihai inceleme |
 | 15 | match_queue | Hayır | Gir, iptal et, eşleştir, süre sonlandır; kendi durum DTO'su |
-| 16 | league_seasons | Uygun oturum | Dönem açma/kapama |
+| 16 | league_seasons | G/L (catalogReader) | Dönem açma/kapama |
 | 17 | league_groups | Hayır | Grup atama ve yetkili sıralama DTO'su |
-| 18 | league_memberships | Yalnız kendi üyelikleri | Dönem/üyelik/LP ve terfi |
+| 18 | league_memberships | Hayır | Dönem/üyelik/LP ve terfi |
 | 19 | league_point_events | Hayır | Uygun sonuçların tek seferlik işlenmesi |
-| 20 | user_statistics | Yalnız kendi kaydı | Güvenilir istatistik projeksiyonu |
-| 21 | users/{uid}/course_statistics | Yalnız kendi kayıtları | Ders istatistik projeksiyonu |
-| 22 | users/{uid}/daily_activity | Yalnız kendi kayıtları | Seri ve uygun günlük aktivite |
-| 23 | badge_definitions | Uygun oturum, aktif katalog | Sabit rozet kataloğu yönetimi |
-| 24 | user_badges | Yalnız kendi kazanımları | Kazanım tekilleştirme |
+| 20 | user_statistics | Hayır | Güvenilir istatistik projeksiyonu |
+| 21 | users/{uid}/course_statistics | Hayır | Ders istatistik projeksiyonu |
+| 22 | users/{uid}/daily_activity | Hayır | Seri ve uygun günlük aktivite |
+| 23 | badge_definitions | G/L aktif | Sabit rozet kataloğu yönetimi |
+| 24 | user_badges | Hayır | Kazanım tekilleştirme |
 | 25 | ai_explanations | Hayır | Yetkili açıklama ve ortak cache |
 | 26 | users/{uid}/ai_daily_usage | Hayır | Güvenilir kota ve kalan hak DTO'su |
 | 27 | ai_requests | Hayır | Rezervasyon, üretim ve idempotent sonuç |
 | 28 | notifications | Hayır | Kendi süresi dolmamış bildirim DTO'su, olay oluşturma, tek/toplu okundu, temizleme |
 | 29 | users/{uid}/device_tokens | Hayır | Token bağlama, yenileme, iptal |
 | 30 | content_reports | Hayır | Rapor gönderme, yönetici inceleme; gerekirse güvenli sahip DTO'su |
-| 31 | app_config | Yalnız mobile dokümanı; giriş öncesi de güvenli | Yetkili sistem ayarı değiştirme |
+| 31 | app_config | Yalnız app_config/mobile G; anonim dahil, list ret | Yetkili sistem ayarı değiştirme |
 | 32 | announcements | Hayır | Yetkili duyuru yayınlama, alıcı dağıtımı ve uygun detay DTO'su |
 | 33 | admin_audit_logs | Hayır | Yetkili işlem kaydı ve sınırlandırılmış yönetim incelemesi |
 | 34 | api_operations | Hayır | Ortak mutation tekilleştirme, güvenilir işlem sonucu ve yeniden deneme |
 | 35 | push_token_bindings | Hayır | Cihaz tokenının atomik tek etkin sahipliği; yalnız backend |
+| 36 | account_deletions | Hayır | Backend-only silme iş kilidi ve güvenilir worker |
 
-Admin Web'in okuma ve yazma işlemleri web rolünün yetkili backend sözleşmesi üzerinden yürütülür. Mobil USER'ın admin işlemlerini çağırması reddedilir. Güvenilir sunucu SDK'sı Firestore Security Rules'u atlayabileceğinden bulut fonksiyonlarının her biri kendi kimlik, rol, sahiplik, iş kuralı ve parametre doğrulamasını yapmak zorundadır.
+PDD-06 Bölüm 6.1–6.3 kanonik G/L, katalog okuyucusu, sorgu ve varsayılan ret koşuludur; yalnız 5 koleksiyon türünün tanımlı okuması açık. Admin Web iş verisi okuma/yazması backend sözleşmesi üzerinden yürütülür; anonim app_config/mobile get istisnası rol yetkisi değildir. Mobil USER'ın admin işlemlerini çağırması reddedilir. Güvenilir sunucu SDK'sı Firestore Security Rules'u atlayabileceğinden bulut fonksiyonlarının her biri kendi kimlik, rol, sahiplik, iş kuralı ve parametre doğrulamasını yapmak zorundadır.
 
-**Henüz Security Rules kodu veya testleri yazılmamıştır.** Doğrudan sorgu koşulları, kimlik ve erişim testleri, yönetici yetki kaynağı ve sürüm kontrolünün uygulama ayrıntıları teknik sözleşmede tanımlanacaktır.
+**Henüz Security Rules kodu veya testleri yazılmamıştır.** Doğrudan sorgu koşulları, kimlik ve erişim testleri ve yönetici yetki kaynağı PDD-06 ile tanımlıdır; gerçek Rules kodu ve testleri uygulama promptunda yazılır.
 
 ## 14. Standart alan, kimlik ve zaman sözleşmesi — ONAYLANDI
 
@@ -1009,7 +1034,7 @@ sha256 = 052a2ddc9af7d8b5f5044cc2ab6ab125422312b5690cc000b3432f4728f9290c
 
 | Koleksiyon | Belge kimliği kuralı |
 |---|---|
-| users, public_profiles, user_statistics, match_queue | Auth UID |
+| users, public_profiles, user_statistics, match_queue, account_deletions | Auth UID |
 | usernames | Onaylı kullanıcı adı regex'ine uygun benzersiz küçük harf kullanıcı adı |
 | courses | Stabil course slug; ASCII küçük harf, rakam, tire; ad düzenlense de değişmez |
 | topics | key("topic", courseId, slug); stabil konu slug'ı |
@@ -1087,8 +1112,8 @@ Gösterim: `=` eşitlik, `AC` array-contains, `ASC/DESC` sıralama yönü, ID do
 | QRY-01 | courses | isActive=true; displayOrder ASC, ID ASC | İzinli mobil; ders seçimi |
 | QRY-02 | topics | courseId=seçilen ders, isActive=true; displayOrder ASC, ID ASC | İzinli mobil; aktif üst ders kontrolüyle |
 | QRY-03 | questions | courseId=ders, status=PUBLISHED, opsiyonel topicId=konu; ID ASC | Backend; konu seçili ve tüm konular için ayrı sorgu şekli, aktif konular ayrıca doğrulanır |
-| QRY-04 | practice_sessions | userId=uid; createdAt DESC, ID DESC | Sahip; oturum geçmişi |
-| QRY-05 | practice_answers | userId=uid, sessionId=id; questionIndex ASC, ID ASC | Sahip; oturum cevapları |
+| QRY-04 | practice_sessions | userId=uid; createdAt DESC, ID DESC | Backend; doğrulanmış sahip oturum geçmişi |
+| QRY-05 | practice_answers | userId=uid, sessionId=id; questionIndex ASC, ID ASC | Backend; doğrulanmış sahip oturum cevapları |
 | QRY-06 | duels | participantIds AC uid; createdAt DESC, ID DESC | Backend; lobi/geçmiş güvenli DTO |
 | QRY-07 | duels | participantIds AC uid, status=PENDING_ACCEPTANCE; createdAt DESC, ID DESC | Backend; geçerli gelen/giden davetler, initiatorId ve süre kontrolü |
 | QRY-08 | duels | status=PENDING_ACCEPTANCE, invitationExpiresAt<=now; invitationExpiresAt ASC, ID ASC | Backend; süre dolan davetleri işleme |
@@ -1099,9 +1124,9 @@ Gösterim: `=` eşitlik, `AC` array-contains, `ASC/DESC` sıralama yönü, ID do
 | QRY-13 | match_queue | status=WAITING, expiresAt<=now; expiresAt ASC, ID ASC | Backend; kuyruk süresi sonlandırma |
 | QRY-14 | league_groups | seasonId=dönem, leagueTier=kademe, status=OPEN; groupNumber ASC, ID ASC | Backend; kapasite doğrulaması ve grup atama |
 | QRY-15 | league_memberships | groupId=id | Backend; en fazla 8 üyeyi al, onaylı lig eşitlik sırasıyla bellekte sırala |
-| QRY-16 | league_memberships | userId=uid; joinedAt DESC, ID DESC | Sahip; haftalık lig geçmişi |
+| QRY-16 | league_memberships | userId=uid; joinedAt DESC, ID DESC | Backend; doğrulanmış sahip haftalık lig geçmişi |
 | QRY-17 | league_memberships | seasonId=id | Backend; dönem kapama, sayfalı ve tekrar çalıştırılabilir |
-| QRY-18 | user_badges | userId=uid; awardedAt DESC, ID DESC | Sahip; kazanılan rozetler |
+| QRY-18 | user_badges | userId=uid; awardedAt DESC, ID DESC | Backend; doğrulanmış sahip kazanılan rozetler |
 | QRY-19 | notifications | userId=uid, expiresAt>now; expiresAt DESC, ID DESC | Backend DTO; expiresAt ve createdAt aynı sıralama düzenini temsil eder (+90 gün) |
 | QRY-20 | notifications | userId=uid, readAt=null, expiresAt>now; expiresAt DESC, ID DESC | Backend DTO; okunmamış sayaç ve toplu okundu |
 | QRY-21 | notifications | expiresAt<=now; expiresAt ASC, ID ASC | Backend; saklama süresi sonu |
@@ -1111,7 +1136,7 @@ Gösterim: `=` eşitlik, `AC` array-contains, `ASC/DESC` sıralama yönü, ID do
 | QRY-25 | announcements | status=seçilen durum; createdAt DESC, ID DESC | Yetkili yönetim |
 | QRY-26 | admin_audit_logs | targetType=tip, targetId=id; performedAt DESC, ID DESC | Yetkili yönetim; hedefe ilişkin işlem geçmişi |
 | QRY-27 | users | status=ACTIVE; ID ASC | Backend; duyuru dağıtımı, Auth doğrulama ayrıca yapılır |
-| QRY-28 | users | status=DELETING; ID ASC | Backend; önerilen hesap silme iş akışı |
+| QRY-28 | users | status=DELETING; ID ASC | Backend; silinmekte olan profillerin mutabakatı; eksik profil için account_deletions kullanılır |
 | QRY-29 | duel_participants | userId=uid; duelId ASC, ID ASC | Backend; hesap silme sırasında ilgili düelloları bulma |
 | QRY-30 | content_reports | reporterUserId=uid; ID ASC | Backend; hesap silme sırasında rapor temizliği |
 | QRY-31 | ai_requests | userId=uid; ID ASC | Backend; kendi AI istekleri için hesap silme işlemi |
@@ -1129,13 +1154,15 @@ Gösterim: `=` eşitlik, `AC` array-contains, `ASC/DESC` sıralama yönü, ID do
 | QRY-43 | practice_answers | userId=uid; questionId=id; excludedAt=null; result=CORRECT; lockedAt DESC, ID DESC | Backend; geçerli farklı doğru dayanağı kontrolü |
 | QRY-44 | practice_answers | userId=uid; questionId=id; excludedAt=null; result IN CORRECT/WRONG; lockedAt DESC, ID DESC | Backend; son geçerli bireysel nonblank cevap zamanını yeniden bulma |
 
+Hesap silme job taramasında account_deletions kullanılır; phase/lease sorgusunun kesin index ve batch sözleşmesi worker promptunda sabitlenir.
+
 Tek dokümanın ID ile okunabildiği currentVersionId, aktif oturum işaretçileri, league season, sayaçlar, cache, gün kotası, kullanıcı adı ve deterministik cevaplar için gereksiz liste sorgusu kullanılmaz. Kullanıcıya özel alt koleksiyonlar doğrulanmış UID yolundan erişilir.
 
 Önerilen sayfalama: kullanıcı ve admin tarihçe/rapor listelerinde en fazla 20 kayıt, son sıralama değerleri + doküman ID ile cursor. Backend bakım ve toplu işlemler sınırlı batch'lerle yürütülür; tek çağrıda sınırsız koleksiyon taramasına veya bütün kullanıcı verilerinin indirilmesine izin verilmez. İlk sürüm soru seçimi seçili ders/konu havuzu ve yalnız ilgili kullanıcının ilerlemesini sunucuda işler; büyük havuz performansı yük testinde doğrulanacak, gerekirse ayrı ölçeklendirme kararı alınacaktır.
 
 ### 16.2. Erişim matrisine onaylı düzeltme
 
-Bölüm 13 genel yetki yaklaşımı korunur. Bildirimin süresini cihazın saatine bırakmamak ve yalnız süresi dolmamış belge okuma şartını kesin uygulamak için `notifications` doğrudan mobil okumadan backend DTO'suna alınması onaylanmıştır. Böylece QRY-19/20'de sunucu gerçek zamanı kullanır. Diğer kullanıcıya ait bildirim hiçbir durumda dönmez. Yönetici veya mobil istemci doğrudan veri yazamaz.
+Bölüm 13, PDD-06 Bölüm 6 ile güncellenmiştir; diğer kişisel owner sorguları da backend-only. Bildirimin süresini cihazın saatine bırakmamak ve yalnız süresi dolmamış belge okuma şartını kesin uygulamak için `notifications` doğrudan mobil okumadan backend DTO'suna alınması onaylanmıştır. Böylece QRY-19/20'de sunucu gerçek zamanı kullanır. Diğer kullanıcıya ait bildirim hiçbir durumda dönmez. Yönetici veya mobil istemci doğrudan veri yazamaz.
 
 ## 17. Saklama ve hesap silme politikası — ONAYLANDI
 
@@ -1154,7 +1181,7 @@ Bu bölüm ilk sürümün proje sahibi tarafından onaylanan genel teknik işley
 | API işlem kayıtları | İlk sürümde hesap etkin kaldığı sürece tekilleştirme; hesap silmede kaldırılır (PDD-11 Bölüm 5) |
 | AI istekleri ve günlük kullanım | İlk sürümde hesap etkin kaldığı sürece idempotency kotası/işlem kanıtı korunur; hesap silmede kişisel kayıtlar kaldırılır. Uzun vadeli sıkıştırma/saklama süreleri ayrıca kararlaştırılır |
 | Cihaz tokenı | Çıkış, izin iptali, hesap değişimi veya geçersizlikte kaldırılır ya da etkisizleştirilir; push_token_bindings kaydı aynı atomik sahiplik kontrolüyle temizlenir; artık gerekli olmayan kayıt temizlenir |
-| Raporlar | Yönetim incelemesi için tutulur; hesap silmede kişisel rapor kaydını silme veya kimliksiz teknik hata kaydı bırakma işlemi belirlenir |
+| Raporlar | Yönetim incelemesi için tutulur; hesap silmede kişisel rapor kaydı bütünüyle silinir (PDD-06 5.4) |
 | Duyuru/yapılandırma/denetim | Yetkili yönetim işlevi için tutulur; denetim ayrıntılarının kesin süresi ve silinen hesapla bağlantısı üretim gizlilik sözleşmesine tabidir |
 
 Bildirimde createdAt için orijinal güvenilir olay zamanı kullanılır. Geç işlenen eski olay yeniden 90 günlük süre başlatmaz. Saklama süresi bitmiş olay tekrar işlendiğinde bildirim oluşturulmaz. Fiziksel temizleme ile görünürlük süresi bağımsızdır.
@@ -1165,12 +1192,12 @@ Bildirimde createdAt için orijinal güvenilir olay zamanı kullanılır. Geç i
 - Onaylı yeni geçiş durumu: `users.status=DELETING`; ACTIVE erişimi kapatılır, yeni işlem/oturum/davet oluşturulamaz. Süreç, güvenilir backend tarafından kaldığı yerden devam ettirilebilir. `deletionRequestedAt` (timestamp/null) ve `deletionOperationId` (string/null) alanları silme işlemi dayanıklılığı için kullanılır; normal hesapta null.
 - Aktif bireysel çalışma kapatılır; bekleyen eşleşme ve sonuçlanmamış düellolar iptal edilir, silme olayı yeni LP veya galibiyet/mağlubiyet üretmez. Daha önce kesinleşmiş rakip sonuçları ve kazanımları değiştirilmez.
 - Kişiye özel profil, açık profil, avatar, cihaz tokenları ve ilgili global token bağları, bildirimler, kişisel bireysel kayıtlar ve alt koleksiyonlar, AI kullanıcı istekleri/kotaları, api_operations kişisel işlem kayıtları ve kişisel istatistik/rozet bağlantıları güvenli temizleme ile kaldırılır. Üst belge silinmesinin tek başına alt koleksiyonları temizlediği varsayılmaz.
-- Sonuçlanmış ortak düello/lig tarihçesinde diğer kullanıcının meşru geçmiş kaydı korunabilir; silinen hesabın eski kullanıcı adı, avatarı, gerçek adı, e-postası ve özel kayıtlarına erişilemez. Kullanıcının eski UID'sini başka bir gösterimle saklamak tek başına anonimleştirme kabul edilmez. Rakibin geçmiş ekranında "Silinmiş kullanıcı" gösterilir. Ortak referansların kaldırılması, gerekli yeniden anahtarlama ve kimliksiz sonuç görüntüsü modeli ayrı kesin silme sözleşmesinde belirlenir.
+- Sonuçlanmış ortak düello/lig tarihçesinde diğer kullanıcının meşru geçmiş kaydı korunabilir; silinen hesabın eski kullanıcı adı, avatarı, gerçek adı, e-postası ve özel kayıtlarına erişilemez. Kullanıcının eski UID'sini başka bir gösterimle saklamak tek başına anonimleştirme kabul edilmez. Rakibin geçmiş ekranında "Silinmiş kullanıcı" gösterilir. Ortak referansların kaldırılması, deletedParticipantCount, retainedResult ve güvenli DTO modeli PDD-06 Bölüm 5.4 ile belirlenir.
 - Auth hesabının ve kullanıcı adı rezervasyonunun kaldırılması işlemin doğrulanmış son aşamalarına bırakılır. Tamamlanmadan kullanıcı adı başka hesaba verilmez; tamamlandıktan sonra yeniden kullanılabilir. Eski düello geçmişi yeni hesapla yanlış ilişkilendirilemez.
 - Silme yürürken hata oluşursa yetki kapalı kalır, backend aynı deletionOperationId ile devam eder; işlem doğrulanmadan UI başarı göstermemelidir. Auth hesabı ve Firestore silmesi tek ortak atomik işlem değildir; telafi/tekrar mekanizması zorunludur.
 - Yerel Drift cache ve oturum bilgileri cihazdaki silme/çıkış akışında kapatılır ve temizlenir. Eski offline veriler hesap kimliği/erişim kontrollerini aşamaz.
 
-**Şema güncellemesi:** Bölüm 3.1'in status enum'una DELETING ve iki nullable silme alanı eklendi. Silinmiş katılımcı için kimliksiz ortak tarihçe temsilinin kesin fiziksel sözleşmesi hâlâ açık karardır. Kesin silme sözleşmesi oluşturulmadan hesap silme kodlaması başlatılmaz. Bu silme politikası tek başına yeni koleksiyon gerektirmez.
+**Şema güncellemesi:** PDD-06 Bölüm 4–5 ile account_deletions, minAuthTimeSec, accountStatusOperationId, deletedParticipantCount ve retainedResult tanımlandı. Silme yaşam döngüsü ve kişisel veri envanteri PDD-06 Bölüm 5 kanoniktir; worker fencing, redakte operation kayıtları ve backup/restore açık kapıdır.
 
 ## 18. Veri bütünlüğü ve idempotency kontrol listesi — ONAYLANDI
 
@@ -1195,7 +1222,7 @@ Bildirimde createdAt için orijinal güvenilir olay zamanı kullanılır. Geç i
 
 ## 19. İnceleme durumu ve uygulamaya geçiş kapıları
 
-Proje sahibi 35 mantıksal koleksiyonun kapsamını, veri kimliği/alan standartlarını, bireysel ilerleme politikasını, erişim matrisini, sorgu planını, saklama ve hesap silme ilkelerini, bütünlük ve tekilleştirme yaklaşımını onayladı. Bu sürüm PR incelemesine hazır mantıksal tasarım taslağıdır. PDD-00 anlamında dosya bütünü DRAFT durumunda kalır; uygulama başlatmak için gerekli ayrıntılı sözleşmeler ayrıca onaylanır.
+Proje sahibi 36 mantıksal koleksiyonun kapsamını, veri kimliği/alan standartlarını, bireysel ilerleme politikasını, erişim matrisini, sorgu planını, saklama ve hesap silme ilkelerini, bütünlük ve tekilleştirme yaklaşımını onayladı. Bu sürüm PR incelemesine hazır mantıksal tasarım taslağıdır. PDD-00 anlamında dosya bütünü DRAFT durumunda kalır; uygulama başlatmak için gerekli ayrıntılı sözleşmeler ayrıca onaylanır.
 
 | Kimlik | Uygulama öncesi tamamlanacak konu | Bağlı doküman / görev |
 |---|---|---|
@@ -1213,6 +1240,6 @@ Proje sahibi 35 mantıksal koleksiyonun kapsamını, veri kimliği/alan standart
 | DB-OPEN-12 | Gerçek kullanıcı ve yönetici CRUD kullanım kanıtı, test fixture'ları ve FR/BR–TC–PR izlenebilirliği | PDD-08, PDD-09 |
 | DB-OPEN-13 | Ortak api_operations payload hash test vektörü, endpoint sonuç meta alanları, dış servis lease/telafi ve üretim saklama eşiği | PDD-11, PDD-06/07 |
 
-**Henüz oluşturulmayanlar:** Firebase projesi ve fiziksel koleksiyonlar, Security Rules, indeks yapılandırması, Cloud Functions, Flutter/Drift kodu ve gerçek test çıktıları. 30 kök + 5 alt koleksiyon türü tasarım varlığıdır; çalışan ödev tesliminin kanıtı değildir.
+**Henüz oluşturulmayanlar:** Firebase projesi ve fiziksel koleksiyonlar, Security Rules, indeks yapılandırması, Cloud Functions, Flutter/Drift kodu ve gerçek test çıktıları. 31 kök + 5 alt koleksiyon türü tasarım varlığıdır; çalışan ödev tesliminin kanıtı değildir.
 
 Bir sonraki tasarım adımında API ve veri işlem sözleşmeleri, UI/UX, authentication/authorization ve test belgeleri üzerinde çalışılacaktır. PDD-04 onayı, bu açık konulara bağlı kodlama izni vermez.

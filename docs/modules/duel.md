@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | MOD-DUEL |
-| Sürüm | 0.11 |
+| Sürüm | 0.12 |
 | Durum | DRAFT — temel fonksiyonel kararlar belirlendi; teknik sözleşmeler açık |
 | Referanslar | PDD-01, PDD-11, MOD-AUTH, MOD-HOME, MOD-PRACTICE, Karine.html |
 
@@ -242,3 +242,7 @@ Proje sahibi PDD-11 Bölüm 7 ile bekleyen giden davetin gönderenin üç arkada
 - Yetkilendirme, zaman damgaları, bildirimin kaynağı ve sunucu veri sözleşmesi.
 
 Bu doküman uygulama başlatma izni vermez.
+
+### PDD-06 güvenlik uyumu
+
+PDD-06 4–5: askıya alınan/silinen hesabın sonuçlanmamış düellosu veya daveti güvenilir şekilde CANCELLED/ACCOUNT_SUSPENDED veya ACCOUNT_DELETED; yeni sonuç/LP ve rekabet kazanımı yok. Önceki kesinleşmiş karşı tarafın kendi sonucu ve cevapları korunur; silinmiş rakibin eski kimliği ve kişisel skoru dönmez. 20/dk tam username araması, 10/saat yeni davet, mevcut aktif limitler ayrıca uygulanır (PDD-06 10.2).
