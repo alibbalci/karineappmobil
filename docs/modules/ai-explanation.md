@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | MOD-AI |
-| Sürüm | 0.5 |
+| Sürüm | 0.6 |
 | Durum | DRAFT — temel kapsam ve entegrasyon onaylandı; teknik sözleşmeler açık |
 | Referanslar | PDD-01, MOD-PRACTICE, MOD-DUEL, Karine.html |
 
@@ -95,3 +95,7 @@ Model, token sınırı, sağlayıcı maliyeti, prompt şablonlarının kesin met
 | TC-AI-015 | Soru dayanağı yeterli değil | Yanıt bilgi sınırını belirtir veya güvenli fallback gösterilir; hayali kaynak kesin bilgi gibi kabul edilmez. |
 
 Bu doküman uygulama başlatma izni vermez.
+
+### PDD-07 kalite uyumu
+
+İstek kabulü normal 10 sn istemci bekleme; AI PENDING yalnız görünür ekranda ≥2 sn poll, tek in-flight. 45 sn üretim lease, 60 sn request expiry, dış sağlayıcı I/O en fazla 30 sn ve kalan lease/expiry'den kısa. Kullanıcı kotası iadesi ayrı; dış sağlayıcı ücretini geri alma garantisi yok. Aynı işlem yeniden fiyat/kota tüketmez, yeni çağrı bilinçli kullanıcı aksiyonuna bağlı (PDD-07 3–4).

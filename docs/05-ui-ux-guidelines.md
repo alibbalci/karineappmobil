@@ -3,10 +3,10 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | PDD-05 |
-| Sürüm | 1.1 |
+| Sürüm | 1.2 |
 | Durum | APPROVED — 27 Aralık 2026; görsel tasarım, 26 ekranın UI sözleşmesi ve ortak durumlar onaylı. Proje sahibi kaynak prototip/marka dosyalarının public repoda paylaşılmasını ayrıca onayladı; teknik açık kararlar, uygulama ve testler bu onayın dışında. |
 | Başlangıç commit'i | 82ac157 (PR #5 sonrası main) |
-| Referans | PDD-01, PDD-02, PDD-03, PDD-04, PDD-06, PDD-11, MOD-* |
+| Referans | PDD-01, PDD-02, PDD-03, PDD-04, PDD-06, PDD-07, PDD-11, MOD-* |
 | Görsel kaynak | [Karine.html](design-reference/Karine.html), [asset manifest](design-reference/asset-manifest.json), [ek marka kaynakları](design-reference/supplied-brand-manifest.json) |
 
 ## 1. Amaç ve tasarım otoritesi
@@ -575,11 +575,11 @@ Referans: MOD-DUEL v0.11, PDD-11 Bölüm 7, 8, 10, 12.7, MOD-LEAGUE ve MOD-NOTIF
 
 ### 12.1. UI-DUEL-001 — Düello lobisi
 
-Rota /duel, name ui-duel-001; ortak beş sekmeli shell'de Düello seçili. 18 dp yatay marj, 16 dp dikey bölüm aralığı, tek dikey scroll. Üst bar “Düello lobisi” ve Karine marka işareti; başlık “Duruşma sırası”, alt bilgi “Aynı 5 soruyu farklı zamanlarda çözün.”. Açılış, foreground, yenileme, ilgili bildirim ve davet/oyun akışından dönüşte getDuelLobby; ders seçenekleri getPracticeCatalog(null) üzerinden aynı katalog kuralları.
+Rota /duel, name ui-duel-001; ortak beş sekmeli shell'de Düello seçili. 18 dp yatay marj, 16 dp dikey bölüm aralığı, tek dikey scroll. Üst bar “Düello lobisi” ve Karine marka işareti; başlık “Duruşma sırası”, alt bilgi “Aynı 5 soruyu farklı zamanlarda çözün.”. Açılış, foreground, yenileme, ilgili bildirim ve davet/oyun akışından dönüşte getDuelLobby(incomingCursor=null); ders seçenekleri getPracticeCatalog(null) üzerinden aynı katalog kuralları.
 
 | Sıra | Bileşen | İçerik / eylem |
 |---|---|---|
-| 1 | Gelen tebligatlar | incomingInvites DTO sırası; en yeni geçerli davet için 23 dp radius tokmak dekorlu ana kart, kalan davetler 19 dp radius satır. Gerçek rakip kullanıcı adı, varsa avatar, ders (katalogdan), 5 soru ve kabul son tarihi. “Daveti incele” → /duel/:id. Gelen davet yoksa “Henüz gelen tebligat yok.” |
+| 1 | Gelen tebligatlar | incomingInvites DTO sırası; en yeni geçerli davet için 23 dp radius tokmak dekorlu ana kart, kalan davetler 19 dp radius satır. Gerçek rakip kullanıcı adı, varsa avatar, ders (katalogdan), 5 soru ve kabul son tarihi. “Daveti incele” → /duel/:id. incomingNextCursor varsa “Daha fazla göster”; 20/sayfa ve duelId ile tekilleştirme. İlk sayfa boş fakat sonraki cursor varsa yalnız boş state gösterilmez. Gelen davet gerçekten yoksa “Henüz gelen tebligat yok.” |
 | 2 | Yeni düello | “Arkadaşını davet et” / “Ligden rakip” iki segment; varsayılan arkadaş. Seçili segment krem, koyu yazı. Ders tek seçim, ilk girişte “Ders seç”, yalnız aktif dersler; 5'ten az uygun soru varsa açıklama “Bu derste düello için en az 5 uygun soru gerekli.” ve gönder/rakip bul kapalı. Son sayı sunucuda doğrulanır. |
 | 3 | Arkadaş modu | “Arkadaşının kullanıcı adı” alanı (tam username eşleşmesi; 3–20 küçük harf/rakam/_), “Rakibi bul” CTA; geçerli sonuçta public avatar, username ve varsa lig/unvan. Kullanıcı adı değişince eski arama sonucu temizlenir. “Tebligat gönder” yalnız geçerli seçili ders + güncel eşleşen rakip için etkin. |
 | 4 | Arkadaş kapasitesi | “Aktif arkadaş düelloları: {friendlyUsedCount}/3”; gönderenin bekleyen daveti dahil, gelen davet kabul edilene kadar alıcının slotu değil. Limit doluysa yeni oluşturma engelli, mevcut düellolar kullanılabilir. |
@@ -592,7 +592,7 @@ Lobi skeleton, loading/error/empty ayrımı; hata “Düello lobisi yüklenemedi
 
 ### 12.2. UI-DUEL-002 — Davet ve düello detayı
 
-Rota /duel/:id, name ui-duel-002; :id duelId. Alt navigasyon yok. Başlık “Düello detayı”, üst geri /duel. İlk durum getDuelLobby ve getDuelState aracılığıyla güvenilir güncel kayıt; yetkili terminal kayıt getDuelResult; yeni detay endpointi icat edilmez. Lobi DTO yoksa güvenilir durumun sağlayabildiği alanlarla yetin, eski bildirimden skor/kimlik/aksiyon varsayma. Kart: arkadaş/lig türü, gerçek rakip adı (yoksa “Karşı taraf”), 5 soru · 30 sn, ders adı katalog eşleşirse, geçerli timestamps'ten Türkiye saatinde “Kabul için son tarih: …” veya “Çözüm için son tarih: …”. Sayaç cihazın değiştirdiği deadline üretmez. Aksiyonlar yalnız server action flag'leri/izinli duruma göre.
+Rota /duel/:id, name ui-duel-002; :id duelId. Alt navigasyon yok. Başlık “Düello detayı”, üst geri /duel. İlk durum izinli getDuelState(duelId).lobbyItem ve güncel state ile doğrulanır; gelen davet ilk lobi sayfasında olmasa da yetkili bildirimden açılır; yetkili terminal kayıt getDuelResult; yeni detay endpointi icat edilmez. Lobi DTO yoksa güvenilir durumun sağlayabildiği alanlarla yetin, eski bildirimden skor/kimlik/aksiyon varsayma. Kart: arkadaş/lig türü, gerçek rakip adı (yoksa “Karşı taraf”), 5 soru · 30 sn, ders adı katalog eşleşirse, geçerli timestamps'ten Türkiye saatinde “Kabul için son tarih: …” veya “Çözüm için son tarih: …”. Sayaç cihazın değiştirdiği deadline üretmez. Aksiyonlar yalnız server action flag'leri/izinli duruma göre.
 
 | Durum | Birincil / ikincil aksiyon |
 |---|---|
@@ -1052,7 +1052,7 @@ Başlangıçta tür seçili değil; “Bildir” pasif, “Vazgeç” paneli kap
 
 27 Aralık 2026 tarihli son proje sahibi onayı ile **PDD-05 v1.0 UI/UX tasarım sözleşmesi APPROVED**. 26 ayrı ekran kimliği/path ve 183 benzersiz aday UI kabul testi tanımlanmıştır; açılış ve durum/dialoglar ekran adedine eklenmemiştir. [PDD-09](09-requirements-traceability.md) modül düzeyinde ekran ve aday UI test eşleştirmesini içerir. Gerçek UI test kodu, test komutu, Flutter build, ekran görüntüsü, Firebase online test ve kabul sonuçları henüz yoktur. Onay, çalışan 26 ekranı veya ders teslim koşullarının tamamen karşılandığını iddia etmez.
 
-**Açık teknik kapılar:** PDD-06 onaylı güvenlik sözleşmelerinin uygulama/test kapıları (Rules, callable, reauth/deletion worker, gerçek cihaz ve cache), PDD-07 NFR/performans ve offline, PDD-08 test stratejisi, PDD-10 kodlama standartları, kesin görev promptları, gerekli PDD-11 API açık kararları ve platform doğrulamaları. Özellikle duyuru için soğuk açılışta yetkili tekil detay, zorunlu güncellemede mevcut oturum devam koşulu, hesap silme yaşam döngüsü ve timer/poll rate limit konuları UI onayıyla kapatılmaz. Sistem ayarları, build, Firebase ve mağaza dağıtımına onay verilmiş sayılmaz.
+**Açık teknik kapılar:** PDD-06 onaylı güvenlik sözleşmelerinin uygulama/test kapıları (Rules, callable, reauth/deletion worker, gerçek cihaz ve cache), PDD-07 onaylı NFR hedeflerinin gerçek ölçüm ve cihaz testleri, PDD-08 test stratejisi, PDD-10 kodlama standartları, kesin görev promptları, gerekli PDD-11 API açık kararları ve platform doğrulamaları. Özellikle duyuru için soğuk açılışta yetkili tekil detay, zorunlu güncellemede mevcut oturum devam koşulu, hesap silme yaşam döngüsü ve timer/poll rate limit konuları UI onayıyla kapatılmaz. Sistem ayarları, build, Firebase ve mağaza dağıtımına onay verilmiş sayılmaz.
 
 Özgün kaynak/marka dosyaları yerel olarak doğrulanmıştır. GitHub reposunun public olduğu proje sahibine açıklandı; 27 Aralık 2026 tarihinde kaynak HTML, marka dosyaları, görseller ve açılış animasyonlarının GitHub'a eklenmesi ayrıca onaylandı. Varlıkların teknik lisans/dağıtım uyumluluğu üretim öncesi doğrulanacaktır. Bu kapılar tamamlanmadan ilgili geliştirme görevi veya yayın başlatılmaz.
 
@@ -1065,3 +1065,7 @@ Bu sürüm onaylı görsel tasarımı, 26 ekranı ve mevcut UI test kimliklerini
 - Fotoğraf seç → beginMyAvatarUpload (ayrı işlem ID) → izinli Storage staging create → commitMyAvatar (upload UUID). İptal/reject eski avatarı değiştirmez. Görsel durumları AVAILABLE, UNAVAILABLE, STALE; diğer profil okumaları callable.
 - Silinmiş rakipli tarihçede “Silinmiş kullanıcı”, nötr ikon, profil bağlantısı yok. RESOLVED sonuçta kendi skor ve retainedResult sonucu korunur; rakip skor alanı gösterilmez; null rakip veya winnerId beraberlik olarak yorumlanmaz. ACCOUNT_SUSPENDED/ACCOUNT_DELETED kaynaklı iptal güvenli genel iptal durumu, LP/kazanım/inceleme yok.
 - Normal çıkışta bekleyen kayıt sayısıyla uyarı; mümkünse online eşitleme veya vazgeç. Onaylı çıkışta yalnız mevcut kurulumun özel state/şifreli pending temizliği. Bildirim içeriği görünür kalır, tıklanan içerik güncel yetki kontrolünden geçer.
+
+## 20. PDD-07 kalite uyumu (v1.2)
+
+Mevcut 26 fonksiyonel ekran ve PDD-05 görsel kararları değişmez. 320/390/430 dp × 1.0/2.0 yazı ölçeği, ≥48×48 dp etkileşim alanı, TalkBack/VoiceOver, kontrast (normal metin ≥4,5:1/büyük ≥3:1), azaltılmış hareket ve Türkçe locale hedefleri PDD-07 Bölüm 5. Normal çağrı 10 sn/düello cevap ve sync 5 sn bekleme, avatar yükleme 60 sn/commit 30 sn; belirsiz işlem güvenli pending/retry, erken başarı veya deadline uzatma yok. Gösterilen kuyruk/bekleme ve AI durum poll tek in-flight ve arka planda durur. Lobi sayfalama UI-DUEL-001; NFR-CAP-TC-003 ile doğrulanır.

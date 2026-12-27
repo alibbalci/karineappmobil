@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | PDD-04 |
-| Sürüm | 0.21 |
+| Sürüm | 0.22 |
 | Durum | DRAFT — proje sahibi mantıksal veri modelini ve politikaları onayladı; uygulama sözleşmeleri/testler bekleniyor |
 | Referanslar | PDD-01, PDD-02, PDD-03, PDD-11, modül gereksinimleri |
 
@@ -1115,7 +1115,7 @@ Gösterim: `=` eşitlik, `AC` array-contains, `ASC/DESC` sıralama yönü, ID do
 | QRY-04 | practice_sessions | userId=uid; createdAt DESC, ID DESC | Backend; doğrulanmış sahip oturum geçmişi |
 | QRY-05 | practice_answers | userId=uid, sessionId=id; questionIndex ASC, ID ASC | Backend; doğrulanmış sahip oturum cevapları |
 | QRY-06 | duels | participantIds AC uid; createdAt DESC, ID DESC | Backend; lobi/geçmiş güvenli DTO |
-| QRY-07 | duels | participantIds AC uid, status=PENDING_ACCEPTANCE; createdAt DESC, ID DESC | Backend; geçerli gelen/giden davetler, initiatorId ve süre kontrolü |
+| QRY-07 | duels | participantIds AC uid, status=PENDING_ACCEPTANCE; createdAt DESC, ID DESC | Backend; initiatorId/süre ile gelen davetler güvenli cursor, en çok 20/sayfa, giden mevcut kapasiteyle sınırlı (PDD-07 3.2 / PDD-11 7.6) |
 | QRY-08 | duels | status=PENDING_ACCEPTANCE, invitationExpiresAt<=now; invitationExpiresAt ASC, ID ASC | Backend; süre dolan davetleri işleme |
 | QRY-09 | duels | status=ACTIVE, completionDeadlineAt<=now; completionDeadlineAt ASC, ID ASC | Backend; süresi biten kabul edilmiş düellolar |
 | QRY-10 | duel_participants | status=IN_PROGRESS, currentQuestionDeadlineAt<=now; currentQuestionDeadlineAt ASC, ID ASC | Backend; uygun soru süre aşımı kontrolü |
@@ -1154,11 +1154,11 @@ Gösterim: `=` eşitlik, `AC` array-contains, `ASC/DESC` sıralama yönü, ID do
 | QRY-43 | practice_answers | userId=uid; questionId=id; excludedAt=null; result=CORRECT; lockedAt DESC, ID DESC | Backend; geçerli farklı doğru dayanağı kontrolü |
 | QRY-44 | practice_answers | userId=uid; questionId=id; excludedAt=null; result IN CORRECT/WRONG; lockedAt DESC, ID DESC | Backend; son geçerli bireysel nonblank cevap zamanını yeniden bulma |
 
-Hesap silme job taramasında account_deletions kullanılır; phase/lease sorgusunun kesin index ve batch sözleşmesi worker promptunda sabitlenir.
+Hesap silme job taramasında account_deletions kullanılır; PDD-07 4.2: lease 120 sn, işçi 90 sn, en fazla 100 doküman yazım/silme batch; phase/lease sorgusu ve fiziksel index worker promptunda sabitlenir.
 
 Tek dokümanın ID ile okunabildiği currentVersionId, aktif oturum işaretçileri, league season, sayaçlar, cache, gün kotası, kullanıcı adı ve deterministik cevaplar için gereksiz liste sorgusu kullanılmaz. Kullanıcıya özel alt koleksiyonlar doğrulanmış UID yolundan erişilir.
 
-Önerilen sayfalama: kullanıcı ve admin tarihçe/rapor listelerinde en fazla 20 kayıt, son sıralama değerleri + doküman ID ile cursor. Backend bakım ve toplu işlemler sınırlı batch'lerle yürütülür; tek çağrıda sınırsız koleksiyon taramasına veya bütün kullanıcı verilerinin indirilmesine izin verilmez. İlk sürüm soru seçimi seçili ders/konu havuzu ve yalnız ilgili kullanıcının ilerlemesini sunucuda işler; büyük havuz performansı yük testinde doğrulanacak, gerekirse ayrı ölçeklendirme kararı alınacaktır.
+PDD-07 onaylı sayfalama: kullanıcı ve admin tarihçe/rapor ve gelen davet listelerinde en fazla 20 kayıt, son sıralama değerleri + doküman ID ile cursor. Backend bakım ve toplu işlemler sınırlı batch'lerle yürütülür; tek çağrıda sınırsız koleksiyon taramasına veya bütün kullanıcı verilerinin indirilmesine izin verilmez. İlk sürüm soru seçimi seçili ders/konu havuzu ve yalnız ilgili kullanıcının ilerlemesini sunucuda işler; büyük havuz performansı yük testinde doğrulanacak, gerekirse ayrı ölçeklendirme kararı alınacaktır.
 
 ### 16.2. Erişim matrisine onaylı düzeltme
 
@@ -1243,3 +1243,7 @@ Proje sahibi 36 mantıksal koleksiyonun kapsamını, veri kimliği/alan standart
 **Henüz oluşturulmayanlar:** Firebase projesi ve fiziksel koleksiyonlar, Security Rules, indeks yapılandırması, Cloud Functions, Flutter/Drift kodu ve gerçek test çıktıları. 31 kök + 5 alt koleksiyon türü tasarım varlığıdır; çalışan ödev tesliminin kanıtı değildir.
 
 Bir sonraki tasarım adımında API ve veri işlem sözleşmeleri, UI/UX, authentication/authorization ve test belgeleri üzerinde çalışılacaktır. PDD-04 onayı, bu açık konulara bağlı kodlama izni vermez.
+
+## 20. PDD-07 kaynak ve güvenilirlik uyumu
+
+PDD-07 v1.0, NFR-008–014 ve NFR-020–021 kanoniktir: 5.000 sentetik soru/50 eşzamanlı test kullanıcı hedefi gerçek kapasite garantisi değildir; 20 öğe/sayfa gelen davetler dahil, güvenli cursor ve backend-only erişim. Hesap silme job'ı için 120 sn lease/90 sn işçi çalışma bütçesi, ≤100 yazım/silme batch ve 1/2/4/8/15/30 dk üst sınırlı geçici hata retry; başarılı dayanıklı ilerlemede attemptCount sıfır/lastErrorCode null. Diğer işlerin endpoint'e özgü batch sözleşmeleri korunur. Yeni koleksiyon eklenmedi: 36 tür (31 kök + 5 alt), 5 doğrudan okuma. Gerçek yedek/restore ve maliyet planı açık; yedek geri yükleme silinmiş kimliği canlandıramaz.
