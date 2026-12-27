@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Görev ID | PDD-SETUP-001 |
-| Prompt sürümü | 1.0 |
+| Prompt sürümü | 1.1 — yalnız Gradle 9.3.1 → 9.9.4 güvenlik güncellemesi (proje sahibi, 27 Aralık 2026) |
 | Durum | APPROVED — 27 Aralık 2026; doküman ve görevin kapsamı onaylandı. PR merge ve ayrı yürütme talimatı gelmeden kodlama yok |
 | Tasarım başlangıç SHA | 01e4456254603d4b98e48f57999ca02217f2c200 (PR #10 sonrası main) |
 | Uygulama branch'i | chore/flutter-foundation |
@@ -54,7 +54,7 @@ Repo kökünde salt okunur inceleme: `command -v flutter dart java`, `flutter --
 | Araç | Foundation referansı |
 |---|---|
 | Flutter / Dart | 3.47.5 / 3.13.4, yukarıdaki revision |
-| Android SDK / Gradle | compile 36, target 36, min 29, NDK 28.2.13676358, Gradle 9.3.1, AGP 9.1.0, Kotlin 2.4.0 (pinli Flutter template değerleri; minSdk proje kararı 29) |
+| Android SDK / Gradle | compile 36, target 36, min 29, NDK 28.2.13676358, Gradle 9.9.4, AGP 9.1.0, Kotlin 2.4.0 (pinli Flutter template değerleri; minSdk 29 ve Gradle 9.9.4 proje kararı) |
 | Android JVM | Mevcut Temurin 17.0.20.1 arm64 yerel referans; JVM target 17. Gerçek `./gradlew --version` ve Flutter doctor ile doğrula. |
 | iOS | Swift template, Xcode 27.3 (27C47) yerel referans, min 15.0, simulator debug no signing. |
 | CI | GitHub-hosted ubuntu-24.04, checkout action tam SHA `08c6903cd8c0fde910a37f88322edcfb5dd907a8` (v5.0.0), pinli Flutter checkout. Runner imajı değişebilir; OS Python/Bash sürümü loglanır. Kullanılabilir ücretsiz/izinli Actions doğrulanmadan başlatma, ücretli veya özel runner yok. |
@@ -64,12 +64,12 @@ Repo kökünde salt okunur inceleme: `command -v flutter dart java`, `flutter --
 ```json
 {
   "flutter": {"version": "3.47.5", "revision": "6a19cca56475dbfba1478ee68d7bd0c2ef891da1", "dart": "3.13.4"},
-  "android": {"applicationId": "tr.com.karineapp.mobile", "minSdk": 29, "compileSdk": 36, "targetSdk": 36, "ndk": "28.2.13676358", "gradle": "9.3.1", "agp": "9.1.0", "kotlin": "2.4.0", "jvmTarget": 17},
+  "android": {"applicationId": "tr.com.karineapp.mobile", "minSdk": 29, "compileSdk": 36, "targetSdk": 36, "ndk": "28.2.13676358", "gradle": "9.9.4", "agp": "9.1.0", "kotlin": "2.4.0", "jvmTarget": 17},
   "ios": {"bundleId": "tr.com.karineapp.mobile", "deploymentTarget": "15.0"}
 }
 ```
 
-Native template değerleri 27 Aralık'ta pinli Flutter checkout'taki `packages/flutter_tools/lib/src/android/gradle_utils.dart` ve iOS template'ten okundu; gerçek uyumluluk henüz doğrulanmadı. Xcode/JDK yerel çıktısı kanıta kaydedilir; cihaz ve CI ortamı bit-for-bit aynı varsayılmaz. Gradle template sürümünde güvenlik duyuruları olabilir; [Gradle release notes](https://docs.gradle.org/9.3.1/release-notes.html) ve [security advisories](https://github.com/gradle/gradle/security/advisories) ile bu ortamın etkilenimini değerlendir. Riskli/savunmasız kullanım veya pin uyumsuzluğu varsa dur, ayrı güvenlik/sürüm kararı iste; prod derleme/yayın ve güvensiz repo build'i yasak.
+Native template değerleri 27 Aralık'ta pinli Flutter checkout'taki `packages/flutter_tools/lib/src/android/gradle_utils.dart` ve iOS template'ten okundu; gerçek uyumluluk henüz doğrulanmadı. Xcode/JDK yerel çıktısı kanıta kaydedilir; cihaz ve CI ortamı bit-for-bit aynı varsayılmaz. Template'in Gradle 9.3.1 değeri güvenlik duyuruları nedeniyle 9.9.4 ile değiştirildi; [Gradle release notes](https://docs.gradle.org/9.9.4/release-notes.html) ve [security advisories](https://github.com/gradle/gradle/security/advisories) ile bu ortamın etkilenimini değerlendir. Riskli/savunmasız kullanım veya pin uyumsuzluğu varsa dur, ayrı güvenlik/sürüm kararı iste; prod derleme/yayın ve güvensiz repo build'i yasak.
 
 ### 3.2. Native scaffold sırası (var olan repo'yu koru)
 
@@ -84,7 +84,7 @@ Native template adı `mobile` sadece her iki platformun kimliğini doğru üretm
 
 - Android: `android/app/build.gradle.kts` namespace/applicationId her ikisi de `tr.com.karineapp.mobile`; `minSdk = 29`, `compileSdk = 36`, `targetSdk = 36`, `ndkVersion = "28.2.13676358"`; JVM target 17. `android/settings.gradle.kts` AGP/Kotlin pinleri yukarıdaki değerler. `MainActivity.kt` yolu `android/app/src/main/kotlin/tr/com/karineapp/mobile/MainActivity.kt`, package aynı ve FlutterActivity empty subclass. Android manifest `android:label="Karine"`; mevcut debug/profile Flutter tooling INTERNET permission dışında yeni izin ekleme, main manifest'te INTERNET dahil yeni permission yok. Template release block'taki debug signing assignment'ı kaldır; release yapılandırması/anahtarı yok.
 - iOS: `ios/Runner.xcodeproj/project.pbxproj` Runner'ın Debug/Profile/Release `PRODUCT_BUNDLE_IDENTIFIER = tr.com.karineapp.mobile;`; RunnerTests için `tr.com.karineapp.mobile.RunnerTests`. Runner ve proje deployment target ayarları `IPHONEOS_DEPLOYMENT_TARGET = 15.0;` (RunnerTests inherited target varsa koru); `Runner/Info.plist`: `CFBundleDisplayName` ve `CFBundleName` Karine, BundleIdentifier template değişkeni korunur. Mevcut Swift lifecycle ve template orientation korunur; entitlement, özel permission veya signing team yok.
-- Gradle Wrapper: distribution URL `https\://services.gradle.org/distributions/gradle-9.3.1-all.zip`. `distributionSha256Sum=17f277867f6914d61b1aa02efab1ba7bb439ad652ca485cd8ca6842fccec6e43`. Resmî [checksum listesi](https://gradle.org/release-checksums/), [wrapper JAR kaynağı](https://raw.githubusercontent.com/gradle/gradle/v9.3.1/gradle/wrapper/gradle-wrapper.jar) ile `gradle-wrapper.jar` SHA-256 `b3a875ddc1f044746e1b1a55f645584505f4a10438c1afea9f15e92a7c42ec13` doğrulanır. Yerel Flutter cache'teki wrapper JAR farklı hash'e sahip (bu tek başına bozulma kanıtı değildir): **cache JAR'ı kullanma**. 9.3.1 etiketindeki resmî JAR'ı indir, hash eşleşmeden çalıştırma; wrapper scriptlerini aynı resmî tag'den al, POSIX `gradlew` executable. `gradlew`, `gradlew.bat`, JAR ve wrapper properties sürümlenir; android template .gitignore'dan bu üç wrapper ignore satırını kaldır. Uyuşmazlık veya download engelinde dur.
+- Gradle Wrapper: distribution URL `https\://services.gradle.org/distributions/gradle-9.9.4-all.zip`. `distributionSha256Sum=69da9326e9172e435e986b750a438985ebd0b5ba2b908150f4e04b3be18f15d1`. Resmî [checksum listesi](https://gradle.org/release-checksums/), [wrapper JAR kaynağı](https://raw.githubusercontent.com/gradle/gradle/v9.9.4/gradle/wrapper/gradle-wrapper.jar) ile `gradle-wrapper.jar` SHA-256 `621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8` doğrulanır. Yerel Flutter cache'teki wrapper JAR farklı hash'e sahip (bu tek başına bozulma kanıtı değildir): **cache JAR'ı kullanma**. 9.9.4 etiketindeki resmî JAR'ı indir, hash eşleşmeden çalıştırma; wrapper scriptlerini aynı resmî tag'den al, POSIX `gradlew` executable. `gradlew`, `gradlew.bat`, JAR ve wrapper properties sürümlenir; android template .gitignore'dan bu üç wrapper ignore satırını kaldır. Uyuşmazlık veya download engelinde dur.
 - Native icon/launch storyboard şimdilik SDK'nın teknik scaffold'ı; gerçek Karine logo/ikonları yalnız PDD-05 asset göreviyle entegre edilecek. Bu geçici SDK ikonu ve teknik boot store görseli/ürün sayılmaz; hiçbir release veya dağıtım yok. Orijinal tasarım dosyalarını değiştirme.
 
 ### 3.3. Root pubspec (tam içerik)

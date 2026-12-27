@@ -136,7 +136,7 @@ Kesin yeni teknik test ID, fixture, kaynak/test yolu, komut ve SHA/PR kanıtı i
 
 ## PDD-SETUP-001 — Flutter foundation (onaylı görev tasarımı)
 
-[İlk kurulum promptu](prompts/setup/01-flutter-project-foundation.md) v1.0, TC-SETUP-001–011 teknik kontrollerini tanımlar. Android/iOS kimliği tr.com.karineapp.mobile proje sahibi tarafından 27 Aralık 2026'da onaylandı. Proje sahibi kapsamı da onayladı; uygulama, b270908dacdfa819423fc504bc62ce41264568b9 başlangıç SHA'lı handoff ile `chore/flutter-foundation` branch'inde yapıldı.
+[İlk kurulum promptu](prompts/setup/01-flutter-project-foundation.md) v1.1 (v1.0 üzerine yalnız Gradle 9.9.4 güvenlik güncellemesi), TC-SETUP-001–011 teknik kontrollerini tanımlar. Android/iOS kimliği tr.com.karineapp.mobile proje sahibi tarafından 27 Aralık 2026'da onaylandı. Proje sahibi kapsamı da onayladı; uygulama, b270908dacdfa819423fc504bc62ce41264568b9 başlangıç SHA'lı handoff ile `chore/flutter-foundation` branch'inde yapıldı.
 
 | Test ID | Kaynak ve kapsam | Test dosyası veya komut | Beklenen | Tasarım / koşum |
 |---|---|---|---|---|

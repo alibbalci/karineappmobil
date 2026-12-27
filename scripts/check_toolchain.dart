@@ -6,9 +6,9 @@ const _flutterRevision = '6a19cca56475dbfba1478ee68d7bd0c2ef891da1';
 const _dartVersion = '3.13.4';
 const _appId = 'tr.com.karineapp.mobile';
 const _wrapperJarSha256 =
-    'b3a875ddc1f044746e1b1a55f645584505f4a10438c1afea9f15e92a7c42ec13';
+    '621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8';
 const _distributionSha256 =
-    '17f277867f6914d61b1aa02efab1ba7bb439ad652ca485cd8ca6842fccec6e43';
+    '69da9326e9172e435e986b750a438985ebd0b5ba2b908150f4e04b3be18f15d1';
 
 const Map<String, Map<String, Object>> _toolchain = {
   'flutter': {
@@ -22,7 +22,7 @@ const Map<String, Map<String, Object>> _toolchain = {
     'compileSdk': 36,
     'targetSdk': 36,
     'ndk': '28.2.13676358',
-    'gradle': '9.3.1',
+    'gradle': '9.9.4',
     'agp': '9.1.0',
     'kotlin': '2.4.0',
     'jvmTarget': 17,
@@ -292,7 +292,7 @@ void _checkAndroid() {
     properties,
     'distributionUrl',
     r'^distributionUrl=(.*)$',
-    [r'https\://services.gradle.org/distributions/gradle-9.3.1-all.zip'],
+    [r'https\://services.gradle.org/distributions/gradle-9.9.4-all.zip'],
   );
   _expectCaptures(
     wrapper,
