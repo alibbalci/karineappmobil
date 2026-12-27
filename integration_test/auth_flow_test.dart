@@ -170,8 +170,15 @@ void main() {
     final otherEmail = '${username}_b@example.test';
 
     await app.main();
-    await tester.pump(const Duration(seconds: 2));
     final entry = find.byType(LoginPage);
+    await _waitFor(
+      tester,
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is LoginPage ||
+            (widget is Text && widget.data == 'Oturumu kapat'),
+      ),
+    );
     if (entry.evaluate().isEmpty) {
       // An earlier run may have left its session on this device.
       await _tap(tester, 'Oturumu kapat');
