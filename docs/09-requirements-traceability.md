@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | PDD-09 |
-| Sürüm | 0.7 |
+| Sürüm | 0.8 |
 | Durum | DRAFT — modül, API, UI, güvenlik, NFR ve E2E tasarım indeksi; uygulama kanıtları açık |
 | Referans | PDD-00, PDD-02, PDD-08 v1.0, PDD-10 v1.0 ve modül kaynakları |
 
@@ -133,3 +133,18 @@ Bu 12 senaryo 183 UI, 125 SEC ve 40 NFR aday testinin yerine geçmez; hiçbirini
 | Pin/lock, format/lint/typecheck, mimari sınırları ve DoD | PDD-10 5–6, PDD-08 4–5 | Aday; kurulum/CI NOT RUN |
 
 Kesin yeni teknik test ID, fixture, kaynak/test yolu, komut ve SHA/PR kanıtı ilgili uygulama promptunda eklenir. Bu indeks yeni başarılı koşum veya yeni iş kuralı değildir.
+
+## PDD-SETUP-001 — Flutter foundation (onaylı görev tasarımı)
+
+[İlk kurulum promptu](prompts/setup/01-flutter-project-foundation.md) v1.0, TC-SETUP-001–011 teknik kontrollerini tanımlar. Android/iOS kimliği tr.com.karineapp.mobile proje sahibi tarafından 27 Aralık 2026'da onaylandı. Proje sahibi kapsamı da onayladı; bu kayıt yalnız görev tasarımını izler, kod yazma izni veya gerçek test sonucu değildir. Uygulama, prompt PR merge ve ayrı SHA tabanlı handoff sonrasında başlar.
+
+| Test ID | Kaynak ve kapsam | Tasarım / koşum |
+|---|---|---|
+| TC-SETUP-001–004 | PDD-03, NFR-027; kapalı teknik launch, router ve dar ekran | APPROVED / NOT RUN |
+| TC-SETUP-005–006 | NFR-030; dar foundation import grafiği, negatif fixture | APPROVED / NOT RUN |
+| TC-SETUP-007 | NFR-031/032; gerçek pin, lock, native kimlik, lint ve test | APPROVED / NOT RUN |
+| TC-SETUP-008 | NFR-028; ayrı Android/iOS debug build, cihaz testi kapsam dışı | APPROVED / NOT RUN |
+| TC-SETUP-009–010 | NFR-032/035/036; PR kapsamı, doküman kontrolü, CI gate | APPROVED / NOT RUN |
+| TC-SETUP-011 | NFR-036; teknik debug-only çalıştırma ve dağıtım yasağı | APPROVED / NOT RUN |
+
+Kesin dosyalar, test adları ve fixture'lar görev promptu Bölüm 9'dadır. Gerçek TC sonuçları, komut/exit code, SHA ve PR uygulama aşamasında kaydedilir. Mevcut FR/BR/UI/API/SEC/NFR/E2E adaylarının durumları değişmemiştir.
