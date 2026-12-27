@@ -238,8 +238,13 @@ jobs:
             sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+          # avdmanager and the emulator otherwise look in different folders,
+          # because the runner sets XDG_CONFIG_HOME.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir "$ANDROID_AVD_HOME"
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
             --name karine --package "$SYSTEM_IMAGE" --device pixel_6
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -x karine
           nohup "$ANDROID_HOME/emulator/emulator" -avd karine -port 5554 \
             -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu swiftshader_indirect > "$RUNNER_TEMP/avd.log" 2>&1 &
