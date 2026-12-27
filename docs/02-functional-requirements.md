@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | PDD-02 |
-| Sürüm | 0.2 |
+| Sürüm | 0.4 |
 | Durum | DRAFT — fonksiyonel kararlar derlendi, inceleme ve teknik sözleşmeler bekleniyor |
 | Referans | PDD-01, PDD-00, modül dokümanları |
 
@@ -197,7 +197,7 @@ Kaynak: [system-states.md](modules/system-states.md)
 
 | Kriter | Planlanan kanıt | Mevcut durum |
 |---|---|---|
-| En az 15 anlamlı tablo/koleksiyon | [PDD-04](04-database-design.md) veri sözlüğü, ilişkiler, CRUD ve kullanım eşlemesi | 28 kök + 5 alt koleksiyon türü mantıksal tasarımı onaylandı; uygulama ve test kanıtı yok |
+| En az 15 anlamlı tablo/koleksiyon | [PDD-04](04-database-design.md) veri sözlüğü, ilişkiler, CRUD ve kullanım eşlemesi | 30 kök + 5 alt koleksiyon türü mantıksal tasarımı onaylandı; uygulama ve test kanıtı yok |
 | En az 15 farklı ekran | PDD-05 ekran envanteri, rota ve modül bağlantıları | Açık; prototip durumları ayrı ekran sayılmayacak |
 | Online backend | Firebase entegrasyonu, Rules ve Functions testleri | Teknoloji seçildi; uygulama yok |
 | Authentication ve Authorization | Auth modülü ve sunucu erişim matrisi | Fonksiyonel kapsam taslak; teknik sözleşme/test yok |

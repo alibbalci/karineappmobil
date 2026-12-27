@@ -3,9 +3,9 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | PDD-04 |
-| Sürüm | 0.12 |
+| Sürüm | 0.20 |
 | Durum | DRAFT — proje sahibi mantıksal veri modelini ve politikaları onayladı; uygulama sözleşmeleri/testler bekleniyor |
-| Referanslar | PDD-01, PDD-02, PDD-03, modül gereksinimleri |
+| Referanslar | PDD-01, PDD-02, PDD-03, PDD-11, modül gereksinimleri |
 
 ## 1. Amaç
 
@@ -52,7 +52,7 @@ Doküman kimliği, Firebase Authentication hesabından gelen UID'dir. Alanlar:
 | deletionRequestedAt | timestamp veya null | Evet | Normal hesapta null; silme başladığında güvenilir kabul zamanı |
 | deletionOperationId | string veya null | Evet | Normal hesapta null; silme sürecinin benzersiz işlem kimliği |
 
-Onaylanan karar: parola, şifre tekrarı, Auth token ve e-postayı burada tekrar depolamamak; e-posta ve doğrulama durumunun otoritesi Firebase Auth olsun. Rol/status alanları istemci tarafından yazılamaz. Yönetici rolleri merkezi rol kararında kesinleşecektir.
+Onaylanan karar: parola, şifre tekrarı, Auth token ve e-postayı burada tekrar depolamamak; e-posta ve doğrulama durumunun otoritesi Firebase Auth olsun. APP_ADMIN için yetkili yönetim listesi/detayında ad, soyad ve e-posta gösterimi onaylandı: private users ad/soyad ve Firebase Auth e-posta sunucu DTO'sunda birleştirilir; e-posta ayrıca Firestore'a yazılmaz, diğer USER erişimi ve public_profiles alan sınırı değişmez (PDD-11 Bölüm 12.3). Rol/status alanları istemci tarafından yazılamaz. Yönetici rolleri merkezi rol kararında kesinleşecektir.
 
 ### 3.2. `public_profiles/{uid}` — diğer izinli kullanıcılara gösterilen profil
 
@@ -75,7 +75,7 @@ Doküman kimliği onaylı biçimde normalize edilmiş kullanıcı adıdır. Fire
 | uid | string | Evet | İlgili Firebase Auth UID |
 | createdAt | timestamp | Evet | Rezervasyonun güvenilir oluşturma zamanı |
 
-Rezervasyon güvenilir backend ve atomik işlemle oluşturulur. Mobil istemci bu koleksiyona doğrudan yazamaz. Auth hesabının oluşturulması ile Firestore profil/rezervasyon işlemi arasındaki kısmi başarısızlıkların telafisi açık tekniktir. Kullanıcı adı rezervasyonu, Bölüm 17.2 uyarınca hesap silme tamamlandıktan sonra yeniden kullanılabilir.
+Rezervasyon güvenilir backend ve atomik işlemle oluşturulur. PDD-11 onayıyla profil oluşturma transaction'ı users, public_profiles, usernames ve sıfır başlangıç user_statistics kaydını birlikte oluşturur. Mobil istemci bu koleksiyona doğrudan yazamaz. Auth hesabının oluşturulması ile Firestore profil/rezervasyon işlemi arasındaki kısmi başarısızlıkların telafisi açık tekniktir. Kullanıcı adı rezervasyonu, Bölüm 17.2 uyarınca hesap silme tamamlandıktan sonra yeniden kullanılabilir.
 
 ### 3.4. İlişkiler ve erişim özeti
 
@@ -96,7 +96,7 @@ Yukarıdaki üç koleksiyonun alanları ve ayrımı proje sahibi tarafından ona
 
 ## 4. Ders ve soru havuzu — ONAYLANDI
 
-Referanslar: MOD-HOME, MOD-PRACTICE, MOD-DUEL ve MOD-AI. Mevcut İçerik Stüdyosu'nun taslak, onay veya üretim verileri mobil soru havuzunun içinde değildir. Burada yalnız yayınlanmış içerik ve bunun güvenli sürüm referansları tasarlanır; mevcut üretim motorunun gerçek API alanlarının eşlemesi entegrasyon kararına bağlıdır.
+Referanslar: MOD-HOME, MOD-PRACTICE, MOD-DUEL ve MOD-AI. Mevcut İçerik Stüdyosu'nun taslak, onay veya üretim verileri mobil soru havuzunun içinde değildir. Onaylanan otomatik aktarım: stüdyoda gerçek PUBLISHED işlemi tamamlandığında güvenilir yayın servisi mobil havuza otomatik aktarım yapar; ikinci App Admin onayı yoktur. Yalnız mobil hedefte atomik olarak kabul edilmiş yayınlar seçim havuzuna girer (PDD-11 Bölüm 12.6). Burada yalnız yayınlanmış içerik ve bunun güvenli sürüm referansları tasarlanır; mevcut üretim motorunun gerçek API alanlarının eşlemesi entegrasyon kararına bağlıdır.
 
 ### 4.1. `courses/{courseId}`
 
@@ -147,8 +147,10 @@ Referanslar: MOD-HOME, MOD-PRACTICE, MOD-DUEL ve MOD-AI. Mevcut İçerik Stüdyo
 | options | array<map> | Evet | Tam 5 seçenek, A–E sırasıyla: key ve text |
 | sourceVersionId | string | Evet | Mevcut İçerik Stüdyosu yayın sürümü |
 | publishedAt | timestamp | Evet | Yayın zamanı |
+| withdrawnAt | timestamp veya null | Evet | İlk yayın null; hatalı versiyonun güvenilir geri çekme zamanı, yeniden açılmaz |
+| withdrawalReasonCode | string veya null | Evet | İlk yayın null; gerçek kaynak sözleşmesine göre güvenilir geri çekme kodu |
 
-İçerik sürümü güncellenmez; yeni yayın yeni `versionId` oluşturur. Aktif oturum aynı snapshot referanslarını korur.
+İçerik sürümü güncellenmez; yeni yayın yeni `versionId` oluşturur. Aktif oturum aynı snapshot referanslarını korur. Onaylanan geri çekme istisnası: hatalı yayın yeni seçimden çıkar; aktif pratikte ilgili soru değerlendirme dışı, sonuçlanmamış düelloda iptal/LP yok, daha önce RESOLVED düello sonucu değişmez. Kalıcı sürüm yaşam döngüsü metası (withdrawnAt/withdrawalReasonCode) ve değerlendirme dışı practice alanları teknik tasarım tercihi olarak PDD-11 Bölüm 12.7 ile birlikte işlendi. Sürümün içerik alanları immutable; metadata sadece güvenilir geri çekmeyle değişir.
 
 ### 4.5. `question_solutions/{versionId}` — cevap anahtarı ve onaylı açıklama
 
@@ -196,17 +198,20 @@ Doküman ID'si backend tarafından üretilen stabil oturum kimliğidir.
 | topicId | string veya null | Evet | null = seçili dersin tüm konuları |
 | requestedCount | integer | Evet | 5 veya 10 |
 | questionRefs | array<map> | Evet | Sıralı questionId/versionId çiftleri; benzersiz sorular, boyut 1–10 |
+| questionVersionIds | array<string> | Evet | questionRefs sürüm kimlikleri aynı sırada; yalnız backend türetir |
 | actualCount | integer | Evet | questionRefs.length; requestedCount'tan büyük olamaz |
+| excludedQuestionIndexes | array<integer> | Evet | İlk []; artan, benzersiz, geri çekilen 0 tabanlı indeksler. evaluatedCount=actualCount-length |
 | currentIndex | integer | Evet | 0 tabanlı mevcut soru konumu; 0 ile actualCount-1 arasında |
-| status | string enum | Evet | ACTIVE, COMPLETED, ABANDONED |
+| status | string enum | Evet | ACTIVE, COMPLETED, ABANDONED, CANCELLED |
+| cancellationReason | string enum veya null | Evet | CANCELLED için CONTENT_WITHDRAWN; diğerlerinde null |
 | correctCount | integer | Evet | Güvenilir backend, başlangıç 0 |
 | wrongCount | integer | Evet | Güvenilir backend, başlangıç 0 |
 | blankCount | integer | Evet | Güvenilir backend, başlangıç 0 |
 | createdAt | timestamp | Evet | Oturum oluşturma zamanı |
 | updatedAt | timestamp | Evet | Son işlem |
-| finishedAt | timestamp veya null | Evet | COMPLETED veya ABANDONED sonlandırma zamanı |
+| finishedAt | timestamp veya null | Evet | COMPLETED, ABANDONED veya CANCELLED sonlandırma zamanı |
 
-Oturumun doğru/yanlış/boş sayaçları kayıtlı cevaplardan türetilir; tamamlanmış durumda üç sayının toplamı actualCount'a eşittir.
+Oturumun doğru/yanlış/boş sayaçları kayıtlı cevaplardan türetilir; tamamlanmış durumda üç sayının toplamı evaluatedCount=actualCount-excludedQuestionIndexes.length değerine eşittir; normal oturumda bu actualCount'tır. Onaylanan geri çekmede hatalı soru değerlendirme dışı kalır. Tüm sorular çıkarıldıysa CANCELLED/CONTENT_WITHDRAWN; kullanıcı terki veya tamamlanmış pratik sayacını artırmaz. Skor yüzdesi null.
 
 **Onaylandığı varsayılan ek bütünlük alanı:** `users/{uid}.activePracticeSessionId` (string/null, zorunlu, başlangıç null, yalnız backend yazabilir). Bir kullanıcı için aktif oturum oluşturma, bu alan ve yeni oturum belgesinin atomik kontrolüyle yapılır. Oturum tamamlandığında/sonlandırıldığında ilgili işaretçi temizlenir. Bu alan Bölüm 3.1 kullanıcı profili tablosuna eklenmiştir.
 
@@ -224,6 +229,7 @@ Backend tarafından üretilen deterministik doküman kimliği, oturum kimliği v
 | selectedOptionKey | string veya null | Evet | A–E veya boş cevap için null |
 | result | string enum | Evet | CORRECT, WRONG, BLANK; sunucu hesaplar |
 | lockedAt | timestamp | Evet | Geçerli kilitli cevabın güvenilir kayıt zamanı |
+| excludedAt | timestamp veya null | Evet | İlk kilitte null; aktif oturumdaki geri çekme mutabakatında tek seferlik işaret. Ham cevap değişmez |
 
 Doğru cevap ve sonuç istemci beyanı olarak kabul edilmez. Offline seçimin cihazda kayıt zamanı ile sunucu kabul zamanı/sync protokolü ayrı sözleşmede tanımlanacaktır.
 
@@ -277,6 +283,7 @@ Referanslar: MOD-DUEL, MOD-LEAGUE, MOD-HOME ve MOD-NOTIFICATION. Arkadaş daveti
 | participantIds | array<string> | Evet | Tam iki farklı UID |
 | initiatorId | string veya null | Evet | FRIENDLY gönderen; RANKED sistem eşleşmesinde null |
 | questionRefs | array<map> | Evet | Tam 5 sıralı questionId/versionId |
+| questionVersionIds | array<string> | Evet | questionRefs sürüm kimlikleri aynı sırada; yalnız backend türetir |
 | status | string enum | Evet | PENDING_ACCEPTANCE, ACTIVE, RESOLVED, CANCELLED |
 | invitationExpiresAt | timestamp veya null | Evet | FRIENDLY kabul son tarihi; RANKED null |
 | acceptedAt | timestamp veya null | Evet | Davet kabul zamanı veya RANKED eşleşme başlangıcı |
@@ -359,7 +366,7 @@ match_queue.matchedDuelId ──> duels
 
 - Davet FRIENDLY türünde PENDING_ACCEPTANCE düello kaydı ile temsil edilir. Gönderen önceden çözebilir; ret/süre aşımı RESOLVED değil CANCELLED olarak işaretlenir.
 - Güvenilir backend eşleştirme, davet, cevap kilitleme, timeout, sonuç ve iptal geçişlerini yürütür.
-- Onaylanan ek kullanıcı bütünlük alanları (Bölüm 3.1): `activeRankedDuelId` (string/null) ve `activeFriendlyDuelIds` (array<string>, en fazla 3). Sıradan istemci yazamaz. Bekleyen giden/alınan davetlerin kapasiteye dahil olma detayları durum makinesinde belirlenecektir.
+- Onaylanan ek kullanıcı bütünlük alanları (Bölüm 3.1): `activeRankedDuelId` (string/null) ve `activeFriendlyDuelIds` (array<string>, en fazla 3). Sıradan istemci yazamaz. PDD-11 Bölüm 7 onayı: bekleyen giden davet gönderenin kapasitesine dahil; alıcıya gelen davet kabul edildiğinde alıcı slotu ayrılır. Gönderen yalnız kabul edilmemiş daveti geri çekebilir.
 - Puan sonuçlandırma ve katılımcı limitlerinin güncellenmesi atomik ve idempotent olmalıdır.
 - Tam soru listesi ve cevap anahtarları yalnız güvenilir backend'in izin verdiği anda sunulur. Aktif skor göstergesi, doğru cevabı dolaylı olarak ifşa etmeyecek güvenli ilerleme verisiyle sınırlandırılır.
 
@@ -499,7 +506,7 @@ Doküman kimliği, Europe/Istanbul zaman diliminde YYYY-MM-DD biçimindeki takvi
 | firstActivityAt | timestamp | Evet | O günün ilk uygun aktivitesi |
 | updatedAt | timestamp | Evet | Son uygun güncelleme |
 
-En az bir boş olmayan uygun cevap bulunan gün seri açısından geçerlidir. Offline cevapların hangi güne atfedileceği ve düelloda doğru cevap açıklanmadan aktivite sayacının güvenli güncellenmesi teknik sözleşmede belirlenir.
+En az bir boş olmayan güvenilir kabul edilmiş cevap bulunan gün seri açısından geçerlidir. Onaylanan PDD-11 Bölüm 9.6 uyarınca offline cevaplar sunucunun ilk kabul ettiği Europe/Istanbul gününe işlenir. Düelloda geçerli nonblank kilit anı günlük aktiviteyi bir kez artırır; sonradan iptal edilse de seri katkısı korunur. Bu sayaç question_progress.duelAnsweredCount (yalnız uygun sonuçlanmış düellolar) ile aynı değildir; iptal doğruluk, LP veya sonuç metriğine katkı vermez. İlk aktivite zamanı sunucudan alınır.
 
 ### 8.4. `badge_definitions/{badgeId}` — rozet kataloğu
 
@@ -564,7 +571,7 @@ Referans: MOD-AI, MOD-PRACTICE, MOD-DUEL. Üç sabit AI seçeneği için yayınl
 | explanation | string veya null | Evet | Doğrulanmış AI çıktısı; yalnız READY durumunda kullanılabilir |
 | sourceRefs | array of strings | Evet | Onaylı kaynak referansları; uydurulan referans kabul edilmez |
 | modelId | string veya null | Evet | Kullanılan modelin kimliği; gizli anahtar değildir |
-| generationRequestId | string veya null | Evet | Aktif üretim rezervasyonu varsa ilgili istek |
+| generationRequestId | string veya null | Evet | GENERATING için aktif, READY/FAILED için son üretim sahibi istek kimliği |
 | generationLeaseExpiresAt | timestamp veya null | Evet | İşlemin takılı kalmasına karşı sunucu son süresi |
 | createdAt | timestamp | Evet | Oluşturma zamanı |
 | updatedAt | timestamp | Evet | Son güvenilir değişiklik |
@@ -582,7 +589,7 @@ Doküman kimliği, güvenilir backend saatine göre Europe/Istanbul zaman dilimi
 | reservedCount | integer | Evet | Sonucu beklenen yeni üretim rezervasyonları; başlangıç 0 |
 | updatedAt | timestamp | Evet | Son güvenilir kota işlemi |
 
-Kural: usedCount + reservedCount <= limit. Yeni üretim öncesi rezervasyon atomik yapılır. Başarıda rezervasyon bir kez usedCount değerine aktarılır; başarısızlıkta veya süresi geçen üretim güvenle sonlandırıldığında iade edilir. Cache isabeti hiçbir sayacı artırmaz. Gün değişiminden önce başlatılan yeni üretim, tamamlanma zamanı farklı olsa bile rezervasyonun ait olduğu güne yazılır (öneri).
+Kural: usedCount + reservedCount <= limit. Yeni üretim öncesi rezervasyon atomik yapılır. Başarıda rezervasyon bir kez usedCount değerine aktarılır; başarısızlıkta veya süresi geçen üretim güvenle sonlandırıldığında iade edilir. Cache isabeti hiçbir sayacı artırmaz. Gün değişiminden önce başlatılan yeni üretim, tamamlanma zamanı farklı olsa bile rezervasyonun ait olduğu güne yazılır (PDD-11 onaylı kural). Yalnız ortak cache üretiminin başarılı sahibi 1 hak tüketir; bekleyen diğer yetkili kullanıcılar tüketmez.
 
 ### 9.3. `ai_requests/{requestId}` — idempotent istek yaşam döngüsü
 
@@ -597,6 +604,7 @@ Kural: usedCount + reservedCount <= limit. Yeni üretim öncesi rezervasyon atom
 | contextId | string | Evet | Yetkilendirmede kontrol edilen oturum veya düello kimliği |
 | optionCode | string enum | Evet | İzinli üç seçenekten biri |
 | cacheId | string | Evet | Açıklama önbelleği referansı |
+| generationRequestId | string veya null | Evet | Yeni üretim sahibinin veya ortak bekleyicinin bağlandığı üretim isteği; doğrudan READY cache isabetinde null |
 | dayKey | string | Evet | İstek kabul edildiği gün, Europe/Istanbul |
 | status | string enum | Evet | PENDING, SUCCEEDED, FAILED |
 | quotaState | string enum | Evet | NONE, RESERVED, CHARGED, RELEASED |
@@ -650,7 +658,7 @@ Doküman kimliği alıcı UID + olay kimliğinden deterministik türetilir. Ayn�
 - Yalnız backend bildirim oluşturur. Kullanıcı yalnız kendi, henüz saklama süresi dolmamış bildirimlerini yetkili backend DTO üzerinden görür ve okundu işaretleyebilir. Doğrudan Firestore okumaları kapalıdır (Bölüm 16.2).
 - Okunmamış bildirim sayısı, sahibi eşleşen readAt=null ve süresi dolmamış kayıtların sayısıdır. İlk sürüm için ayrıca kalıcı sayaç kaydı önerilmez.
 - Sıralama createdAt azalan, eşitlikte doküman kimliği ile deterministik; son süresi dolmuş kayıtlar fiziksel silme henüz gerçekleşmemiş olsa dahi geçmişe dahil edilmez.
-- Tek veya toplu okundu işlemi kullanıcının kendi kayıtlarıyla sınırlandırılır. FCM gönderimi ile Firestore geçmişi ayrı süreçlerdir. Olay kaydı tekilleştirme, bildirim taşıma kanalının tam bir kez teslim garantisi olduğu anlamına gelmez.
+- Tek veya toplu okundu işlemi kullanıcının kendi kayıtlarıyla sınırlandırılır. FCM gönderimi ile Firestore geçmişi ayrı süreçlerdir. Olay kaydı tekilleştirme, bildirim taşıma kanalının tam bir kez teslim garantisi olduğu anlamına gelmez. Onaylanan cihaz bildirimi gerçek title/body değerlerini taşır; yalnız genel bildirim metni zorunlu değildir. Telefon önizleme tercihleri ve güvenilir hedef erişim kontrolü korunur (PDD-11 Bölüm 11.4).
 - Bildirim hedefi yeniden yetkilendirilir; bildirimdeki referanslar erişim hakkı sağlamaz.
 
 ### 10.2. `users/{uid}/device_tokens/{tokenId}` — cihaz bildirimi kaydı
@@ -666,7 +674,7 @@ Doküman kimliği alıcı UID + olay kimliğinden deterministik türetilir. Ayn�
 | updatedAt | timestamp | Evet | Token/izin güncellemesi |
 | lastSeenAt | timestamp | Evet | Son doğrulanmış kayıt yenilemesi |
 
-Güvenilir token kayıt fonksiyonu UID ve oturumu doğrular; çıkış, izin iptali, token yenileme ve geçersizleşmede kayıt kapatılır veya temizlenir. Aynı FCM token aynı anda farklı kullanıcılara bildirim göndermek üzere etkin olmamalıdır. Hesap değişimindeki bağlama işlemi ve fiziksel tekilleştirme teknik sözleşmede kesinleşir. Token doğrudan standart kullanıcı sorgularına, public profile veya admin liste ekranına açılmaz.
+Güvenilir token kayıt fonksiyonu UID ve oturumu doğrular; çıkış, izin iptali, token yenileme ve geçersizleşmede kayıt kapatılır veya temizlenir. Aynı FCM token aynı anda farklı kullanıcılara bildirim göndermek üzere etkin olmamalıdır. Hesap değişimindeki fiziksel tekilleştirme onaylı push_token_bindings ile aynı transaction içinde yapılır (Bölüm 10.9, PDD-11 Bölüm 11.4). Token doğrudan standart kullanıcı sorgularına, public profile veya admin liste ekranına açılmaz.
 
 ### 10.3. `content_reports/{reportId}` — hatalı içerik raporu
 
@@ -753,6 +761,52 @@ APP_ADMIN 1 ── N admin_audit_logs
 
 Proje sahibinin devam yönlendirmesi bu altı koleksiyon/alt koleksiyonun önerilen kapsamının kabulü olarak yorumlanmıştır.
 
+### 10.8. `api_operations/{recordId}`
+
+Doküman kimliği PDD-04 key algoritmasıyla key("api-operation", actorUserId, operationId); aynı kullanıcıda operationId başka endpoint veya payload için yeniden kullanılamaz.
+
+| Alan | Firestore tipi | Kural |
+|---|---|---|
+| actorUserId | string | Güvenilir Auth UID |
+| operationId | string | İstek UUID v4 |
+| functionName | string | İzinli callable adı |
+| contractVersion | integer | İsteğin sözleşme sürümü |
+| payloadHash | string | 64 küçük harf hex SHA-256, kanonik anlamlı payload özeti |
+| status | string enum | PENDING, SUCCEEDED, FAILED |
+| resourceType | string veya null | PRACTICE_SESSION, DUEL, PROFILE, AVATAR vb. izinli sabit kod |
+| resourceId | string veya null | İlgili kaynak kimliği |
+| resultMeta | map | Endpointin izinli sınırlı sonuç özeti; parola, token, cevap anahtarı, raw kişisel veri saklanmaz |
+| errorCode | string veya null | Terminal güvenli appCode; retry edilebilir taşıma hatası terminal başarısızlık sayılmaz |
+| createdAt | timestamp | İlk kabul |
+| updatedAt | timestamp | Son işlem |
+| completedAt | timestamp veya null | Terminal işlem zamanı |
+
+PayloadHash girdisi endpoint, contractVersion ve alan adlarına göre artan sırada sıralanmış normalize edilmiş payload'ın kanonik UTF-8 JSON gösteriminden üretilir; iç nesne anahtarları da sıralanır, array sırası korunur. İzin listesi ve tip doğrulaması hash hesaplamadan önce tamamlanır. operationId ve client sürüm meta bilgisi iş payload'ı değildir. Kesin hash yardımcı implementasyonu ve test vektörü coding promptunda sabitlenir.
+
+#### İşlem kuralları
+
+- Firestore-only mutation'da güvenilir işlem kaydı ve asıl mutasyon aynı transaction'a girer. Yeni işlem için kaynak oluşturulur/update edilir ve SUCCEEDED yazılır; tekrar çağrıda gerçekleşen işlem ikinci kez yapılmaz.
+- Aynı operationId ve aynı endpoint/payload hash: önceki güvenilir sonuç/referans döner. İlgili kaynağın güncel durumunu almak gerekiyorsa yeniden owner kontrolü ile güvenli DTO okunur. Eski işlem yeniden uygulanmaz; güncel kaynak ile geçmiş işlem sonucunun farkı açıktır.
+- Farklı endpoint veya payload hash: OPERATION_ID_REUSED (failed-precondition), mutasyon yapılmaz.
+- İşlem sonucu kaybolduğunda aynı operationId korunarak çağrı tekrarlanır; yeni UUID üretmek yeni mantıksal istek demektir.
+- Storage, Auth ve diğer dış yan etkiler için PENDING kaydı ve güvenilir devam/lease/telafi sözleşmesi ayrı ilgili fonksiyonlarda belirlenir; Firestore ile dış servis arasında ortak transaction varsayılmaz. AI modülünün mevcut ai_requests özel rezervasyon kaydı gereksiz yere ikinci kez çoğaltılmaz; PDD-11 Bölüm 10.4 genel işlem kaydını referansla bağlar.
+- İlk sürümde terminal işlem kayıtlarının kullanıcı hesabı silinene kadar tutulması önerilir; eski işlem ID'si için kayıt temizlenip sessizce tekrar işleme alınmaz. Üretim hacmi için saklama maliyeti ve güvenli tekilleştirme süresi ayrıca değerlendirilir. Hesap silme politikası actorUserId ile kişisel işlem kayıtlarını temizler.
+- Mobil/web istemci api_operations koleksiyonuna doğrudan okuyamaz/yazamaz. Admin uygulamasının keyfi işlem kaydı düzenleme yetkisi yoktur.
+
+PDD-11 Bölüm 5 onayıyla api_operations eklendi; Bölüm 11.4 onayıyla aşağıdaki global token bağlama koleksiyonu da envantere dahil edildi. Fiziksel Firebase kaynağı oluşturulmadı.
+
+### 10.9. `push_token_bindings/{tokenHash}` — global cihaz tokenı tekilleştirme — ONAYLANDI
+
+Belge ID: FCM tokenının değişmeden UTF-8 baytlarının SHA-256 özeti, 64 küçük harf hex. Token değeri değiştirilmez veya normalize edilmez; baştaki/sondaki boşluklu, boş ve geçersiz token kabul edilmez.
+
+| Alan | Firestore tipi | Zorunlu | Kural |
+|---|---|---|---|
+| userId | string | Evet | Tek etkin bağlı kullanıcının UID değeri |
+| installationId | string | Evet | Aynı UID altındaki device_tokens kurulum UUID v4 değeri |
+| updatedAt | timestamp | Evet | Güvenilir son bind zamanı |
+
+Sadece backend erişir; ham FCM token burada çoğaltılmaz. Etkin device_tokens kaydı için tek bir global bağ bulunmalıdır. Yeni bağlama aynı transaction içinde eski eşleşen cihaz kaydını kapatır ve yeni etkin kaydı oluşturur/günceller. Eski token yenileme, çıkış, izin iptali veya kalıcı hata temizliğinde yalnız hâlâ aynı UID/kurulum/token eşleşmesinin bağı kaldırılır. Etkin olmayan kaydın global bağı bulunmaz. Eski asenkron hata yeni bağı bozamaz. Gönderimden önce iki yönlü eşleşme ve hesabın ACTIVE durumu kontrol edilir. Hesap silme QRY-39 ile kendi bağlarını temizler; yeni kullanıcıya geçmiş bağ yanlışlıkla silinmez. Fiziksel token sahipliği doğrulaması ve dış servis teslimi ayrıca PDD-06/07 kapsamındadır.
+
 ## 11. Koleksiyon envanteri — ONAYLANAN KAPSAM
 
 Buradaki sayılar mantıksal koleksiyon türlerini ifade eder. Örneğin her kullanıcının ayrı question_progress yolu bulunabilir, ancak bu tasarım envanterinde yalnız bir alt koleksiyon türü olarak sayılır.
@@ -767,7 +821,9 @@ Buradaki sayılar mantıksal koleksiyon türlerini ifade eder. Örneğin her kul
 | İstatistik ve başarılar | 3 | 2 | 5 | Bölüm 8 |
 | AI açıklama | 2 | 1 | 3 | Bölüm 9 |
 | Bildirim ve yönetim | 5 | 1 | 6 | Bölüm 10 |
-| **Toplam** | **28** | **5** | **33** | |
+| API işlem tekilleştirme | 1 | 0 | 1 | Bölüm 10.8 / PDD-11 |
+| Global FCM token bağlama | 1 | 0 | 1 | Bölüm 10.9 / PDD-11 |
+| **Toplam** | **30** | **5** | **35** | |
 
 Ödevin en az 15 online koleksiyon beklentisi, alt koleksiyonları dahi saymadan tasarım düzeyinde karşılanır. Gerçek teslim kanıtı için ilgili koleksiyonların çalışan uygulamada oluşturulması ve işlevsel kullanımının test edilmesi gerekir. Firebase Auth hesapları, Storage dosyaları, FCM ve Drift tabloları bu sayıya dahil değildir.
 
@@ -835,12 +891,15 @@ erDiagram
     AI_DAILY_USAGE o|--o{ AI_REQUESTS : quota_day
     USERS ||--o{ NOTIFICATIONS : receives
     USERS ||--o{ DEVICE_TOKENS : registers
+    USERS ||--o{ PUSH_TOKEN_BINDINGS : active_owner
+    DEVICE_TOKENS ||--o| PUSH_TOKEN_BINDINGS : unique_active_token
     USERS ||--o{ CONTENT_REPORTS : submits
     QUESTION_VERSIONS ||--o{ CONTENT_REPORTS : references
     AI_EXPLANATIONS o|--o{ CONTENT_REPORTS : ai_target
     USERS ||--o{ ANNOUNCEMENTS : authorized_author
     ANNOUNCEMENTS o|--o{ NOTIFICATIONS : distributes
     USERS ||--o{ ADMIN_AUDIT_LOGS : authorized_actor
+    USERS ||--o{ API_OPERATIONS : idempotent_actor
     APP_CONFIG {
         string documentId PK "mobile"
         int androidMinBuild
@@ -893,6 +952,8 @@ Aşağıdaki tablo mobil istemci ile güvenilir backend arasındaki sınırdır.
 | 31 | app_config | Yalnız mobile dokümanı; giriş öncesi de güvenli | Yetkili sistem ayarı değiştirme |
 | 32 | announcements | Hayır | Yetkili duyuru yayınlama, alıcı dağıtımı ve uygun detay DTO'su |
 | 33 | admin_audit_logs | Hayır | Yetkili işlem kaydı ve sınırlandırılmış yönetim incelemesi |
+| 34 | api_operations | Hayır | Ortak mutation tekilleştirme, güvenilir işlem sonucu ve yeniden deneme |
+| 35 | push_token_bindings | Hayır | Cihaz tokenının atomik tek etkin sahipliği; yalnız backend |
 
 Admin Web'in okuma ve yazma işlemleri web rolünün yetkili backend sözleşmesi üzerinden yürütülür. Mobil USER'ın admin işlemlerini çağırması reddedilir. Güvenilir sunucu SDK'sı Firestore Security Rules'u atlayabileceğinden bulut fonksiyonlarının her biri kendi kimlik, rol, sahiplik, iş kuralı ve parametre doğrulamasını yapmak zorundadır.
 
@@ -978,6 +1039,8 @@ sha256 = 052a2ddc9af7d8b5f5044cc2ab6ab125422312b5690cc000b3432f4728f9290c
 | app_config | Sabit mobile |
 | announcements | Backend UUID |
 | admin_audit_logs | key("admin-audit", actorUserId, operationId) |
+| api_operations | key("api-operation", actorUserId, operationId); PDD-11 Bölüm 5 |
+| push_token_bindings | SHA-256(FCM token UTF-8 baytları), 64 küçük harf hex; Bölüm 10.9 |
 
 ID'nin deterministik olması tek başına idempotency sağlamaz. Aynı ID'li farklı payload reddedilmeli; aynı olayın tekrarında kayıt ve ilgili sayaçlar yalnız bir defa işlem görmelidir. Rastgele oluşturulan oturum/duello/duyuru gibi kaynaklarda istek tekrarlarını tekilleştirme sözleşmesi API tasarımında seçilecektir. İçerik Stüdyosu'nun gerçek sourceQuestionId ve sourceVersionId uyumluluğu doğrulanmadan entegrasyon başlamaz.
 
@@ -995,7 +1058,7 @@ MOD-HOME ve MOD-PRACTICE ayrı bireysel ilerleme ile MOD-PROFILE ayrı düello i
 - Payda: ilgili aktif dersin aktif konularındaki, güncel sürümü kullanılabilir PUBLISHED durumundaki farklı questionId sayısıdır.
 - Pay: aynı soru kümesi içinde kullanıcının question_progress.practiceAnsweredCount > 0 olan farklı soru sayısıdır. Doğru veya yanlış geçerli bireysel kilitli cevap sayılır; boş cevap sayılmaz. Aynı sorunun tekrar çözümü payı ikinci kez artırmaz. Düello cevapları bu bireysel ders ilerlemesini artırmaz.
 - Yüzde: payda sıfırsa 0 ve "Henüz soru yok" durumu; diğer durumda floor(100 * pay / payda). Tamamlanma yalnız tüm uygun farklı sorular bireysel olarak cevaplandığında %100 olur.
-- Normal soru düzeltmesinde stabil questionId aynı kalır, önceden cevaplanmış olma korunur. Geri çekilen veya etkin olmayan konuya taşınan soru mevcut havuzdan ve ilgili ilerleme payı/paydasından çıkarılır; geçmiş cevaplar, kazanılmış unvan ve tarihsel istatistikler sırf bu nedenle silinmez.
+- Normal soru düzeltmesinde stabil questionId aynı kalır, önceden cevaplanmış olma korunur. Geri çekilen veya etkin olmayan konuya taşınan soru mevcut havuzdan ve ilgili ilerleme payı/paydasından çıkarılır; geçmiş cevaplar, kazanılmış unvan ve tarihsel istatistikler sırf bu nedenle silinmez. Hatalı içerik geri çekildiğinde PDD-11 Bölüm 12.7 uyarınca ACTIVE pratikte değerlendirme dışına alınan cevabın skor/istatistik etkisi bir kez çıkarılır; kazanılmış unvan, rozet ve günlük seri korunur. Önceden tamamlanmış düello sonucu değişmez.
 - Test bitmeden kabul edilen her geçerli kilitli boş olmayan cevap ilerlemeye katkı verir. Offline cevap sunucuya kabul edilmeden yeni otoritatif Firestore sayacına yazılmış sayılmaz.
 - course_statistics.distinctAnsweredCount alanı güncel kapsamın güvenilir projeksiyonudur. Yayın/geri çekme, ders/konu durum değişiminde bu projeksiyon güncel soru kümesine göre yeniden hesaplanır veya geçersiz kılınır. Yanlış/stale bir sayacı 100'e kırpmak çözüm değildir. Ana sayfa geçerli kapsam hesabı doğrulanmadan yanlış yüzde sunmamalıdır.
 
@@ -1058,6 +1121,13 @@ Gösterim: `=` eşitlik, `AC` array-contains, `ASC/DESC` sıralama yönü, ID do
 | QRY-35 | league_point_events | userId=uid; ID ASC | Backend; hesap silme sırasında kendi LP olaylarını bulma |
 | QRY-36 | league_point_events | membershipId=id; appliedAt ASC, ID ASC | Backend; lig olayları, mutabakat |
 | QRY-37 | duel_answers | userId=uid; ID ASC | Backend; hesap silme sırasında kendi düello cevaplarını bulma |
+| QRY-38 | api_operations | actorUserId=uid; ID ASC | Backend; hesap silme sırasında özel işlem kayıtlarını temizleme |
+| QRY-39 | push_token_bindings | userId=uid; ID ASC | Backend; hesap silmede geçerli token sahibi eşleşmesiyle global bağ temizliği |
+| QRY-40 | practice_sessions | status=ACTIVE; questionVersionIds AC versionId; ID ASC | Backend; geri çekilen sabit sürümden etkilenen oturumlar |
+| QRY-41 | duels | status=PENDING_ACCEPTANCE veya ACTIVE (ayrı sorgular); questionVersionIds AC versionId; ID ASC | Backend; geri çekme nedeniyle tek terminal iptal |
+| QRY-42 | ai_explanations | questionVersionId=id; ID ASC | Backend; geri çekilmiş sürüm için cache invalidation |
+| QRY-43 | practice_answers | userId=uid; questionId=id; excludedAt=null; result=CORRECT; lockedAt DESC, ID DESC | Backend; geçerli farklı doğru dayanağı kontrolü |
+| QRY-44 | practice_answers | userId=uid; questionId=id; excludedAt=null; result IN CORRECT/WRONG; lockedAt DESC, ID DESC | Backend; son geçerli bireysel nonblank cevap zamanını yeniden bulma |
 
 Tek dokümanın ID ile okunabildiği currentVersionId, aktif oturum işaretçileri, league season, sayaçlar, cache, gün kotası, kullanıcı adı ve deterministik cevaplar için gereksiz liste sorgusu kullanılmaz. Kullanıcıya özel alt koleksiyonlar doğrulanmış UID yolundan erişilir.
 
@@ -1081,8 +1151,9 @@ Bu bölüm ilk sürümün proje sahibi tarafından onaylanan genel teknik işley
 | Soru sürümleri/çözümleri | Referans veren geçmiş oturumlar veya geçerli içerik işlevleri varken korunur; geri çekilen içerik yeni oturuma seçilmez |
 | Eşleşme kuyruğu | 24 saat sonunda WAITING kaydı EXPIRED olur; yeni kuyruk girişi aynı uid belgesini değiştirir |
 | AI cache | Geçerli soru ve prompt sürümünde uygun biçimde yeniden kullanılabilir; geçersiz kayıtlar sunulmaz |
+| API işlem kayıtları | İlk sürümde hesap etkin kaldığı sürece tekilleştirme; hesap silmede kaldırılır (PDD-11 Bölüm 5) |
 | AI istekleri ve günlük kullanım | İlk sürümde hesap etkin kaldığı sürece idempotency kotası/işlem kanıtı korunur; hesap silmede kişisel kayıtlar kaldırılır. Uzun vadeli sıkıştırma/saklama süreleri ayrıca kararlaştırılır |
-| Cihaz tokenı | Çıkış, izin iptali, hesap değişimi veya geçersizlikte kaldırılır ya da etkisizleştirilir; artık gerekli olmayan kayıt temizlenir |
+| Cihaz tokenı | Çıkış, izin iptali, hesap değişimi veya geçersizlikte kaldırılır ya da etkisizleştirilir; push_token_bindings kaydı aynı atomik sahiplik kontrolüyle temizlenir; artık gerekli olmayan kayıt temizlenir |
 | Raporlar | Yönetim incelemesi için tutulur; hesap silmede kişisel rapor kaydını silme veya kimliksiz teknik hata kaydı bırakma işlemi belirlenir |
 | Duyuru/yapılandırma/denetim | Yetkili yönetim işlevi için tutulur; denetim ayrıntılarının kesin süresi ve silinen hesapla bağlantısı üretim gizlilik sözleşmesine tabidir |
 
@@ -1093,13 +1164,13 @@ Bildirimde createdAt için orijinal güvenilir olay zamanı kullanılır. Geç i
 - Kullanıcı açıkça onay verir ve yeniden kimlik doğrular (MOD-AUTH).
 - Onaylı yeni geçiş durumu: `users.status=DELETING`; ACTIVE erişimi kapatılır, yeni işlem/oturum/davet oluşturulamaz. Süreç, güvenilir backend tarafından kaldığı yerden devam ettirilebilir. `deletionRequestedAt` (timestamp/null) ve `deletionOperationId` (string/null) alanları silme işlemi dayanıklılığı için kullanılır; normal hesapta null.
 - Aktif bireysel çalışma kapatılır; bekleyen eşleşme ve sonuçlanmamış düellolar iptal edilir, silme olayı yeni LP veya galibiyet/mağlubiyet üretmez. Daha önce kesinleşmiş rakip sonuçları ve kazanımları değiştirilmez.
-- Kişiye özel profil, açık profil, avatar, cihaz tokenları, bildirimler, kişisel bireysel kayıtlar ve alt koleksiyonlar, AI kullanıcı istekleri/kotaları ve kişisel istatistik/rozet bağlantıları güvenli temizleme ile kaldırılır. Üst belge silinmesinin tek başına alt koleksiyonları temizlediği varsayılmaz.
+- Kişiye özel profil, açık profil, avatar, cihaz tokenları ve ilgili global token bağları, bildirimler, kişisel bireysel kayıtlar ve alt koleksiyonlar, AI kullanıcı istekleri/kotaları, api_operations kişisel işlem kayıtları ve kişisel istatistik/rozet bağlantıları güvenli temizleme ile kaldırılır. Üst belge silinmesinin tek başına alt koleksiyonları temizlediği varsayılmaz.
 - Sonuçlanmış ortak düello/lig tarihçesinde diğer kullanıcının meşru geçmiş kaydı korunabilir; silinen hesabın eski kullanıcı adı, avatarı, gerçek adı, e-postası ve özel kayıtlarına erişilemez. Kullanıcının eski UID'sini başka bir gösterimle saklamak tek başına anonimleştirme kabul edilmez. Rakibin geçmiş ekranında "Silinmiş kullanıcı" gösterilir. Ortak referansların kaldırılması, gerekli yeniden anahtarlama ve kimliksiz sonuç görüntüsü modeli ayrı kesin silme sözleşmesinde belirlenir.
 - Auth hesabının ve kullanıcı adı rezervasyonunun kaldırılması işlemin doğrulanmış son aşamalarına bırakılır. Tamamlanmadan kullanıcı adı başka hesaba verilmez; tamamlandıktan sonra yeniden kullanılabilir. Eski düello geçmişi yeni hesapla yanlış ilişkilendirilemez.
 - Silme yürürken hata oluşursa yetki kapalı kalır, backend aynı deletionOperationId ile devam eder; işlem doğrulanmadan UI başarı göstermemelidir. Auth hesabı ve Firestore silmesi tek ortak atomik işlem değildir; telafi/tekrar mekanizması zorunludur.
 - Yerel Drift cache ve oturum bilgileri cihazdaki silme/çıkış akışında kapatılır ve temizlenir. Eski offline veriler hesap kimliği/erişim kontrollerini aşamaz.
 
-**Şema güncellemesi:** Bölüm 3.1'in status enum'una DELETING ve iki nullable silme alanı eklendi. Silinmiş katılımcı için kimliksiz ortak tarihçe temsilinin kesin fiziksel sözleşmesi hâlâ açık karardır. Kesin silme sözleşmesi oluşturulmadan hesap silme kodlaması başlatılmaz. Bu öneri 33 koleksiyon envanterini değiştirmez.
+**Şema güncellemesi:** Bölüm 3.1'in status enum'una DELETING ve iki nullable silme alanı eklendi. Silinmiş katılımcı için kimliksiz ortak tarihçe temsilinin kesin fiziksel sözleşmesi hâlâ açık karardır. Kesin silme sözleşmesi oluşturulmadan hesap silme kodlaması başlatılmaz. Bu silme politikası tek başına yeni koleksiyon gerektirmez.
 
 ## 18. Veri bütünlüğü ve idempotency kontrol listesi — ONAYLANDI
 
@@ -1116,6 +1187,7 @@ Bildirimde createdAt için orijinal güvenilir olay zamanı kullanılır. Geç i
 | Rozet/unvan | Aynı rozet bir kez, stabil soruId başına iki modda en fazla bir farklı doğru, kazanım tekrar olayında değişmez |
 | AI | Cache sahiplik rezervasyonu + kullanıcı kota rezervasyonu; başarı/başarısız/takılı işlemin tek sonuçlanması |
 | Bildirim/duyuru | Olay/alıcı tekil kimliği, orijinal zaman, tekrar dağıtımda ikinci geçmiş kaydı yok |
+| Cihaz tokenı | Global hash bağıyla tek etkin UID/kurulum; eski cleanup yeni bağı değiştiremez |
 | Yönetici işlemi | Yetki doğrulaması, güvenilir mutation ve operationId ile bir audit kaydı |
 | Hesap silme | Güvenli durum geçişi, tek silme işlem kimliği, yetki kapanışı ve tekrar çalıştırılabilen temizlik |
 
@@ -1123,7 +1195,7 @@ Bildirimde createdAt için orijinal güvenilir olay zamanı kullanılır. Geç i
 
 ## 19. İnceleme durumu ve uygulamaya geçiş kapıları
 
-Proje sahibi 33 mantıksal koleksiyonun kapsamını, veri kimliği/alan standartlarını, bireysel ilerleme politikasını, erişim matrisini, sorgu planını, saklama ve hesap silme ilkelerini, bütünlük ve tekilleştirme yaklaşımını onayladı. Bu sürüm PR incelemesine hazır mantıksal tasarım taslağıdır. PDD-00 anlamında dosya bütünü DRAFT durumunda kalır; uygulama başlatmak için gerekli ayrıntılı sözleşmeler ayrıca onaylanır.
+Proje sahibi 35 mantıksal koleksiyonun kapsamını, veri kimliği/alan standartlarını, bireysel ilerleme politikasını, erişim matrisini, sorgu planını, saklama ve hesap silme ilkelerini, bütünlük ve tekilleştirme yaklaşımını onayladı. Bu sürüm PR incelemesine hazır mantıksal tasarım taslağıdır. PDD-00 anlamında dosya bütünü DRAFT durumunda kalır; uygulama başlatmak için gerekli ayrıntılı sözleşmeler ayrıca onaylanır.
 
 | Kimlik | Uygulama öncesi tamamlanacak konu | Bağlı doküman / görev |
 |---|---|---|
@@ -1135,11 +1207,12 @@ Proje sahibi 33 mantıksal koleksiyonun kapsamını, veri kimliği/alan standart
 | DB-OPEN-06 | Haftalık lig kapanış yarışı, son eşitlik anahtarı ve doğru/LP olaylarının dönem atfı | MOD-LEAGUE, API |
 | DB-OPEN-07 | Sayaç projeksiyonlarının güncellenme sınırı, günlük seri ve rozet ilerleme hesapları, geri çekme sonrası mutabakat | MOD-HOME, MOD-PROFILE, MOD-ACHIEVEMENTS |
 | DB-OPEN-08 | AI hata kodları, üretim/rezervasyon süreleri, model/prompt/validasyon, cache invalidasyonu ve raporlanabilir çıktı sürümü | MOD-AI, API |
-| DB-OPEN-09 | FCM token sahipliği, bildirim teslimi, admin duyuru ve rapor yönlendirmesi, kesin veri uzunluğu kısıtları | MOD-NOTIFICATION, MOD-SYSTEM, admin API |
+| DB-OPEN-09 | FCM token sahipliğinin güvenli doğrulanması, bildirim teslimi, admin duyuru ve rapor yönlendirmesi, kesin veri uzunluğu kısıtları | MOD-NOTIFICATION, MOD-SYSTEM, admin API |
 | DB-OPEN-10 | Firestore Rules, fiziksel indeks JSON, doğrulanmış sorgular, gerçek online koleksiyonların pozitif/negatif testleri | PDD-06, PDD-08, Firebase kurulum promptu |
 | DB-OPEN-11 | Saklama sürelerinin üretim gizlilik gereksinimleriyle doğrulanması; hata, audit ve yedek temizleme prosedürü | PDD-07, gizlilik ve operasyon |
 | DB-OPEN-12 | Gerçek kullanıcı ve yönetici CRUD kullanım kanıtı, test fixture'ları ve FR/BR–TC–PR izlenebilirliği | PDD-08, PDD-09 |
+| DB-OPEN-13 | Ortak api_operations payload hash test vektörü, endpoint sonuç meta alanları, dış servis lease/telafi ve üretim saklama eşiği | PDD-11, PDD-06/07 |
 
-**Henüz oluşturulmayanlar:** Firebase projesi ve fiziksel koleksiyonlar, Security Rules, indeks yapılandırması, Cloud Functions, Flutter/Drift kodu ve gerçek test çıktıları. 28 kök + 5 alt koleksiyon türü tasarım varlığıdır; çalışan ödev tesliminin kanıtı değildir.
+**Henüz oluşturulmayanlar:** Firebase projesi ve fiziksel koleksiyonlar, Security Rules, indeks yapılandırması, Cloud Functions, Flutter/Drift kodu ve gerçek test çıktıları. 30 kök + 5 alt koleksiyon türü tasarım varlığıdır; çalışan ödev tesliminin kanıtı değildir.
 
 Bir sonraki tasarım adımında API ve veri işlem sözleşmeleri, UI/UX, authentication/authorization ve test belgeleri üzerinde çalışılacaktır. PDD-04 onayı, bu açık konulara bağlı kodlama izni vermez.

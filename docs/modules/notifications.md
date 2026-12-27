@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | MOD-NOTIFICATION |
-| Sürüm | 0.2 |
+| Sürüm | 0.4 |
 | Durum | DRAFT — temel bildirim kararları onaylandı; teknik sözleşmeler açık |
 | Referanslar | PDD-01, MOD-HOME, MOD-DUEL, MOD-LEAGUE, MOD-PROFILE, MOD-ACHIEVEMENTS |
 
@@ -21,6 +21,8 @@ Kullanıcıya kendi düello ve ilerleme olaylarını zamanında bildirmek, uygul
 | BR-NOTIF-001 | Uygulama içi bildirim kaydı Firestore'da tutulur; FCM cihaz bildirimi ayrı kanaldır. |
 | BR-NOTIF-002 | Telefon bildirimi izni kapatıldığında uygulama içi bildirim geçmişi ve ilgili olaylar korunur. |
 | BR-NOTIF-003 | Bildirim hedefi açılırken geçerli kimlik, e-posta doğrulaması, rol ve veri sahipliği yeniden kontrol edilir. Bildirim erişim izni değildir. |
+
+Onaylanan cihaz bildirimi içeriği: gerçek olay başlığı ve açıklaması FCM bildirimiyle telefona iletilir; yalnız genel bir "Yeni bildiriminiz var." mesajı gösterilmesi zorunlu değildir. Telefonun bildirim ve önizleme tercihleri korunur. Bildirim içeriği izinli olay bilgisiyle sınırlıdır; aktif düello cevapları veya özel hesap verileri gönderilmez. Onaylanan global push_token_bindings koleksiyonu (PDD-04 Bölüm 10.9) aynı FCM tokenının tek etkin UID/kuruluma bağlı kalmasını sağlar. Hesap değişiminde eski token bağını kaldırma ve hedef erişim kontrolü devam eder; gecikmiş, önceden gönderilmiş bildirimin metni geri alınamayabilir (PDD-11 Bölüm 11.4).
 
 ## 3. Onaylanan olaylar
 
@@ -91,7 +93,7 @@ Genel duyuru desteği proje sahibinin toplu onayına dahil olarak yorumlanmışt
 - Tarih eşitliği, sayfalama, 90 günlük saklama temizliği ve kullanıcı tarafından silme politikası.
 - Süresi bitmiş davet dışındaki silinmiş/kapanmış hedefler için kesin fallback.
 - Bir saat kala hatırlatmada tamamlayan taraf ve tarih yarışı.
-- FCM token yaşam döngüsü, tekrar gönderim, idempotency, push izinleri, gizlilik.
+- FCM token yaşam döngüsü, tekrar gönderim, idempotency, push izinlerinin teknik uygulanması.
 - Admin duyuru hedefleme, erişim sözleşmesi ve kullanıcı tercihleri.
 
 Bu doküman uygulama başlatma izni vermez.

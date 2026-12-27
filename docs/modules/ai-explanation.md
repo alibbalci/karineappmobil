@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | MOD-AI |
-| Sürüm | 0.4 |
+| Sürüm | 0.5 |
 | Durum | DRAFT — temel kapsam ve entegrasyon onaylandı; teknik sözleşmeler açık |
 | Referanslar | PDD-01, MOD-PRACTICE, MOD-DUEL, Karine.html |
 
@@ -51,6 +51,8 @@ Bu karar prototipteki özel soru/metin girişi davranışının yerine geçer. U
 | BR-AI-012 | Tamamlanmış/sonuçlanmış düellonun izinli soru incelemesinde AI açıklaması kullanılabilir; aktif düelloda yasaktır. |
 | BR-AI-013 | AI açıklaması onaylı soru içeriği ve kaynak açıklamasına dayanmalıdır; doğrulanmamış kanun veya kaynak uydurması kabul edilebilir çıktı değildir. |
 
+Onaylanan ortak üretim (PDD-11 Bölüm 10): farklı yetkili kullanıcılar aynı soru sürümü/seçenek/prompt sürümündeki tek geçerli açıklamayı paylaşabilir. Eşzamanlı cache miss tek üretim başlatır; yalnız başarılı üretimin sahibi 1 hak tüketir. Diğer bekleyen kullanıcılar hak kaybetmez. Gece yarısını aşan üretim, sunucunun ilk rezervasyonu aldığı Türkiye gününe yazılır.
+
 Kota eşzamanlı isteklerle aşılamamalıdır ve aynı isteğin tekrar gönderilmesi ikinci tüketim oluşturmamalıdır. Önbellek geçerliliği (soru versiyonu, prompt versiyonu ve seçenek), güvenilir gün sınırı, başarısız istek rezervasyonunun iadesi ve sonuçların doğrulanması teknik tasarımda kesinleştirilir. AI modelinin doğruluğu garanti edilemez; kaynak-temelli prompt, çıktı inceleme ve yetersiz bilgi durumunda güvenli fallback tanımlanmalıdır.
 
 ## 5. Sağlayıcı, veri sınırı ve çıktı politikası — onaylanan kurallar
@@ -70,7 +72,7 @@ Model, token sınırı, sağlayıcı maliyeti, prompt şablonlarının kesin met
 
 - Aktif düelloda doğru cevap, açıklama ve AI yardımı kapalıdır (MOD-DUEL).
 - Bireysel soru çözümünde cevap kilitlenmeden AI kapalıdır (MOD-PRACTICE).
-- Cloud Functions üzerinden kesin entegrasyon sözleşmesi, cache paylaşım kapsamı, kesin hata durumları ve iptal edilmiş düello incelemesi açık teknik kararlardır. Boş cevap ve tamamlanmış düello inceleme erişimi Bölüm 4 ile onaylandı.
+- Cloud Functions üzerinden kesin entegrasyon sözleşmesi, kesin hata durumları ve iptal edilmiş düello incelemesi açık teknik kararlardır. Boş cevap ve tamamlanmış düello inceleme erişimi Bölüm 4 ile onaylandı.
 - Bir yapay zekâ sağlayıcısının gizli anahtarı istemciye gönderilemez.
 - Onaylı kaynak bilgisi, güvenli çıktı sözleşmesi, hata/kota davranışı, tekrar talep, maliyet sınırı ve testler açık kararlardır.
 

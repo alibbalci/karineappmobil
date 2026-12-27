@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | MOD-SYSTEM |
-| Sürüm | 0.2 |
+| Sürüm | 0.3 |
 | Durum | DRAFT — temel sistem ve rapor iş kuralları belirlendi; teknik sözleşmeler açık |
 | Referanslar | PDD-01, MOD-AUTH, MOD-HOME, MOD-PRACTICE, MOD-DUEL, MOD-AI, MOD-NOTIFICATION |
 
@@ -26,7 +26,7 @@ Uygulamanın normal çalışma dışında karşılaşabileceği ağ, veri, sür�
 | BR-SYSTEM-002 | Zorunlu güncelleme ve hesap askıya alma kontrolleri yalnızca UI düzeyinde uygulanmaz; ilgili backend güvenlik/işlem katmanında da korunur. |
 | BR-SYSTEM-003 | Çevrimdışı yeni bireysel test/düello başlatılamaz; mevcut bireysel testin izinli çevrimdışı devamı MOD-HOME ve MOD-PRACTICE'a, aktif düello süreleri MOD-DUEL'e tabidir. |
 
-Zorunlu güncelleme sırasında mevcut oturuma devam, bakım modunun okuma/yazma kapsamı ve durumların çakışması teknik ve iş kuralı olarak ayrıca kararlaştırılacaktır.
+Onaylanan bakım modu kuralı: yeni oturum, davet kabulü ve yeni eşleştirme engellenir; başlamış bireysel oturum ve kabul edilmiş/matched düello mevcut protokol güvenli olduğu sürece tamamlanabilir. Düello süresi durmaz; normal güvenilir deadline/sonuç işlemi devam eder (PDD-11 Bölüm 11.6). Zorunlu güncellemede mevcut oturuma devam ile bakımın diğer işlem sınıflarındaki ayrıntıları ayrıca kararlaştırılacaktır.
 
 ## 3. Hatalı içerik bildirimleri — onaylanan kapsam
 

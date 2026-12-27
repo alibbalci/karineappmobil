@@ -3,9 +3,9 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | MOD-DUEL |
-| Sürüm | 0.8 |
+| Sürüm | 0.11 |
 | Durum | DRAFT — temel fonksiyonel kararlar belirlendi; teknik sözleşmeler açık |
-| Referanslar | PDD-01, MOD-AUTH, MOD-HOME, MOD-PRACTICE, Karine.html |
+| Referanslar | PDD-01, PDD-11, MOD-AUTH, MOD-HOME, MOD-PRACTICE, Karine.html |
 
 ## 1. Amaç
 
@@ -194,7 +194,7 @@ Proje sahibinin soru seçimi önerisinden sonraki devam yönlendirmesi, aşağı
 | BR-DUEL-039 | Her iki kullanıcıya aynı 5 soru, aynı soru versiyonları, aynı sıra ve aynı seçenek sırası sunulur. |
 | BR-DUEL-040 | Doğru cevaplar ve açıklamalar nihai düello sonucu oluşturulmadan düello akışında açılmaz. |
 
-Seçim, iki katılımcının geçmişi karşılaştırılarak güvenilir backend tarafında gerçekleştirilir. Güncelleme/geri çekme istisnaları, bir kez cevaplamış ve iki tarafça cevaplanmış adayların kesin önceliği, eşitlik ve test rastgeleliği teknik dokümanda tanımlanacaktır. Yanıt anahtarı ve açıklama aktif düellonun istemci verisinde bulunmamalıdır. Paylaşılan soru havuzunda daha önce bilinen veya başka kaynaklardan öğrenilen cevapları tamamen önlemek mümkün değildir; uygulama yalnızca aktif düello üzerinden erken ifşayı engeller.
+Seçim, iki katılımcının geçmişi karşılaştırılarak güvenilir backend tarafında gerçekleştirilir. Onaylanan kural: normal yayın düzeltmesi sabit oturum referanslarını değiştirmez; hatalı sabit soru sürümü geri çekildiğinde henüz RESOLVED olmamış düello iptal edilir, taraflara LP/win/loss verilmez. Önceden sonuçlanmış düellonun puanı ve sonucu değişmez (PDD-11 Bölüm 12.7). Bir kez cevaplamış ve iki tarafça cevaplanmış adayların kesin önceliği, eşitlik ve test rastgeleliği teknik dokümanda tanımlanacaktır. Yanıt anahtarı ve açıklama aktif düellonun istemci verisinde bulunmamalıdır. Paylaşılan soru havuzunda daha önce bilinen veya başka kaynaklardan öğrenilen cevapları tamamen önlemek mümkün değildir; uygulama yalnızca aktif düello üzerinden erken ifşayı engeller.
 
 | Test kimliği | Senaryo | Beklenen sonuç |
 |---|---|---|
@@ -220,7 +220,7 @@ Proje sahibinin devam yönlendirmesi aşağıdaki önerilerin kabulü olarak yor
 | BR-DUEL-045 | Arkadaş düellosunda davet kabul edildiği andan başlayarak her iki katılımcının ortak bitiş zamanı 24 saat sonrasıdır; gönderen kabul öncesinde bitirdiyse yeniden çözmez. |
 | BR-DUEL-046 | Düelloda çevrimdışı soru çözmeye izin verilmez. Bağlantı kaybı aktif sayaç veya çözüm son tarihini durdurmaz. |
 
-Aktif kapasiteye dahil edilen pending/accepted durumları ve aynı anda kabul/iptal/eşleşme işlemleri teknik durum makinesinde kesinleştirilmelidir. Limitler Flutter buton kontrolüyle değil, güvenilir backend tarafından uygulanmalıdır. Lig eşleşme talebinin kapatılması (eşleşme yokken) LP değişikliği oluşturmaz.
+Proje sahibi PDD-11 Bölüm 7 ile bekleyen giden davetin gönderenin üç arkadaş düellosu slotuna dahil edilmesini, gelen davetin alıcının slotunu ancak kabul edilince kullanmasını, göndericinin yalnız PENDING_ACCEPTANCE davetini geri çekebilmesini onaylamıştır. Aynı anda kabul/iptal/eşleşme yarışı güvenilir backend transaction ile korunur. Limitler Flutter buton kontrolüyle değil, güvenilir backend tarafından uygulanmalıdır. Lig eşleşme talebinin kapatılması (eşleşme yokken) LP değişikliği oluşturmaz.
 
 | Test kimliği | Senaryo | Beklenen sonuç |
 |---|---|---|
@@ -234,7 +234,7 @@ Aktif kapasiteye dahil edilen pending/accepted durumları ve aynı anda kabul/ip
 ## 12. Açık kararlar
 
 - Kullanıcı adı ile arama, davet güvenliği ve kuyruk yarış koşulları.
-- Soru seçim önceliğinin kalan detayları, uygunluk/yayın durumu, sürüm ve geri çekme istisnaları.
+- Soru seçim önceliğinin kalan detayları, uygunluk/yayın durumu, onaylı geri çekmenin yarış/iptal ve inceleme teknik sözleşmesi.
 - Arkadaş düellosu kapasitesinin kesin durum filtresi ve eşzamanlı davet/kabul yarış koşulları.
 - Açık terk, yeniden bağlantı, güvenilir zaman ve geçişler; ortak 24 saatlik bitiş kuralı belirlenmiştir.
 - Olağan olmayan sonuçlar, terk/süre aşımı istatistikleri, LP işlem sözleşmesi ve idempotent sonuçlandırma.
