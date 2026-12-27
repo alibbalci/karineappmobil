@@ -230,13 +230,13 @@ Yerel tablo taslağı, sync sırası, retry/backoff, cache TTL ve çakışma pol
 ## 10. Test, CI ve hedef platformlar — onaylanan karar
 
 - Hedef mobil platformlar Android ve iOS'tur. İlk geliştirme ve cihaz/emülatör testleri Android'de yürütülür; iOS desteği ayrıca platform doğrulaması gerektirir.
-- Test katmanları: Flutter unit, widget ve integration; TypeScript Cloud Functions testleri; Firebase Security Rules ve emülatör tabanlı entegrasyon testleri.
+- Test katmanları: Flutter unit, widget, golden ve integration/E2E; TypeScript Cloud Functions testleri; Firebase Security Rules ve emülatör tabanlı entegrasyon testleri; ayrı Android/iOS platform doğrulaması (PDD-08 v1.0).
 - GitHub Actions PR doğrulamasında Flutter statik analiz ve testleri, TypeScript analiz/testleri ve uygun Firebase emülatör testleri çalıştırılır.
 - Kod PR'ları için başarısız zorunlu kontroller merge engeli olacak şekilde yapılandırılması hedeflenir. Branch protection ve CI henüz kurulmuş sayılmaz.
 - Mevcut dokümanlardaki test senaryoları, gerçek test kodu ve doğrulama komutlarıyla izlenebilir hale getirilmelidir (PDD-09).
 - CI varsayılan olarak production Firebase veya gerçek OpenAI API üzerinde yan etkili işlem yapmaz. Gerçek online smoke test ve release ayrı, açık yetkili aşamadır.
 
-PDD-07 v1.0 36 NFR ve 40 aday test, performans/kapasite/erişilebilirlik/kalite hedeflerini tanımlar. Kesin komut, job/check isimleri, fixture, paket sürümleri ve test kapısı implementasyonu PDD-08/10 ve kurulum promptunda; önerilen Android 10 / iOS 15 tabanı uyumlulukla doğrulanır. Stateless UI ve platform davranışı güvenilir backend yerine geçmez.
+PDD-07 v1.0 36 NFR ve 40 aday test, performans/kapasite/erişilebilirlik/kalite hedeflerini tanımlar. Komut, job/check isimleri (`docs-check`, `flutter-check`, `backend-check`, `firebase-emulator-check`, `android-e2e`, `pdd-gate`) ve fixture sözleşmesi PDD-08 v1.0; paket sürümleri ve test kapısı implementasyonu PDD-10 ve kurulum promptunda; önerilen Android 10 / iOS 15 tabanı uyumlulukla doğrulanır. Stateless UI ve platform davranışı güvenilir backend yerine geçmez.
 
 ## 11. Sıradaki teknik kararlar
 
@@ -250,4 +250,4 @@ PDD-07 v1.0 36 NFR ve 40 aday test, performans/kapasite/erişilebilirlik/kalite 
 
 ## 12. PDD-07 teknik kalite uyumu
 
-50 eşzamanlı test kullanıcısı, 5.000 sentetik PUBLISHED soru; p95 açılış/DTO ve düello cevap hedefleri PDD-07 Bölüm 2–3; tek in-flight görünür ekran poll, izinli veride 20/sayfa. Zaman aşımı ve tekrar PDD-07 Bölüm 4/PDD-06 8; güvenlik, bakım ve erişilebilirlik doğrulaması Bölüm 5–6. Her code PR'da Flutter analyze/TypeScript typecheck/lint/test kapıları; kritik saf domain/backend iş kuralı için %80 satır coverage hedefi, senaryo testleri ayrıca zorunlu. Gerçek test ve altyapı yok.
+50 eşzamanlı test kullanıcısı, 5.000 sentetik PUBLISHED soru; p95 açılış/DTO ve düello cevap hedefleri PDD-07 Bölüm 2–3; tek in-flight görünür ekran poll, izinli veride 20/sayfa. Zaman aşımı ve tekrar PDD-07 Bölüm 4/PDD-06 8; güvenlik, bakım ve erişilebilirlik doğrulaması Bölüm 5–6. Her code PR'da Flutter analyze/TypeScript typecheck/lint/test kapıları; kritik saf domain/backend iş kuralı için ayrı ayrı ≥%80 satır coverage hedefi, senaryo testleri ayrıca zorunlu. Gerçek test ve altyapı yok.

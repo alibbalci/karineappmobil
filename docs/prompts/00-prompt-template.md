@@ -7,7 +7,9 @@
 - Görev kimliği: PDD-[MOD]-[NNN]
 - Başlık: [tek hedef]
 - Prompt sürümü: [sürüm]
-- Başlangıç commit'i: [SHA]
+- Başlangıç commit'i: [tam SHA]
+- Test/araç sürümleri ve lockfile: [onaylı sürümler, yollar]
+- Fixture sürümü ve gerektiğinde clock/UUID/RNG: [PDD-08 fixture, kesin varyant]
 - Branch: [feature/fix/test/...]
 - Önkoşullar: [tamamlanmış görevler ve kontrol komutları]
 - Referanslar: [dosya yolu, bölüm, sürüm, gereksinim kimlikleri]
@@ -77,24 +79,28 @@ Süre, saat dilimi, skor, eşitlik, sınır değer, tekrar işlem, eşzamanlıl�
 
 ## 9. Test ve kabul sözleşmesi
 
-| Test ID | Gereksinim | Önkoşul/fixture | Eylem | Beklenen sonuç | Test seviyesi |
-|---|---|---|---|---|---|
-| TC-[MOD]-[NNN] | FR/BR-[...] | [...] | [...] | [...] | Unit/Widget/Integration/Rules |
+PDD-08 v1.0 Bölüm 3–5 ortak test sözleşmesi uygulanır.
+
+| Test ID | Gereksinim / kaynak sürümü | Önkoşul/fixture | Eylem (payload/etkileşim) | Beklenen (çıktı, hata, veri, değişmemesi gerekenler) | Test seviyesi | Dosya / test adı |
+|---|---|---|---|---|---|---|
+| [mevcut TC ID] | [FR/BR/NFR/UI/API/SEC] | [...] | [...] | [...] | Unit/Widget/Golden/Integration/Rules/E2E/Platform | [kesin yol/ad] |
 
 Göreve uygun başarılı senaryolar, hatalı girdi, yetkisiz işlem, sınır durumları ve tekrar işlemler tanımlanmalıdır.
 
 - Çalıştırılacak komutlar: [tam komut ve çalışma dizini]
-- Tamamlanma şartı: [testlerin ve analiz kontrollerinin başarı kriterleri]
+- Tamamlanma şartı: [zorunlu job/TC, kesin eşik ve PDD-08 pdd-gate kapsamı; varsa gerekçeli N/A]
+- Coverage: [Flutter domain ve backend iş kuralı kapsamı ayrı ayrı, ≥%80 satır; ölçüm globs/izinli istisnalar veya gerekçeli N/A]
+- Test kanıtı: [fixture sürümü, commit, sonuç/exit code, log/CI run ve artifact; PASS/FAIL/NOT RUN/BLOCKED/N/A]
 - Manuel kontrol: [cihaz, ekran, adım, beklenen çıktı]
 
 ## 10. Ajan çalışma talimatı
 
-1. Referansları okuyup çelişki veya eksik karar olup olmadığını kontrol et.
+1. Başlangıç SHA ve çalışma ağacını doğrula; referansları okuyup çelişki veya eksik karar olup olmadığını kontrol et.
 2. Uygulama planını mevcut dosya yapısı ve sözleşmelerle karşılaştır.
 3. Yalnızca tanımlanan kapsamı uygula; yeni iş kuralı üretme.
-4. Testleri ekle ve belirtilen kontrolleri çalıştır.
+4. Kabul testlerini sözleşmedeki fixture ve beklenen sonuçla ekle; testleri implementasyona uydurmak için gevşetme, bypass/skip kullanma. Belirtilen kontrolleri çalıştır.
 5. Yetkisiz erişim veya veri sızıntısı gibi negatif senaryoları doğrula.
-6. Sonucu değişen dosyalar, gereksinim-test eşleşmesi, gerçek test çıktısı ve kalan engellerle raporla.
+6. PDD-08 5.3 ve PDD-09 matrisine göre test edilen SHA, ortam, gerçek komut çıktıları, coverage, değişen dosyalar, gereksinim-test eşleşmesi ve kalan engelleri raporla; CI/PR için kanıt bağlantılarını doldur.
 
 Referanslarda belirsizlik varsa bu belirsizliği raporla. Uydurulmuş veya tahmini bir iş kuralını onaylanmış gereksinim gibi uygulama.
 
@@ -103,7 +109,8 @@ Referanslarda belirsizlik varsa bu belirsizliği raporla. Uydurulmuş veya tahmi
 - [ ] İstenen dosyalar ve sözleşmeler uygulandı.
 - [ ] Gereksinimler ve test kimlikleri izlenebilir.
 - [ ] Kabul kriterleri karşılandı.
-- [ ] Test sonuçları gerçek komut çıktısıyla kaydedildi.
+- [ ] İlgili zorunlu testler gerçek koşumda geçti; komut/exit code, fixture, SHA, coverage ve kanıt kaydedildi.
+- [ ] FAIL/NOT RUN/BLOCKED zorunlu test yok; uygulanmayan kontroller gerekçeli N/A. PDD-09 güncel.
 - [ ] Yetkilendirme ve hata senaryoları doğrulandı.
 - [ ] Doküman ile uygulama tutarlı.
 - [ ] PR hazır, ancak onaylanmadan main'e alınmadı.

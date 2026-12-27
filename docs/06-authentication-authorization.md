@@ -674,7 +674,7 @@ Bu bölümün App Check yaklaşımı, dört sınır ve tek yeni user map alanı 
 
 ## 11. Güvenlik doğrulama planı ve kabul kapıları
 
-Bu bölüm güvenlik testleri için asgari çalışma sözleşmesidir. Ayrıntılı paket sürümleri, kesin komutlar, fixture dosya yolları ve CI job adları PDD-08/PDD-10 ve uygulama promptlarında belirlenir. 125 SEC aday senaryosu Bölüm 2–10'da tanımlıdır; bu sayı çalıştırılmış test, güvenlik sertifikasyonu veya canlı Firebase kanıtı değildir.
+Bu bölüm güvenlik testleri için asgari çalışma sözleşmesidir. PDD-08 v1.0 Bölüm 2–5 güvenlik test katmanları, ortak fixture, komut, CI job adları ve kanıt kurallarını tanımlar; ayrıntılı paket sürümleri, fixture dosya yolları ve gerçek yapılandırma PDD-10/uygulama promptlarında belirlenir. 125 SEC aday senaryosu Bölüm 2–10'da tanımlıdır; bu sayı çalıştırılmış test, güvenlik sertifikasyonu veya canlı Firebase kanıtı değildir.
 
 | Katman | Doğrulama | Ortam |
 |---|---|---|
@@ -711,7 +711,7 @@ Bölüm 2–10 onaylı güvenlik kararlarını içerir. Bölüm 11 doğrulama pl
 - PDD-07 onaylı hesap silme worker fencing/batch/tekrar kurallarının gerçek uygulaması, diğer kullanıcıya ait redakte idempotency kayıtlarının kesin şeması, yedek/log saklama ve üretim restore politikası; tamamlanmadan gerçek hesap silme yayına açılmaz.
 - Harici Firebase Auth iptalinin izinli doğrudan katalog/Storage Rules'a yayılma sınırı, OS offline logout token telafisi/TTL, PDD-07 onaylı gelen davet sayfalamasının uygulama testi, gerçek cihaz provider ve şifreleme testi.
 - Web APP_ADMIN rolünün çoklu rol ödev şartını karşılaması öğretim elemanına doğrulatılmalıdır (PDD-11 Bölüm 12.1). Admin paneli ilk sürümde Bölüm 9'un sade kapsamını aşmaz.
-- PDD-07 onaylıdır; PDD-08, PDD-10 ve uygulama promptları henüz tamamlanmamıştır; bu belgeden otomatik kodlama/dağıtım izni türetilmez.
+- PDD-07 ve PDD-08 v1.0 onaylıdır; PDD-10, uygulama promptları ve gerçek test altyapısı henüz tamamlanmamıştır; bu belgeden otomatik kodlama/dağıtım izni türetilmez.
 
 ## Resmî teknik kaynaklar
 

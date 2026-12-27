@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | PDD-00 |
-| Sürüm | 0.2 |
+| Sürüm | 0.3 |
 | Durum | DRAFT |
 | Kapsam | Karine Mobile ve Firebase entegrasyonu |
 
@@ -70,7 +70,8 @@ Modül kapsamının gerektirdiği başka dosyalar sonraki onaylı kararlara gör
 | UI-<MOD>-<NNN> | Ekran veya ekran durumu |
 | ADR-<NNN> | Mimari karar |
 | PDD-<MOD>-<NNN> | Uygulama görevi/prompt |
-| TC-<MOD>-<NNN> | Test senaryosu |
+| TC-<MOD>-<NNN> | Modül test senaryosu |
+| E2E-TC-<NNN> | Kritik uçtan uca kabul senaryosu (PDD-08) |
 
 Her uygulama görevi ilgili gereksinim ve test kimliklerini referans göstermelidir. Bir gereksinim değişirse etkilenen iş kuralları, ekranlar, veri sözleşmeleri, testler ve promptlar aynı değişiklik sürecinde gözden geçirilir.
 
@@ -89,7 +90,7 @@ Her uygulama görevi ilgili gereksinim ve test kimliklerini referans göstermeli
 9. Çıktıyı değişen dosyalar, karşılanan gereksinimler, test sonuçları ve açık engeller olarak raporla.
 10. Görev dışındaki refactor, yeni bağımlılık, format değişikliği, veri şeması değişikliği veya yayınlama işlemi için ayrı onay iste.
 
-Her ajan görevi başlamadan önce bir repo commit SHA'sı veya onaylanmış doküman sürümü ile sabitlenir. Böylece iki ajan karşılaştırılırken aynı başlangıç bağlamı kullanılır.
+Her ajan uygulama görevi başlamadan önce başlangıç commit SHA'sı, prompt ve onaylı doküman sürümleri, lockfile, fixture ve kabul testleri ile sabitlenir. PDD-08 v1.0 Bölüm 5.4'e göre karşılaştırma istenirse iki ajan bağımsız çalışma ağacında aynı sözleşmelerle değerlendirilir; eşdeğer davranış tüm uygulanabilir testlerin iki tarafta da geçtiği gerçek kanıtla ölçülür. Her görevde iki ajan çalıştırılması şart değildir.
 
 ## 6. GitHub çalışma düzeni (öneri)
 
@@ -105,10 +106,10 @@ Tek kalıcı entegrasyon branch'i: `main`. Geliştirme kısa ömürlü branch'le
 
 - Bir branch ve PR mümkün olduğunca tek bir PDD görevine veya ilişkili görev grubuna karşılık gelir.
 - Commit örnekleri: `docs: define project scope`, `feat(auth): implement email login`, `test(duel): cover expired submissions`.
-- PR açıklaması görev kimliğini, kontrolleri, kullanılan prompt sürümünü ve açık sorunları içerir.
+- PR açıklaması görev kimliğini, prompt sürümünü, başlangıç/test SHA'sını, test ortamı/komut/sonuç kanıtını, gereksinim→TC eşlemesini ve açık engelleri içerir (PDD-08 Bölüm 5.3). Docs-only PR için kod testi N/A; henüz çalıştırılmamış aday testler NOT RUN. Doküman onayı gerçek test başarısı değildir.
 - Kod PR'ları, ilgili dokümantasyon onaylanmadan uygulamaya geçmez.
 - Önerilen birleştirme yöntemi squash merge; tamamlanan görev branch'i sonrasında silinir.
-- `main` için doğrudan push'u kısıtlayan koruma, zorunlu CI kontrolleri ve PR inceleme kuralları repo yetkileri elverdiğinde yapılandırılacaktır. Şu anda etkin oldukları varsayılmaz.
+- `main` için doğrudan push'u kısıtlayan koruma, PDD-08 Bölüm 4.3 `pdd-gate` zorunlu kontrolü ve PR inceleme kuralları repo yetkileri elverdiğinde yapılandırılacaktır. Şu anda etkin oldukları varsayılmaz.
 - Gerçek Firebase veya mağaza yayını ayrı ve açık onaylı bir aşamadır.
 
 ## 7. Aşama kapıları
