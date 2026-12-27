@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | PDD-01 |
-| Sürüm | 0.7 |
+| Sürüm | 0.9 |
 | Durum | DRAFT — proje sahibi incelemesi gerekli |
 | Repo | https://github.com/alibbalci/karineappmobil |
 
@@ -62,7 +62,7 @@ Prototipteki kullanıcı akışları aşağıdaki modüller için referanstır. 
 
 Prototipte 25 önizleme seçeneği vardır. Aynı ekranın farklı durumları (ör. cevap seçili, kilitli; düello sonucu galibiyet/beraberlik/mağlubiyet) farklı ekran sayılmayabilir. Ayrı ekran envanteri, gerçekten farklı ekranların kullanım amacını, rotasını, erişim rolünü ve kabul kriterini tanımlayacaktır.
 
-Tasarım; hukuk temalı koyu yeşil, krem ve bakır tonlarını, mevcut navigasyonu ve görsel hiyerarşiyi referans alır. Tasarım tokenları ve bileşen ölçüleri UI/UX dokümanında netleştirilecektir. HTML ve içindeki örnek içerik bu başlangıç PR'ında public repoya yüklenmez.
+Tasarım; hukuk temalı koyu yeşil, krem ve bakır tonlarını, mevcut navigasyonu ve görsel hiyerarşiyi referans alır. Tasarım tokenları, bileşen ölçüleri ve ekran akışları [PDD-05 v1.0](05-ui-ux-guidelines.md) ile proje sahibi tarafından 27 Aralık 2026 tarihinde onaylandı. 26 bağımsız ekran ve 183 aday UI kabul testi tanımlandı; bunlar çalışan uygulama/test kanıtı değildir. Başlangıç PR'ında HTML yüklenmemişti. PDD-05 hazırlığında proje sahibinin sağladığı özgün HTML, altı logo varyantı ve üç PNG görsel yerel [tasarım referansı](design-reference/README.md) dizinine birebir aktarılmıştır. 27 Aralık'ta iletilen ek SVG, WebP ve açılış animasyonları da [ek marka manifestinde](design-reference/supplied-brand-manifest.json) kayıtlıdır. [PDD-05](05-ui-ux-guidelines.md) bunları görsel referans olarak kullanır; demo içerik çalışma zamanı verisine taşınmaz. Proje sahibi 27 Aralık 2026 tarihinde özgün HTML ve marka/görsel varlıkların herkese açık GitHub reposunda paylaşılmasını ayrıca onayladı. Üretimde font/görsel lisansı ve dağıtım uyumluluğu ayrıca doğrulanacaktır.
 
 ## 6. Ders gereksinimleri ve doğrulama
 
@@ -90,7 +90,7 @@ Tasarım; hukuk temalı koyu yeşil, krem ve bakır tonlarını, mevcut navigasy
 | Q-006 | Düello | Davetin geçerliliği, zamanlama ve sona erme, adalet, terk ve sonuç hesaplama |
 | Q-007 | Lig/başarı | LP, terfi/düşme, haftalık kapanış, unvan ve rozet ölçütleri |
 | Q-008 | AI açıklama | Sağlayıcı, güvenlik, kota, doğruluk sınırları, kaynak ve hata davranışı |
-| Q-009 | Ekran envanteri | 15 farklı ekranı gerçek kullanıcı gereksinimlerine göre belirleme |
+| Q-009 | Ekran envanteri | PDD-05 v1.0: 26 bağımsız ekran tasarımı onaylandı. Çalışan ekranların test ve ders teslim kanıtı açık. |
 | Q-010 | Platform | Android ve iOS hedefi onaylandı; ilk geliştirme ve testler Android üzerinde yürütülecek. iOS platform doğrulaması ayrıca yapılacaktır. |
 | Q-011 | İçerik entegrasyonu | Mevcut motorun veri biçimi, onay durumu ve güvenli yayın mekanizması |
 | Q-012 | Uygulama yönetimi | Web panelinin yeri, veri sınırı, yetkileri ve ayrı teslim kapsamı |

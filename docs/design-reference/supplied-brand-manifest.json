@@ -1,0 +1,61 @@
+{
+  "source": "Proje sahibinin 27 Aralık 2026 tarihinde paylaştığı özgün marka dosyaları",
+  "assets": [
+    {
+      "originalName": "karine-ikon-acik.svg",
+      "path": "assets/brand/app-icon-light.svg",
+      "role": "alternate-launcher-vector",
+      "bytes": 1743,
+      "sha256": "9b2f026005a442403dda3877852526118baad7bd9e2f46bccb1396dc9b5b758b",
+      "matchesExistingPrototypeAsset": true,
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "originalName": "karine-ikon-koyu.svg",
+      "path": "assets/brand/app-icon-dark.svg",
+      "role": "primary-launcher-vector",
+      "bytes": 1783,
+      "sha256": "216ee8f3ef4b635d5efd26e2e01c6aae733d4065bf7f220d3d404a7847e2eb64",
+      "matchesExistingPrototypeAsset": true,
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "originalName": "karine-ikon-acik-1024.webp",
+      "path": "assets/brand/karine-ikon-acik-1024.webp",
+      "role": "alternate-launcher-preview",
+      "bytes": 15448,
+      "sha256": "5dec9ce5cc01cda2908dcfbea238c7799d6675aaad93d0cc79e63427fdc6e134",
+      "matchesExistingPrototypeAsset": false,
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "originalName": "karine-ikon-koyu-1024.webp",
+      "path": "assets/brand/karine-ikon-koyu-1024.webp",
+      "role": "primary-launcher-preview",
+      "bytes": 16460,
+      "sha256": "a8ee4580fe361a0186ef8da0dfccd35917710951fdfb20bc95b7a98eb2090717",
+      "matchesExistingPrototypeAsset": false,
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "originalName": "karine-acilis-acik.html",
+      "path": "launch/karine-acilis-acik.html",
+      "role": "alternate-launch-animation-reference",
+      "bytes": 8059,
+      "sha256": "6fae4563c4470b08c092cc088771db577ceec66b1d1cda6999a59ae54aad21e4",
+      "matchesExistingPrototypeAsset": false
+    },
+    {
+      "originalName": "karine-acilis-koyu.html",
+      "path": "launch/karine-acilis-koyu.html",
+      "role": "approved-primary-launch-animation-reference",
+      "bytes": 8127,
+      "sha256": "bc16feceb7ef07d5372db540f0dce2a4732be7c32c5f80cc7ed06cff3d7e0ba2",
+      "matchesExistingPrototypeAsset": false
+    }
+  ]
+}
