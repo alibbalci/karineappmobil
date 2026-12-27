@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karine açılış · açık mod</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500&family=Inter:wght@500;600&display=swap">
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: #F3E9DA; display: grid; place-items: center; font-family: "Inter", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.scene { display: grid; justify-items: center; gap: 18px; text-align: center; padding: 24px; }
+.m { display: block; --ink: #1F3D2E; --paper: #FFFDF7; --edge: #8A9A8A; --tf: var(--paper); --te: var(--edge); --star: #C46A4A; }
+.m--ivory { --ink: #F3E9DA; --edge: #4F6E5C; }
+.anim { width: min(240px, 56vw); height: auto; aspect-ratio: 1; }
+.wm { font-family: "Playfair Display", Georgia, serif; font-weight: 500; font-size: clamp(40px, 9vw, 64px); letter-spacing: .14em; line-height: 1; color: #1F3D2E; white-space: nowrap; margin-right: -.14em; }
+.wm .i { position: relative; display: inline-block; }
+.wm .i::before { content: ""; position: absolute; left: 50%; top: -.16em; width: .15em; height: .15em; background: #C46A4A; transform: translateX(-50%) rotate(45deg); }
+.replay { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); height: 40px; padding: 0 18px; border: 0; border-radius: 999px; background: rgba(31,61,46,.08); color: #1F3D2E; font: 600 13px "Inter", system-ui, sans-serif; cursor: pointer; }
+.replay:focus-visible { outline: 3px solid #C46A4A; outline-offset: 2px; }
+.anim .st { transform-box: view-box; transform-origin: 92px 15px; }
+@media (prefers-reduced-motion: no-preference) {
+  .play .st { animation: twinkle .55s 2.4s cubic-bezier(.3,1.6,.5,1) both; }
+  .play .wm { animation: up .6s 2.55s ease-out both; }
+}
+@keyframes twinkle { from { opacity: 0; transform: scale(.2) rotate(-90deg); } to { opacity: 1; transform: none; } }
+@keyframes up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="col" viewBox="0 0 120 120">
+    <g style="fill:var(--ink)"><rect x="18" y="12" width="58" height="6" rx="1.5"/><path d="M24 19H70L64 26H30Z"/><rect x="30" y="28" width="7" height="65" rx="1"/><rect x="39.5" y="28" width="9" height="65" rx="1"/><rect x="51" y="28" width="7" height="65" rx="1"/><path d="M30 94H58L63 100H25Z"/><rect x="20" y="101" width="48" height="7" rx="1.5"/></g>
+  </symbol>
+</svg>
+<main class="scene play">
+  <svg class="anim m" viewBox="0 0 120 120" role="img" aria-label="Karine logosu: sütunun yanında sayfaları çevrilen bir kitap"></svg>
+  <span class="wm">KAR<span class="i">I</span>NE</span>
+</main>
+<button class="replay" id="replay" type="button">Tekrar oynat</button>
+<script>
+{
+  const NS = 'http://www.w3.org/2000/svg';
+  const P = [60, 66], R = Math.PI / 180;
+  const COVER_UP = 'M60 61Q86 55 114 59L112 69Q86 66 60 71Z';
+  const COVER_DN = 'M60 71Q86 77 118 73L116 63Q86 66 60 61Z';
+  const STAR = 'M92 6Q93.6 13.4 101 15Q93.6 16.6 92 24Q90.4 16.6 83 15Q90.4 13.4 92 6Z';
+  const f = n => n.toFixed(2);
+  const pt = (a, r) => `${f(P[0] + r * Math.cos(a * R))} ${f(P[1] + r * Math.sin(a * R))}`;
+
+  // Yaprak: sırttan çıkar, th ile th+w arasında durur; ortası bend kadar geride kalıp kıvrılır
+  const sheet = (th, bend, w, L = 44) =>
+    `M${pt(th, 3)}Q${pt(th + bend, L * .55)} ${pt(th, L)}L${pt(th + w, L - .5)}Q${pt(th + bend + w, L * .55)} ${pt(th + w, 3)}Z`;
+  // Sayfa bloğu: a1 ile a2 arasında, dış kenarı yay olan kâğıt dilimi
+  const block = (a1, a2, r = 45) => `M${pt(a1, 4)}L${pt(a1, r)}A${r} ${r} 0 0 1 ${pt(a2, r)}L${pt(a2, 4)}Z`;
+  const lines = (a1, a2, n, r = 44) => { let d = ''; for (let i = 1; i < n; i++) { const a = a1 + (a2 - a1) * i / n; d += `M${pt(a, 6)}L${pt(a, r)}`; } return d; };
+  const el = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+
+  // Yedi yaprak alttaki bloktan üsttekine geçer; son iki yaprak yarı yolda kalır
+  const FLIPS = [];
+  for (let i = 0; i < 7; i++) FLIPS.push({ start: 1.15 + i * .09, dur: .45, to: -30 });
+  FLIPS.push({ start: 1.72, dur: .55, to: -12, bend: 16, stay: true });
+  FLIPS.push({ start: 1.88, dur: .6, to: 4, bend: 14, stay: true, front: true });
+  const FROM = 22, MOVING = FLIPS.filter(fl => !fl.stay).length;
+  const clamp = u => Math.min(Math.max(u, 0), 1);
+  const ease = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+  const easeOut = u => 1 - Math.pow(1 - u, 3);
+
+  const scenes = [];
+  for (const svg of document.querySelectorAll('svg.anim')) {
+    // Kitap sütunun arkasından kapalı hâlde kayarak gelir; sütun önde çizilir
+    const book = el('g', {});
+    const up = el('path', {}), dn = el('path', {});
+    const blocks = el('g', { 'stroke-width': .9, 'stroke-linejoin': 'round', style: 'fill:var(--paper);stroke:var(--edge)' });
+    blocks.append(up, dn);
+    const ln = el('path', { 'stroke-width': .6, opacity: .8, style: 'stroke:var(--edge)' });
+    book.append(blocks, ln);
+    const flips = FLIPS.map(fl => el('path', { 'stroke-width': .8, 'stroke-linejoin': 'round', opacity: 0, style: fl.front ? 'fill:var(--tf);stroke:var(--te)' : 'fill:var(--paper);stroke:var(--edge)' }));
+    book.append(...flips);
+    const cu = el('path', { d: COVER_UP, style: 'fill:var(--ink)' }), cd = el('path', { d: COVER_DN, style: 'fill:var(--ink)' });
+    book.append(cu, cd);
+    svg.append(book, el('use', { href: '#col', width: 120, height: 120 }), el('path', { class: 'st', d: STAR, style: 'fill:var(--star)' }));
+    scenes.push({ book, up, dn, ln, flips, cu, cd });
+  }
+
+  const draw = t => {
+    const show = easeOut(clamp((t - .15) / .35));
+    const o = easeOut(clamp((t - .5) / .8));
+    let landed = 0;
+    const state = FLIPS.map(fl => {
+      const u = clamp((t - fl.start) / fl.dur);
+      if (!fl.stay) landed += ease(u);
+      return u;
+    });
+    // Yapraklar geçtikçe üst blok kalınlaşır, alt blok incelir
+    const k = landed / MOVING;
+    const ua = [-37 * o, (-31 + 9 * k) * o], da = [(17 + 7 * k) * o, 39 * o];
+    for (const s of scenes) {
+      s.book.setAttribute('opacity', f(show));
+      s.book.setAttribute('transform', `translate(${f(-14 * (1 - show))} 0)`);
+      s.cu.setAttribute('transform', `rotate(${f(-42 * o)} 60 66)`);
+      s.cd.setAttribute('transform', `rotate(${f(44 * o)} 60 66)`);
+      s.up.setAttribute('d', block(...ua));
+      s.dn.setAttribute('d', block(...da));
+      s.ln.setAttribute('d', lines(...ua, 5) + lines(...da, 5));
+      FLIPS.forEach((fl, i) => {
+        const u = state[i], p = s.flips[i];
+        if (t < fl.start) { p.setAttribute('opacity', 0); return; }
+        const arc = Math.sin(Math.PI * u);
+        const th = FROM + (fl.to - FROM) * ease(u);
+        const bend = (fl.stay ? fl.bend * u : 0) + 22 * arc;
+        const w = 6 + (fl.stay ? 3 * u : 0) + 4 * arc;
+        p.setAttribute('d', sheet(th, bend, w));
+        p.setAttribute('opacity', fl.stay ? 1 : (u > .85 ? (1 - u) / .15 : 1));
+      });
+    }
+    return t < 2.5;
+  };
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let raf = 0, t0 = 0;
+  const frame = now => { if (draw((now - t0) / 1000)) raf = requestAnimationFrame(frame); };
+  const play = () => {
+    cancelAnimationFrame(raf);
+    if (reduce) { draw(99); return; }
+    draw(0);
+    t0 = performance.now();
+    raf = requestAnimationFrame(frame);
+  };
+
+  document.getElementById('replay').addEventListener('click', () => {
+    for (const s of document.querySelectorAll('.scene')) { s.classList.remove('play'); void s.offsetWidth; s.classList.add('play'); }
+    play();
+  });
+  play();
+}
+
+</script>
+</body>
+</html>

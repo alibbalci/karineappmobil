@@ -1,0 +1,69 @@
+{
+  "source": {
+    "path": "Karine.html",
+    "sha256": "c00bb970927c8f780272b3325b29391b6f67b7f198e7b06b05c721e50e31abcc",
+    "bytes": 1832306
+  },
+  "assets": [
+    {
+      "path": "assets/brand/mark-full-light.svg",
+      "sourceKey": "full",
+      "sha256": "f51c11eb44dd2ab43c7dd85428fb3d956a7a772ca0b603bd95e013567c3ab23f",
+      "bytes": 1447
+    },
+    {
+      "path": "assets/brand/mark-full-dark.svg",
+      "sourceKey": "fullDark",
+      "sha256": "ba103fe22225230d4c99fc34cc2506fbd95b074899e3bd227cae453f9335f1b7",
+      "bytes": 1447
+    },
+    {
+      "path": "assets/brand/mark-small-light.svg",
+      "sourceKey": "small",
+      "sha256": "c8ff7312f3f9305f8435ec3431b29a273c2c25c57bdfa16b8912ff41d397f08f",
+      "bytes": 665
+    },
+    {
+      "path": "assets/brand/mark-small-dark.svg",
+      "sourceKey": "smallDark",
+      "sha256": "9334eb8926236e0af555d650d5add8a54c9f5dd84751e630e80d0dc94ed89615",
+      "bytes": 665
+    },
+    {
+      "path": "assets/brand/app-icon-dark.svg",
+      "sourceKey": "app",
+      "sha256": "216ee8f3ef4b635d5efd26e2e01c6aae733d4065bf7f220d3d404a7847e2eb64",
+      "bytes": 1783
+    },
+    {
+      "path": "assets/brand/app-icon-light.svg",
+      "sourceKey": "alt",
+      "sha256": "9b2f026005a442403dda3877852526118baad7bd9e2f46bccb1396dc9b5b758b",
+      "bytes": 1743
+    },
+    {
+      "path": "assets/art/gavel.png",
+      "sourceKey": "gavel",
+      "sha256": "e4965f6bf7365bd4348eeeee7058ff8c4d7288f2d715d5b0ca320d71be222c92",
+      "bytes": 181094,
+      "width": 600,
+      "height": 337
+    },
+    {
+      "path": "assets/art/players-sprite.png",
+      "sourceKey": "players",
+      "sha256": "a92a77b952b74fd7a492138cbde7893f048d915d122c57e2a76a84eccb5e13a5",
+      "bytes": 203380,
+      "width": 560,
+      "height": 280
+    },
+    {
+      "path": "assets/art/items-sprite.png",
+      "sourceKey": "items",
+      "sha256": "150b9ed988fd9d42a4a4ad6ea3b0aed5ec6796c5858f5a46790ef49c6b95ba42",
+      "bytes": 703119,
+      "width": 768,
+      "height": 768
+    }
+  ]
+}

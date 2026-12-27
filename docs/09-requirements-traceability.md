@@ -3,8 +3,8 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | PDD-09 |
-| Sürüm | 0.2 |
-| Durum | DRAFT — modül düzeyi indeks |
+| Sürüm | 0.3 |
+| Durum | DRAFT — modül, API ve UI tasarım indeksi |
 | Referans | PDD-00, PDD-02 ve modül kaynakları |
 
 Her FR/BR, gelecekte PDD görev kimliği, kesin TC kimliği, test dosyası ve PR ile eşleştirilecektir. Aşağıdaki tablo yalnızca mevcut doküman envanteridir; FR ve TC aralıklarının aynı satırda bulunması aralıktaki her testin her gereksinimi doğruladığı anlamına gelmez.
@@ -48,3 +48,23 @@ Her satırın doğrulama durumu DRAFT; test kodu, test sonucu ve uygulama PR ba�
 Her gerçek geliştirme görevinde bu satırlar doldurulur. Bir test “PASS” sayılmadan önce yürütülmüş test komutu ve sonucu kaydedilmeli; çalıştırılamayan testler “BLOCKED” olarak işaretlenmeli; yalnızca senaryo taslağında “DRAFT” kullanılmalıdır.
 
 Mevcut durumda hiçbir uygulama kodu ve çalıştırılmış modül testi bulunmadığından, tüm test senaryoları DRAFT durumundadır.
+
+
+## UI tasarım ve aday kabul testi indeksi
+
+[PDD-05 v1.0](05-ui-ux-guidelines.md) 27 Aralık 2026 tarihli proje sahibi onayıyla onaylandı. Bu bölüm ekran ve UI aday test kapsamını modül düzeyinde eşleştirir; bir satırdaki her testin her FR'yi doğruladığı anlamına gelmez. Tek tek FR/BR → test fixture → test dosyası → PDD görev/PR eşleştirmesi ve gerçek test sonuçları uygulama aşamasında doldurulur.
+
+| FR kapsamı | Ekran/durum kimliği | PDD-05 bölüm | UI aday test kimliği | Uygulama/doğrulama |
+|---|---|---|---|---|
+| FR-AUTH-001–009 | UI-AUTH-001–005 (001 açılış durumu); UI-PROFILE-005 | 9, 14.5 | UI-AUTH-TC-001–022; UI-PROFILE-TC-024–026 | DRAFT |
+| FR-HOME-001–010 | UI-HOME-001 | 10 | UI-HOME-TC-001–015 | DRAFT |
+| FR-PRACTICE-001–009 | UI-PRACTICE-001–004, UI-PROFILE-003 | 11, 14.3 | UI-PRACTICE-TC-001–025; UI-PROFILE-TC-013 | DRAFT |
+| FR-DUEL-001–012 | UI-DUEL-001–007, UI-PROFILE-004, UI-NOTIF-001 | 12, 14.4, 15 | UI-DUEL-TC-001–028; UI-PROFILE-TC-014; UI-NOTIF-TC-006, 013 | DRAFT |
+| FR-LEAGUE-001–004 | UI-LEAGUE-001–002, UI-HOME-001, UI-NOTIF-001 | 10.2, 13, 15 | UI-LEAGUE-TC-001–019; UI-HOME-TC-009–010; UI-NOTIF-TC-014 | DRAFT |
+| FR-PROFILE-001–010 | UI-PROFILE-001–006 ve ilgili sonuç/inceleme rotaları | 14 | UI-PROFILE-TC-001–028 | DRAFT |
+| FR-ACH-001–003 | UI-PROFILE-001, UI-NOTIF-001 | 14.1, 15 | UI-PROFILE-TC-008–012; UI-NOTIF-TC-014 | DRAFT |
+| FR-AI-001–002 | UI-PRACTICE-002/004, UI-DUEL-007, ortak AI kartı | 11.4, 12.7 | UI-PRACTICE-TC-005, 008, 017, 019, 022–024; UI-DUEL-TC-016, 026–027 | DRAFT |
+| FR-NOTIF-001–006 | UI-NOTIF-001–002, UI-HOME-001; cihaz bildirimi | 10, 15 | UI-NOTIF-TC-001–018; UI-HOME-TC-001–002 | DRAFT |
+| FR-SYSTEM-001–010 | Ortak ekran durumları, rapor paneli (UI-PRACTICE-002/004, UI-DUEL-007) | 16 | UI-SYSTEM-TC-001–018; UI-BASE-TC-001–010 | DRAFT |
+
+Ekran ve aday test sayısı: **26 bağımsız fonksiyonel ekran, 183 benzersiz UI aday test kimliği** (10 temel + 22 Auth + 15 Home + 25 Practice + 28 Duel + 19 League + 28 Profile + 18 Notification + 18 System). UI-AUTH-001 açılış, ortak hata/bakım/rapor/dialog, AI kartı, terfi ve sonuç varyantları ayrı ekran sayılmaz. Uygulama henüz yazılmamıştır; test case sayısı test çalıştırma sonucu değildir. Tüm aday testlerin doğrulama durumu DRAFT, uygulama görevleri/PR'ları TBD; UI sözleşmesinin APPROVED olması bunları PASS yapmaz.
