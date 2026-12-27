@@ -21,7 +21,9 @@ readonly DEVICE="${1:-}"
 grep -q "\"default\": \"$PROJECT\"" .firebaserc || fail '.firebaserc changed'
 [[ -z "${GOOGLE_APPLICATION_CREDENTIALS:-}" ]] || fail 'real credentials are set'
 [[ -x "$FIREBASE" ]] || fail 'run npm --prefix functions ci first'
-java -version 2>&1 | tee /dev/stderr | grep -q 'Temurin-25.0.5+8' ||
+java_version="$(java -version 2>&1)"
+echo "$java_version"
+[[ "$java_version" == *'Temurin-25.0.5+8'* ]] ||
   fail 'Temurin 25.0.5+8 is required on PATH'
 
 npm --prefix functions run build

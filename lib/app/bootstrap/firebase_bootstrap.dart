@@ -38,7 +38,12 @@ Future<FirebaseApp> bootstrapFirebase() async {
     projectId: const String.fromEnvironment('FIREBASE_PROJECT_ID'),
     platform: defaultTargetPlatform,
   );
-  final app = await Firebase.initializeApp(demoProjectId: localProjectId);
+  // Firestore needs the default app, but a demo app is otherwise named after
+  // its project.
+  final app = await Firebase.initializeApp(
+    name: defaultFirebaseAppName,
+    demoProjectId: localProjectId,
+  );
   if (app.options.projectId != localProjectId) {
     throw StateError('Unexpected Firebase project.');
   }
