@@ -28,3 +28,16 @@ android/key.properties
 .firebase/
 firebase-debug*.log
 node_modules/
+
+# Flutter foundation (PDD-SETUP-001)
+*.iml
+functions/lib/
+**/google-services.json
+**/GoogleService-Info.plist
+lib/firebase_options.dart
+**/local.properties
+*.env.local
+*.pem
+*.key
+*.xcuserstate
+__pycache__/

@@ -1,0 +1,156 @@
+name: Karine PDD CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: karine-pdd-ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  docs-check:
+    name: docs-check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      scope: ${{ steps.scope.outputs.scope }}
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Log environment
+        run: |
+          set -euo pipefail
+          cat /etc/os-release
+          bash --version | head -n 1
+          python3 --version
+      - name: Test check_docs
+        run: python3 -m unittest discover -s scripts -p test_check_docs.py
+      - name: Check pull request diff
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          head_sha="$(git rev-parse HEAD)"
+          echo "base=$BASE_SHA checked-out=$head_sha pr-head=$PR_HEAD_SHA"
+          scope="$(python3 scripts/check_docs.py --base "$BASE_SHA" --head "$head_sha")"
+          case "$scope" in
+            scope=docs | scope=flutter) echo "$scope" | tee -a "$GITHUB_OUTPUT" ;;
+            *) echo 'Unexpected scope output' >&2; exit 1 ;;
+          esac
+
+  flutter-check:
+    name: flutter-check
+    needs: docs-check
+    if: ${{ needs.docs-check.result == 'success' && needs.docs-check.outputs.scope == 'flutter' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      FLUTTER_VERSION: 3.47.5
+      FLUTTER_REVISION: 6a19cca56475dbfba1478ee68d7bd0c2ef891da1
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install pinned Flutter
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/flutter"
+          git init --quiet "$sdk"
+          git -C "$sdk" remote add origin https://github.com/flutter/flutter.git
+          # Flutter derives its version from the tag and its channel from the
+          # branch name, so both are set on the exact pinned revision.
+          git -C "$sdk" fetch --quiet --depth 1 origin "$FLUTTER_REVISION" \
+            "refs/tags/$FLUTTER_VERSION:refs/tags/$FLUTTER_VERSION"
+          git -C "$sdk" checkout --quiet -b stable "$FLUTTER_REVISION"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          test "$(git -C "$sdk" rev-parse "$FLUTTER_VERSION^{commit}")" = "$FLUTTER_REVISION"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Log toolchain
+        run: |
+          set -euo pipefail
+          cat /etc/os-release
+          bash --version | head -n 1
+          git rev-parse HEAD
+          flutter --version --machine
+      - name: Check Flutter
+        run: ./scripts/check_flutter.sh
+
+  backend-check:
+    name: backend-check
+    needs: docs-check
+    # N/A: there is no backend yet and check_docs.py rejects backend paths.
+    if: ${{ false }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - run: |
+          echo 'backend-check is not implemented' >&2
+          exit 1
+
+  firebase-emulator-check:
+    name: firebase-emulator-check
+    needs: docs-check
+    # N/A: there are no Firebase rules or services yet.
+    if: ${{ false }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - run: |
+          echo 'firebase-emulator-check is not implemented' >&2
+          exit 1
+
+  android-e2e:
+    name: android-e2e
+    needs: docs-check
+    # N/A: there is no E2E suite yet; the debug build is verified locally.
+    if: ${{ false }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - run: |
+          echo 'android-e2e is not implemented' >&2
+          exit 1
+
+  pdd-gate:
+    name: pdd-gate
+    needs:
+      - docs-check
+      - flutter-check
+      - backend-check
+      - firebase-emulator-check
+      - android-e2e
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Evaluate required results
+        env:
+          SCOPE: ${{ needs.docs-check.outputs.scope }}
+          DOCS: ${{ needs.docs-check.result }}
+          FLUTTER: ${{ needs.flutter-check.result }}
+          BACKEND: ${{ needs.backend-check.result }}
+          EMULATOR: ${{ needs.firebase-emulator-check.result }}
+          E2E: ${{ needs.android-e2e.result }}
+        run: |
+          set -euo pipefail
+          echo "scope=$SCOPE docs=$DOCS flutter=$FLUTTER backend=$BACKEND emulator=$EMULATOR e2e=$E2E"
+          case "$SCOPE" in
+            flutter) expected_flutter=success ;;
+            docs) expected_flutter=skipped ;;
+            *) echo 'Missing or invalid scope' >&2; exit 1 ;;
+          esac
+          test "$DOCS" = success
+          test "$FLUTTER" = "$expected_flutter"
+          test "$BACKEND" = skipped
+          test "$EMULATOR" = skipped
+          test "$E2E" = skipped
+          echo 'PDD GATE OK'
