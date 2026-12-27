@@ -6,22 +6,44 @@ Geliştirme Prompt Driven Development (PDD) yaklaşımıyla yürütülür. Gerek
 
 ## Durum
 
-Flutter temelinin (PDD-SETUP-001) üzerinde Karine marka varlıkları ve oturum ekranlarının yerel önizlemesi (PDD-UI-001) vardır: `/login`, `/register`, `/forgot-password` ve statik koyu açılış görünümü `/launch`. Formlar doldurulabilir ve ekranlar arasında gezilebilir. Giriş, kayıt ve şifre sıfırlama işlemleri henüz yoktur, bu yüzden gönderme butonları kapalıdır. Firebase bağlantısı ve dağıtım da yoktur. Uygulama yalnız debug modunda açılır; release ve profile başlatması bilinçli olarak `StateError` verir.
+E-posta ve şifreyle kayıt, profil oluşturma, e-posta doğrulama, giriş, oturumun korunması, şifre sıfırlama ve çıkış çalışır (PDD-AUTH-001). Uygulama gerçek Firebase SDK'larını kullanır, ancak yalnız bilgisayardaki Firebase Emulator Suite'e bağlanır; canlı bir Firebase projesi yoktur ve gerçek e-posta gönderilmez. Giriş sonrasında açılan `/home` geçici bir ekrandır, Home görevi onu değiştirecek.
+
+Uygulama yalnız debug modunda ve aşağıdaki iki `--dart-define` değeriyle açılır. Değerler eksik veya farklıysa Firebase'e bağlanmadan `StateError` verir. Fiziksel cihaz desteklenmez.
 
 ## Kurulum
 
-Gereken sürümler `toolchain.json` dosyasındadır: Flutter 3.47.5 stable (Dart 3.13.4), Android SDK 36 ve NDK 28.2.13676358, JDK 17, iOS için macOS ve Xcode. Kalite scriptleri macOS ve Linux'ta çalışır; doküman kontrolü Python 3.12 veya üstünü ister.
+Gereken sürümler `toolchain.json` dosyasındadır: Flutter 3.47.5 stable (Dart 3.13.4), Android SDK 36 ve NDK 28.2.13676358, Gradle için JDK 17 veya 21, iOS için macOS ve Xcode. Backend için Node 22.24.0 (npm 10.9.9), emülatörler için `PATH` üzerinde Temurin 25.0.5+8 gerekir. Kalite scriptleri macOS ve Linux'ta çalışır; doküman kontrolü Python 3.12 veya üstünü ister.
 
 ```sh
 flutter pub get --enforce-lockfile
-flutter run
+npm --prefix functions ci
+npm --prefix functions run build
 ```
 
-Uygulama giriş ekranıyla açılır. Statik açılış görünümü ayrı bir çalıştırmayla görülür:
+## Yerel çalıştırma
+
+Birinci terminalde emülatörler:
 
 ```sh
-flutter run --dart-define=KARINE_PREVIEW_LAUNCH=true
+./functions/node_modules/.bin/firebase emulators:start --project demo-karine-test --only auth,firestore,functions,storage
 ```
+
+İkinci terminalde, emülatörler her başladığında bir kez, sistem ayarı belgesi (`app_config/mobile`) oluşturulur. Bu belge yoksa uygulama Home ekranını açmaz. Var olan belge değiştirilmez.
+
+```sh
+GCLOUD_PROJECT=demo-karine-test \
+FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 \
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 \
+npm --prefix functions run seed:local
+```
+
+Ardından uygulama, iOS simülatöründe veya Android emülatöründe:
+
+```sh
+flutter run -d DEVICE_ID --dart-define=APP_ENV=local --dart-define=FIREBASE_PROJECT_ID=demo-karine-test
+```
+
+Doğrulama ve şifre sıfırlama bağlantıları e-postayla gelmez: emülatör onları birinci terminale yazar, hesaplar <http://127.0.0.1:4000/auth> adresinde görünür. Emülatörler kapanınca bütün veriler silinir.
 
 Logo SVG'leri `docs/design-reference/` kaynaklarıyla, Inter ve Playfair Display fontları sabitlenmiş Google Fonts commit'iyle bayt düzeyinde aynıdır; `check_toolchain.dart` hash'lerini doğrular. Font lisansları (SIL OFL) `assets/fonts/` altındadır.
 
@@ -29,13 +51,20 @@ Logo SVG'leri `docs/design-reference/` kaynaklarıyla, Inter ve Playfair Display
 
 ```sh
 ./scripts/check_flutter.sh
+./scripts/check_backend.sh
+./scripts/check_emulator.sh
+./scripts/check_emulator.sh DEVICE_ID
 python3 -m unittest discover -s scripts -p test_check_docs.py
 python3 scripts/check_docs.py --base <base SHA> --head <head SHA>
-flutter build apk --debug --no-pub
-flutter build ios --simulator --debug --no-pub
+flutter build apk --debug --no-pub --dart-define=APP_ENV=local --dart-define=FIREBASE_PROJECT_ID=demo-karine-test
+flutter build ios --simulator --debug --no-pub --dart-define=APP_ENV=local --dart-define=FIREBASE_PROJECT_ID=demo-karine-test
 ```
 
-`check_flutter.sh` sürüm ve lock kontrolünü, formatı, analizi, mimari kontrolü ve Flutter testlerini çalıştırır; CI aynı scripti kullanır. Native derlemeler CI'da değil, yerelde çalıştırılır.
+- `check_flutter.sh`: sürüm ve lock kontrolü, format, analiz, mimari kontrolü, Flutter testleri ve domain/core için %80 coverage sınırı.
+- `check_backend.sh`: temiz `npm ci`, tip kontrolü, lint, birim testleri (%80 sınırı) ve derleme.
+- `check_emulator.sh`: kural ve callable testleri; cihaz kimliği verilirse uçtan uca hesap akışı o cihazda çalışır.
+
+CI aynı scriptleri kullanır. Android uçtan uca testi CI'da gerçek bir Android emülatöründe, iOS testi yerelde macOS üzerinde çalışır.
 
 ## Geliştirme akışı
 

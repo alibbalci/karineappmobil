@@ -18,9 +18,6 @@ final class AuthLayout extends StatelessWidget {
     this.showBackHeader = false,
   });
 
-  static const previewNotice =
-      'Yerel önizleme — hesap işlemleri henüz etkin değil.';
-
   final String title;
   final Widget child;
   final bool showBanner;
@@ -155,6 +152,48 @@ final class _LogoBanner extends StatelessWidget {
         height: 128,
         fit: BoxFit.contain,
         excludeFromSemantics: true,
+      ),
+    );
+  }
+}
+
+/// The result of an operation, announced when it appears.
+final class AuthNotice extends StatelessWidget {
+  const AuthNotice({super.key, required this.text, this.isError = false});
+
+  final String text;
+  final bool isError;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Semantics(
+        liveRegion: true,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: isError
+                ? KarineColors.errorSurface
+                : KarineColors.successSurface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: isError
+                  ? KarineColors.errorOutline
+                  : KarineColors.successOutline,
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Text(
+              text,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: isError
+                    ? KarineColors.errorText
+                    : KarineColors.successText,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

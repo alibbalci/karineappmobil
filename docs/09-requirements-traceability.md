@@ -173,3 +173,29 @@ Kesin dosyalar, test adları ve fixture'lar görev promptu Bölüm 9'dadır. Mev
 | TC-UI-FOUNDATION-009 | NFR-028 (kısmi), NFR-031/032/035/036 | `scripts/check_flutter.sh`, `scripts/test_check_docs.py`, `scripts/check_docs.py`, iki debug build, simülatör, CI | Tüm komutlar exit 0; giriş, kayıt ve açılış görüntüleri | APPROVED / sonuç görev PR'ında |
 
 Test edilen SHA, komut çıktıları, exit code, CI koşumu ve simülatör görüntüleri görev PR'ının açıklamasındadır. Kurulum ekranı kaldırıldığı için TC-SETUP-001–006 satırları yalnız PDD-SETUP-001 sürümünün tarihsel kaydıdır; yukarıdaki testler onların yeniden koşumu sayılmaz.
+
+## PDD-AUTH-001 — Firebase e-posta kimlik doğrulama ve kayıt
+
+[Görev promptu](prompts/auth/01-firebase-email-auth.md) v1.1 (v1.0 üzerine yalnız Node 22 uyumlu iki test paketi), proje sahibinin 27 Aralık 2026 tarihli yürütme talimatıyla `feature/firebase-auth` branch'inde uygulandı. Bütün kanıt yerel `demo-karine-test` emülatörlerine aittir; fixture PDD-08 3.1 ve prompt Bölüm 8'dir.
+
+| İlgili test ID | Test dosyası | Kapsam | Koşum |
+|---|---|---|---|
+| TC-AUTH-007–015; SEC-AUTH-TC-001–005; UI-AUTH-TC-006–007 | `test/features/auth/domain/auth_validation_test.dart` (6 test) | Kod noktası sınırları, Unicode boşluk, kontrol karakteri, kullanıcı adı, e-posta ve parola bileşimi | PASS; SEC-AUTH-TC-001 sağlayıcı politikası NOT RUN |
+| SEC-AUTH-TC-009/015; API-AUTH-TC-014–015; UI-AUTH-TC-010–011 | `test/features/auth/domain/verification_cooldown_test.dart` (6 test) | 59/60 sn, yeniden açılış, ayrı UID, başarısız ve paralel gönderim, geri alınan saat, depolama hatası | PASS |
+| TC-AUTH-001/003/016–017; SEC-AUTH-TC-007/008/012/014 | `test/features/auth/domain/resolve_access_test.dart` (10 test) | Bütün erişim kararları, güncelleme/bakım önceliği, eksik yanıtta Home kapalı, eski UID reddi | PASS |
+| API-AUTH-TC-006/007/009; SEC-AUTH-TC-010 | `test/features/auth/data/auth_data_test.dart` (8 test) | İstek ve yanıt zarfı, DTO reddi, güvenli hata eşlemesi, hesap varlığı ayrımı yok | PASS |
+| UI-AUTH-TC-002–020; SEC-AUTH-TC-006/008/010/015; TC-UI-FOUNDATION-001–006 regresyonu | `test/features/auth/auth_flow_test.dart` | Sahte repository ile bütün ekran akışları, tek istek, aynı UUID ile tekrar, 320 dp ve 1.3 yazı | PASS |
+| UI-AUTH-TC-001–002/014; TC-AUTH-001/003 | `test/app/app_router_test.dart`, `test/app/firebase_bootstrap_test.dart` | Her karar için izinli rota, sorgu/fragment/derin link, öne gelince yeniden kontrol, ortam guard'ı | PASS |
+| SEC-AUTH-TC-003–005/007–008/011/014; API-AUTH-TC-001–004/006/007/009 | `functions/test/unit/{auth_validation,auth_state,contract_keys}.test.ts` (74 test) | Sunucu doğrulaması, katı zarf, PDD-10 hash vektörleri, oturum önceliği, güvenli hata ve log | PASS |
+| API-AUTH-TC-001–004/006–009; SEC-AUTH-TC-006–008/011; TC-AUTH-004–005 | `functions/test/integration/auth.test.ts` (10 test) | Gerçek Auth, Functions ve Firestore emülatörü: atomik kayıt, yarış, tekrar, enjeksiyon, tutarsızlık, iptal | PASS (emülatör) |
+| TC-AUTH-002; SEC-RULES ilgili satırlar | `functions/test/rules/auth.rules.test.ts` (27 test) | Dokuz FX-AUTH fixture'ı yalnız `app_config/mobile` okur; diğer Firestore ve Storage erişimi kapalı | PASS (emülatör) |
+| E2E-TC-001; FR-AUTH-001–007/009 | `integration_test/auth_flow_test.dart`: `account lifecycle on the local emulators` | Kayıt, doğrulama, Home, çıkış, giriş, sıfırlama ve ad çakışması gerçek uygulamada | sonuç görev PR'ında (iOS simülatörü ve CI Android emülatörü) |
+| NFR-028 (kısmi)/030–032/035/036 | `scripts/check_*.sh`, `scripts/check_*.dart`, `scripts/check_docs.py`, CI | Yeni mimari graph, pinler, dört kapsam ve altı CI işi | sonuç görev PR'ında |
+
+Aşağıdakiler bu görevle kapanmaz ve NOT RUN / açık kalır:
+
+- API-AUTH-TC-005 (`startPracticeSession` henüz yok), API-AUTH-TC-010/011 ve SEC-AUTH-TC-013 (hesap silme), UI-AUTH-TC-021–023 (açılış animasyonu).
+- API-AUTH-TC-013 ve SEC-AUTH-TC-001'in sağlayıcı kısmı: gerçek Firebase parola politikası, e-posta teslimi, enumeration koruması ve platform düzeyinde token iptali.
+- App Check zorunluluğu, admin provisioning, gerçek dev/prod projesi ve cloud region seçimi.
+
+Test edilen SHA, komutlar, exit code, sayılar, coverage, CI bağlantısı ve simülatör görüntüleri görev PR'ının açıklamasındadır. `auth_preview_test.dart` kaldırıldı; TC-UI-FOUNDATION-001–006 denetimleri `auth_flow_test.dart` içinde sürer, 007 ve 008 güncel dosyalarındadır.

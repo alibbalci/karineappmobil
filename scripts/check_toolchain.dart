@@ -4,6 +4,8 @@ import 'dart:io';
 const _flutterVersion = '3.47.5';
 const _flutterRevision = '6a19cca56475dbfba1478ee68d7bd0c2ef891da1';
 const _dartVersion = '3.13.4';
+const _nodeVersion = '22.24.0';
+const _npmVersion = '10.9.9';
 const _appId = 'tr.com.karineapp.mobile';
 const _distributionSha256 =
     '69da9326e9172e435e986b750a438985ebd0b5ba2b908150f4e04b3be18f15d1';
@@ -26,6 +28,13 @@ const Map<String, Map<String, Object>> _toolchain = {
     'jvmTarget': 17,
   },
   'ios': {'bundleId': _appId, 'deploymentTarget': '15.0'},
+  'backend': {
+    'node': _nodeVersion,
+    'npm': _npmVersion,
+    'firebaseTools': '15.40.0',
+    'emulatorJava': 'Temurin 25.0.5+8',
+    'project': 'demo-karine-test',
+  },
 };
 
 const _pubspec = '''
@@ -42,8 +51,16 @@ dependencies:
   flutter_riverpod: 3.5.0
   go_router: 18.2.1
   flutter_svg: 2.6.0
+  firebase_core: 5.3.0
+  firebase_auth: 7.2.0
+  cloud_firestore: 7.3.0
+  cloud_functions: 7.2.0
+  flutter_secure_storage: 11.2.0
+  uuid: 4.7.0
 dev_dependencies:
   flutter_test:
+    sdk: flutter
+  integration_test:
     sdk: flutter
   flutter_lints: 6.0.0
 flutter:
@@ -67,7 +84,39 @@ const Map<String, (String, String)> _lockedDirectPackages = {
   'flutter_riverpod': ('direct main', '3.5.0'),
   'go_router': ('direct main', '18.2.1'),
   'flutter_svg': ('direct main', '2.6.0'),
+  'firebase_core': ('direct main', '5.3.0'),
+  'firebase_auth': ('direct main', '7.2.0'),
+  'cloud_firestore': ('direct main', '7.3.0'),
+  'cloud_functions': ('direct main', '7.2.0'),
+  'flutter_secure_storage': ('direct main', '11.2.0'),
+  'uuid': ('direct main', '4.7.0'),
   'flutter_lints': ('direct dev', '6.0.0'),
+};
+
+/// The only direct npm packages, at exactly these versions.
+const Map<String, Map<String, String>> _npmPackages = {
+  'dependencies': {'firebase-admin': '14.7.0', 'firebase-functions': '7.4.1'},
+  'devDependencies': {
+    '@firebase/rules-unit-testing': '5.0.1',
+    '@types/node': '22.20.8',
+    '@vitest/coverage-v8': '5.1.2',
+    'eslint': '10.17.0',
+    'firebase': '12.19.0',
+    'firebase-tools': '15.40.0',
+    'prettier': '3.10.3',
+    'typescript': '6.0.3',
+    'typescript-eslint': '8.77.0',
+    'vitest': '5.1.2',
+  },
+};
+
+/// The emulators listen on the loopback address and on fixed ports only.
+const Map<String, int> _emulatorPorts = {
+  'auth': 9099,
+  'firestore': 8080,
+  'functions': 5001,
+  'storage': 9199,
+  'ui': 4000,
 };
 
 /// Binary and verbatim files whose bytes are pinned by the approved prompts.
@@ -106,11 +155,11 @@ const _requiredFiles = [
   'ios/Runner.xcworkspace/contents.xcworkspacedata',
 ];
 
-/// Service configuration, credentials and signing material that must not
-/// exist anywhere in the foundation, even as ignored files.
+/// Real service configuration, credentials and signing material that must
+/// not exist anywhere in the repository, even as ignored files.
 final RegExp _forbiddenFile = RegExp(
   r'(^|/)(google-services\.json|GoogleService-Info\.plist|'
-  r'firebase_options\.dart|firebase\.json|\.firebaserc|key\.properties|'
+  r'firebase_options\.dart|key\.properties|'
   r'serviceAccountKey\.json|\.env(\.(?!example$)[^/]*)?)$|'
   r'\.(jks|keystore|p12|pem|key|mobileprovision|entitlements)$|'
   r'-service-account\.json$',
@@ -136,6 +185,7 @@ Future<void> main(List<String> arguments) async {
 
   _checkToolchainJson();
   _checkPubspec();
+  _checkBackend();
   _checkAndroid();
   _checkIos();
   _requiredFiles.forEach(_read);
@@ -190,17 +240,23 @@ void _expectAbsent(String path, String source, String text) {
   }
 }
 
-void _checkToolchainJson() {
-  const path = 'toolchain.json';
-  final Object? decoded;
+/// Reads a JSON object; anything else is reported and returned as null.
+Map<String, Object?>? _readJson(String path) {
   try {
-    decoded = jsonDecode(_read(path));
+    if (jsonDecode(_read(path)) case final Map<String, Object?> decoded) {
+      return decoded;
+    }
+    _errors.add('$path: invalid-shape');
   } on FormatException {
     _errors.add('$path: invalid-json');
-    return;
   }
-  if (decoded is! Map<String, Object?>) {
-    _errors.add('$path: invalid-shape');
+  return null;
+}
+
+void _checkToolchainJson() {
+  const path = 'toolchain.json';
+  final decoded = _readJson(path);
+  if (decoded == null) {
     return;
   }
   _expect('$path keys', _toolchain.keys.join(', '), decoded.keys.join(', '));
@@ -225,6 +281,14 @@ void _checkPubspec() {
   if (_read('pubspec.yaml') != _pubspec) {
     _errors.add('pubspec.yaml: differs from the approved manifest');
   }
+  const providers = 'lib/app/di/auth_providers.dart';
+  _expectCaptures(
+    providers,
+    _read(providers),
+    'build number',
+    r'^const appBuildNumber = (\d+);$',
+    [RegExp(r'version: .*\+(\d+)\n').firstMatch(_pubspec)!.group(1)!],
+  );
   const path = 'pubspec.lock';
   final lock = _read(path);
   for (final MapEntry(key: name, value: (kind, version))
@@ -254,6 +318,55 @@ void _checkPubspec() {
   _expectCaptures(path, lock, 'flutter constraint', r'^  flutter: "([^"]+)"$', [
     '>=3.47.5 <3.47.6',
   ]);
+}
+
+void _checkBackend() {
+  _expect('.nvmrc', _nodeVersion, _read('.nvmrc').trim());
+
+  const path = 'functions/package.json';
+  final manifest = _readJson(path) ?? const {};
+  _expect('$path engines', '{node: 22}', '${manifest['engines']}');
+  _expect('$path npm', 'npm@$_npmVersion', manifest['packageManager']);
+  _expect('$path type', 'commonjs', manifest['type']);
+  const lockPath = 'functions/package-lock.json';
+  final locked = switch (_readJson(lockPath)?['packages']) {
+    final Map<String, Object?> packages => packages,
+    _ => const <String, Object?>{},
+  };
+  for (final MapEntry(key: group, value: expected) in _npmPackages.entries) {
+    _expect('$path $group', '$expected', '${manifest[group]}');
+    for (final MapEntry(key: name, value: version) in expected.entries) {
+      final entry = locked['node_modules/$name'];
+      _expect(
+        '$lockPath $name',
+        version,
+        entry is Map<String, Object?> ? entry['version'] : null,
+      );
+    }
+  }
+
+  _expect(
+    '.firebaserc',
+    '{projects: {default: demo-karine-test}}',
+    '${_readJson('.firebaserc')}',
+  );
+  final emulators = _readJson('firebase.json')?['emulators'];
+  if (emulators is! Map<String, Object?>) {
+    _errors.add('firebase.json emulators: invalid-shape');
+    return;
+  }
+  _expect(
+    'firebase.json emulators',
+    {..._emulatorPorts.keys, 'singleProjectMode'}.length,
+    emulators.length,
+  );
+  for (final MapEntry(key: name, value: port) in _emulatorPorts.entries) {
+    final emulator = emulators[name];
+    final address = emulator is Map<String, Object?>
+        ? '${emulator['host']}:${emulator['port']}'
+        : null;
+    _expect('firebase.json $name', '127.0.0.1:$port', address);
+  }
 }
 
 void _checkAndroid() {
@@ -306,6 +419,8 @@ void _checkAndroid() {
     'Karine',
   ]);
   _expectAbsent(manifest, main, '<uses-permission');
+  _expectAbsent(manifest, main, 'networkSecurityConfig');
+  _expectAbsent(manifest, main, 'usesCleartextTraffic');
   const internetOnly = ['android.permission.INTERNET'];
   for (final variant in ['debug', 'profile']) {
     final path = 'android/app/src/$variant/AndroidManifest.xml';
@@ -317,6 +432,17 @@ void _checkAndroid() {
       internetOnly,
     );
   }
+
+  // Cleartext exists only for the emulator host of a debug build.
+  const network = 'android/app/src/debug/res/xml/network_security_config.xml';
+  _expectCaptures(
+    network,
+    _read(network),
+    'cleartext hosts',
+    r'<domain includeSubdomains="false">([^<]*)</domain>',
+    ['10.0.2.2'],
+  );
+  _expectAbsent(network, _read(network), '<base-config');
 
   const wrapper = 'android/gradle/wrapper/gradle-wrapper.properties';
   final properties = _read(wrapper);
@@ -378,6 +504,7 @@ void _checkIos() {
     );
   }
   _expectAbsent(plist, info, 'UsageDescription');
+  _expectAbsent(plist, info, 'NSAppTransportSecurity');
 }
 
 void _checkForbiddenFiles(Directory directory) {

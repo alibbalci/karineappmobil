@@ -1,7 +1,7 @@
 """Checks a pull request diff and prints its scope (PDD-SETUP-001, 7.3).
 
-stdout carries only `scope=docs` or `scope=flutter`; everything else goes to
-stderr. Exit codes: 0 pass, 1 check failure, 2 invalid arguments.
+stdout carries only `scope=` with docs, flutter, backend or full; everything
+else goes to stderr. Exit codes: 0 pass, 1 check failure, 2 invalid arguments.
 """
 
 import argparse
@@ -18,24 +18,46 @@ DOCS_FILES = {
     ".github/pull_request_template.md",
 }
 DOCS_PREFIXES = ("docs/",)
+AUTH = "lib/features/auth/"
 FLUTTER_FILES = {
     ".metadata",
-    ".gitignore",
     "pubspec.yaml",
     "pubspec.lock",
     "analysis_options.yaml",
-    "toolchain.json",
     "lib/main.dart",
     "lib/app/app.dart",
+    "lib/app/bootstrap/firebase_bootstrap.dart",
+    "lib/app/di/auth_providers.dart",
     "lib/app/routing/app_router.dart",
-    # Removed by PDD-UI-001; the deletion is part of its diff.
-    "lib/app/foundation/foundation_status_page.dart",
-    "lib/features/auth/presentation/pages/forgot_password_page.dart",
-    "lib/features/auth/presentation/pages/launch_page.dart",
-    "lib/features/auth/presentation/pages/login_page.dart",
-    "lib/features/auth/presentation/pages/register_page.dart",
-    "lib/features/auth/presentation/widgets/auth_field.dart",
-    "lib/features/auth/presentation/widgets/auth_layout.dart",
+    "lib/core/errors/app_error_code.dart",
+    "lib/core/errors/app_failure.dart",
+    "lib/core/errors/result.dart",
+    AUTH + "data/datasources/auth_remote_data_source.dart",
+    AUTH + "data/datasources/secure_verification_cooldown_store.dart",
+    AUTH + "data/mappers/auth_failure_mapper.dart",
+    AUTH + "data/mappers/auth_mapper.dart",
+    AUTH + "data/models/auth_dto.dart",
+    AUTH + "data/models/callable_envelope.dart",
+    AUTH + "data/repositories/auth_repository_impl.dart",
+    AUTH + "domain/entities/app_config.dart",
+    AUTH + "domain/entities/auth_session.dart",
+    AUTH + "domain/entities/registration_input.dart",
+    AUTH + "domain/entities/session_access.dart",
+    AUTH + "domain/repositories/auth_repository.dart",
+    AUTH + "domain/usecases/auth_actions.dart",
+    AUTH + "domain/usecases/auth_validation.dart",
+    AUTH + "domain/usecases/resolve_access.dart",
+    AUTH + "domain/usecases/verification_cooldown.dart",
+    AUTH + "presentation/controllers/auth_controller.dart",
+    AUTH + "presentation/pages/auth_blocked_page.dart",
+    AUTH + "presentation/pages/forgot_password_page.dart",
+    AUTH + "presentation/pages/launch_page.dart",
+    AUTH + "presentation/pages/login_page.dart",
+    AUTH + "presentation/pages/register_page.dart",
+    AUTH + "presentation/pages/verify_email_page.dart",
+    AUTH + "presentation/widgets/auth_field.dart",
+    AUTH + "presentation/widgets/auth_layout.dart",
+    "lib/features/home/presentation/pages/home_entry_page.dart",
     "lib/shared/theme/karine_colors.dart",
     "lib/shared/theme/karine_theme.dart",
     "lib/shared/widgets/karine_brand.dart",
@@ -47,17 +69,55 @@ FLUTTER_FILES = {
     "assets/fonts/PlayfairDisplay.ttf",
     "assets/fonts/PlayfairDisplay-OFL.txt",
     "scripts/check_architecture.dart",
-    "scripts/check_toolchain.dart",
-    "scripts/check_docs.py",
-    "scripts/test_check_docs.py",
     "scripts/check_flutter.sh",
-    "test/app/foundation_status_test.dart",
     "test/app/app_router_test.dart",
+    "test/app/firebase_bootstrap_test.dart",
     "test/architecture/check_architecture_test.dart",
+    "test/features/auth/auth_fakes.dart",
+    "test/features/auth/auth_flow_test.dart",
+    # Replaced by auth_flow_test.dart; the deletion is part of its diff.
     "test/features/auth/auth_preview_test.dart",
-    ".github/workflows/ci.yml",
+    "test/features/auth/data/auth_data_test.dart",
+    "test/features/auth/domain/auth_validation_test.dart",
+    "test/features/auth/domain/resolve_access_test.dart",
+    "test/features/auth/domain/verification_cooldown_test.dart",
 }
 FLUTTER_PREFIXES = ("android/", "ios/")
+BACKEND_FILES = {
+    ".firebaserc",
+    ".nvmrc",
+    "firebase.json",
+    "firestore.indexes.json",
+    "firestore.rules",
+    "storage.rules",
+    "functions/.prettierignore",
+    "functions/.prettierrc.json",
+    "functions/eslint.config.mjs",
+    "functions/package-lock.json",
+    "functions/package.json",
+    "functions/scripts/seed_local.ts",
+    "functions/src/index.ts",
+    "functions/tsconfig.json",
+    "functions/tsconfig.test.json",
+    "functions/vitest.config.ts",
+    "scripts/check_backend.sh",
+    "scripts/check_emulator.sh",
+}
+BACKEND_SOURCE = re.compile(
+    r"functions/(?:src/core/(?:auth|contract|errors|keys)"
+    r"|src/features/auth/(?:application|data|domain|presentation)"
+    r"|test/(?:fixtures|integration|rules|unit))/[a-z_.-]+\.ts"
+)
+# These change what both sides or the checks themselves accept.
+FULL_FILES = {
+    ".github/workflows/ci.yml",
+    ".gitignore",
+    "integration_test/auth_flow_test.dart",
+    "scripts/check_docs.py",
+    "scripts/check_toolchain.dart",
+    "scripts/test_check_docs.py",
+    "toolchain.json",
+}
 # Verbatim upstream licenses with trailing spaces; check_toolchain.dart pins
 # their bytes, so only these two files skip the whitespace check.
 VERBATIM_FILES = (
@@ -110,21 +170,27 @@ def split_paths(output):
 
 
 def classify(paths):
-    """Returns the scope, or fails when any path is outside this foundation."""
+    """Returns the scope, or fails when any path is outside the approved prompts."""
     if not paths:
         raise CheckError("no changed files")
-    scope = "docs"
+    sides = set()
     unknown = []
     for path in paths:
         if path in DOCS_FILES or path.startswith(DOCS_PREFIXES):
             continue
-        if path in FLUTTER_FILES or path.startswith(FLUTTER_PREFIXES):
-            scope = "flutter"
+        if path in FULL_FILES:
+            sides |= {"flutter", "backend"}
+        elif path in FLUTTER_FILES or path.startswith(FLUTTER_PREFIXES):
+            sides.add("flutter")
+        elif path in BACKEND_FILES or BACKEND_SOURCE.fullmatch(path):
+            sides.add("backend")
         else:
             unknown.append(path)
     if unknown:
         raise CheckError("out of scope: " + ", ".join(sorted(unknown)))
-    return scope
+    if len(sides) > 1:
+        return "full"
+    return sides.pop() if sides else "docs"
 
 
 def markdown_links(text):

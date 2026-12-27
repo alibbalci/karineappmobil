@@ -1,0 +1,74 @@
+import type { FunctionsErrorCode } from 'firebase-functions/v2/https';
+
+/** Wire application codes of PDD-11 2.4 and 5.2 used by the auth callables. */
+export type AppCode =
+  | 'AUTH_REQUIRED'
+  | 'SESSION_INVALID'
+  | 'ACCOUNT_SUSPENDED'
+  | 'ACCOUNT_DELETING'
+  | 'ROLE_NOT_ALLOWED'
+  | 'INVALID_INPUT'
+  | 'INVALID_CONTRACT_VERSION'
+  | 'USERNAME_TAKEN'
+  | 'PROFILE_ALREADY_CREATED'
+  | 'OPERATION_ID_REUSED'
+  | 'TEMPORARILY_UNAVAILABLE'
+  | 'INTERNAL_ERROR';
+
+export const TRANSPORT_CODES: Readonly<Record<AppCode, FunctionsErrorCode>> = {
+  AUTH_REQUIRED: 'unauthenticated',
+  SESSION_INVALID: 'unauthenticated',
+  ACCOUNT_SUSPENDED: 'permission-denied',
+  ACCOUNT_DELETING: 'permission-denied',
+  ROLE_NOT_ALLOWED: 'permission-denied',
+  INVALID_INPUT: 'invalid-argument',
+  INVALID_CONTRACT_VERSION: 'invalid-argument',
+  USERNAME_TAKEN: 'already-exists',
+  PROFILE_ALREADY_CREATED: 'already-exists',
+  OPERATION_ID_REUSED: 'failed-precondition',
+  TEMPORARILY_UNAVAILABLE: 'unavailable',
+  INTERNAL_ERROR: 'internal',
+};
+
+export interface AppErrorDetails {
+  readonly appCode: AppCode;
+  readonly operationId: string | null;
+  readonly fieldErrors: Readonly<Record<string, string>>;
+  readonly retryAfterSeconds: number | null;
+}
+
+/** An expected refusal. It carries only fixed codes, never user input. */
+export class AppError extends Error {
+  readonly code: AppCode;
+  readonly fieldErrors: Readonly<Record<string, string>>;
+
+  constructor(code: AppCode, fieldErrors: Readonly<Record<string, string>> = {}) {
+    super(code);
+    this.name = 'AppError';
+    this.code = code;
+    this.fieldErrors = fieldErrors;
+  }
+
+  toDetails(operationId: string | null): AppErrorDetails {
+    return {
+      appCode: this.code,
+      operationId,
+      fieldErrors: this.fieldErrors,
+      retryAfterSeconds: null,
+    };
+  }
+}
+
+/** gRPC status codes of Firestore failures that a later retry may clear. */
+const TRANSIENT_GRPC_CODES: ReadonlySet<unknown> = new Set([4, 8, 10, 14]);
+
+/** Maps anything thrown to a safe error; the original text is dropped. */
+export function toAppError(error: unknown): AppError {
+  if (error instanceof AppError) {
+    return error;
+  }
+  const code = error instanceof Error && 'code' in error ? error.code : undefined;
+  return new AppError(
+    TRANSIENT_GRPC_CODES.has(code) ? 'TEMPORARILY_UNAVAILABLE' : 'INTERNAL_ERROR',
+  );
+}

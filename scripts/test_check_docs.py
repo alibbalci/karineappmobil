@@ -92,6 +92,30 @@ class CheckDocsTest(unittest.TestCase):
         )
         self.assert_scope(self.run_check(head), "flutter")
 
+    def test_backend_scope(self):
+        head = self.commit(
+            {
+                "docs/guide.md": "# Guide\n\nUpdated.\n",
+                "firestore.rules": "// fixture\n",
+                "functions/src/index.ts": "// fixture\n",
+                "functions/src/features/auth/domain/profile-input.ts": "// x\n",
+                "functions/test/integration/auth.test.ts": "// fixture\n",
+            }
+        )
+        self.assert_scope(self.run_check(head), "backend")
+
+    def test_full_scope(self):
+        for files in (
+            ("lib/main.dart", "functions/src/index.ts"),
+            (".github/workflows/ci.yml",),
+            ("integration_test/auth_flow_test.dart",),
+            ("scripts/check_docs.py", "docs/guide.md"),
+        ):
+            with self.subTest(files=files):
+                base = self.git("rev-parse", "HEAD")
+                head = self.commit({path: f"{files}\n" for path in files})
+                self.assert_scope(self.run_check(head, base), "full")
+
     def test_approved_assets_pass(self):
         head = self.commit(
             {
@@ -115,16 +139,21 @@ class CheckDocsTest(unittest.TestCase):
 
     def test_unknown_path_fails(self):
         for path in (
-            "functions/src/index.ts",
-            "firebase.json",
-            "firestore.rules",
-            "storage.rules",
+            "functions/.env.local",
+            "functions/lib/index.js",
+            "functions/src/core/other/x.ts",
+            "functions/src/features/practice/domain/x.ts",
+            "functions/src/features/auth/domain/x.js",
+            "functions/service.json",
+            "database.rules.json",
             "integration_test/app_test.dart",
             "assets/logo.svg",
             "assets/brand/app-icon-dark.svg",
             "assets/fonts/Other.ttf",
             "lib/features/evil.dart",
             "lib/features/auth/data/auth_repository_impl.dart",
+            "lib/firebase_options.dart",
+            "google-services.json",
         ):
             with self.subTest(path=path):
                 base = self.git("rev-parse", "HEAD")

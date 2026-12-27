@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Görev | PDD-AUTH-001 |
-| Sürüm | 1.0 |
+| Sürüm | 1.1 |
 | Durum | APPROVED — 27 Aralık 2026; yalnız local geliştirme, proje sahibinin exact SHA ile yürütme talimatı gerekli |
 | Tasarım başlangıç SHA | 132ad8d6ab9d945d4a4c0103e76d518f2dcd580d (PR #13 sonrası main) |
 | Branch | feature/firebase-auth |
@@ -27,7 +27,8 @@ Flutter 3.47.5 revision 6a19cca56475dbfba1478ee68d7bd0c2ef891da1 / Dart 3.13.4; 
 
 Node 22.24.0/npm 10.9.9, .nvmrc=22.24.0; emulator Java Temurin 25.0.5+8; Gradle önceki başarılı JDK 21 koşumuyla ayrı tutulur (JVM target 17 korunur). İzole proje/CI PATH; global kaldırma/yükseltme yok. PDD-10 §5.3 CommonJS Node16 module/target ES2022 ve tüm strict flags. functions/package.json engines.node="22", packageManager="npm@10.9.9", main=lib/index.js.
 - Runtime: firebase-functions 7.4.1, firebase-admin 14.7.0.
-- Dev: firebase-tools 15.40.0, typescript 6.0.3, @types/node 22.20.8, vitest 5.1.2, @vitest/coverage-v8 5.1.2, @firebase/rules-unit-testing 6.0.0, firebase 13.5.1, eslint 10.17.0, typescript-eslint 8.77.0, prettier 3.10.3.
+- Dev: firebase-tools 15.40.0, typescript 6.0.3, @types/node 22.20.8, vitest 5.1.2, @vitest/coverage-v8 5.1.2, @firebase/rules-unit-testing 5.0.1, firebase 12.19.0, eslint 10.17.0, typescript-eslint 8.77.0, prettier 3.10.3.
+- v1.1 değişikliği (27 Aralık 2026, proje sahibi kararı): v1.0'daki @firebase/rules-unit-testing 6.0.0 ve firebase 13.5.1 paketleri Node >=24.12 ister; sabitlenen Node 22.24.0 ile `EBADENGINE` uyarısı verirler. İkisi yalnız test paketidir ve Node 22'yi destekleyen birlikte uyumlu sürümlere indirildi. Node, runtime paketleri ve diğer pinler aynıdır.
 - Registry/peer/engine ve native uyumu doğrula. Bunlar PDD-10 pinli adaylar; başka sürüm zorunlu olursa somut blocker ve en küçük öneri. Audit sonucu saklanmaz; güvenlik/uyumluluk değişikliği yeni explicit karar. No --force, --legacy-peer-deps, auto-upgrade veya extra runtime framework.
 - npm install sadece bu ilk lock oluşturma; sonra npm --prefix functions ci. Build çıktısı/cache/credentials ignored.
 
