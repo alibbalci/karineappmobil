@@ -4,7 +4,7 @@
 |---|---|
 | Görev | PDD-UI-001 |
 | Sürüm | 1.0 |
-| Durum | DRAFT — proje sahibinin bu görevi yürütme talimatıyla APPROVED yapılır |
+| Durum | APPROVED — 27 Aralık 2026, proje sahibinin yürütme talimatıyla |
 | Tasarım başlangıç SHA | 8ffa565ae8bc183da7f7fc88117137dfad7c0f01 (PR #12 sonrası main) |
 | Branch | feature/auth-ui-foundation |
 | Repo | alibbalci/karineappmobil |
