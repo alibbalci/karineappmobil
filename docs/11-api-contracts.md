@@ -529,7 +529,7 @@ Doküman kimliği PDD-04 key algoritmasıyla key("api-operation", actorUserId, o
 | updatedAt | timestamp | Son işlem |
 | completedAt | timestamp veya null | Terminal işlem zamanı |
 
-PayloadHash girdisi endpoint, contractVersion ve alan adlarına göre artan sırada sıralanmış normalize edilmiş payload'ın kanonik UTF-8 JSON gösteriminden üretilir; iç nesne anahtarları da sıralanır, array sırası korunur. İzin listesi ve tip doğrulaması hash hesaplamadan önce tamamlanır. operationId ve client sürüm meta bilgisi iş payload'ı değildir. Kesin hash yardımcı implementasyonu ve test vektörü coding promptunda sabitlenir.
+PayloadHash girdisi endpoint, contractVersion ve alan adlarına göre artan sırada sıralanmış normalize edilmiş payload'ın kanonik UTF-8 JSON gösteriminden üretilir; iç nesne anahtarları da sıralanır, array sırası korunur. İzin listesi ve tip doğrulaması hash hesaplamadan önce tamamlanır. operationId ve client sürüm meta bilgisi iş payload'ı değildir. Kanonik kök nesne, recursive UTF-16 anahtar sıralaması, JSON primitive gösterimi ve SHA-256 test vektörleri [PDD-10 v1.0](10-coding-standards.md) Bölüm 4.4.2'de kesinleştirilmiştir. Gerçek yardımcı implementasyonu ve testleri ilgili uygulama görevinde yazılır.
 
 ### 5.2. İşlem kuralları
 
@@ -1816,7 +1816,7 @@ PDD-11 tüm API gruplarına ait tasarım tabanını kapsar. Bu PR yalnız doküm
 | Açık karar | İlgili bölüm | Çözüm/kapı |
 |---|---|---|
 | PDD-06 onaylı rol/profil telafisi, silme/ortak geçmiş, avatar ve App Check uygulama kapıları | 2–5, 12.1–3 | PDD-06, ilgili kurulum/uygulama promptu |
-| Kesin UUID/payload hash test vektörleri, cursor implementasyonu, runtime timeout (istemci sınırları PDD-07), fiziksel indeksler | 2, 5 | PDD-06, PDD-07, PDD-08, PDD-10 |
+| PDD-10 4.4 onaylı key/payload hash vektörlerinin implementasyonu, UUID doğrulama testleri, cursor implementasyonu, runtime timeout (istemci sınırları PDD-07), fiziksel indeksler | 2, 5 | PDD-06, PDD-07, PDD-08, PDD-10 |
 | Bireysel geri çekmede tamamlanmış pratik tarihçesinin korunması yorumu, sayaç mutabakatı ve offline cache temizliği | 6, 9, 12.7 | Kullanıcı/teknik inceleme, ilgili uygulama promptu |
 | Ranked eşleştirme önceliği, timer/deadline yarışları, hafta kapanışı ve lig son eşitlik anahtarı | 7–9 | MOD-DUEL/MOD-LEAGUE, PDD-08 |
 | Rozet koşullarındaki hükmen galibiyet ayrıntısı ve haftalık mutabakat | 9 | MOD-ACHIEVEMENTS, test tasarımı |

@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | PDD-00 |
-| Sürüm | 0.3 |
+| Sürüm | 0.4 |
 | Durum | DRAFT |
 | Kapsam | Karine Mobile ve Firebase entegrasyonu |
 
@@ -90,7 +90,7 @@ Her uygulama görevi ilgili gereksinim ve test kimliklerini referans göstermeli
 9. Çıktıyı değişen dosyalar, karşılanan gereksinimler, test sonuçları ve açık engeller olarak raporla.
 10. Görev dışındaki refactor, yeni bağımlılık, format değişikliği, veri şeması değişikliği veya yayınlama işlemi için ayrı onay iste.
 
-Her ajan uygulama görevi başlamadan önce başlangıç commit SHA'sı, prompt ve onaylı doküman sürümleri, lockfile, fixture ve kabul testleri ile sabitlenir. PDD-08 v1.0 Bölüm 5.4'e göre karşılaştırma istenirse iki ajan bağımsız çalışma ağacında aynı sözleşmelerle değerlendirilir; eşdeğer davranış tüm uygulanabilir testlerin iki tarafta da geçtiği gerçek kanıtla ölçülür. Her görevde iki ajan çalıştırılması şart değildir.
+Her ajan uygulama görevi başlamadan önce başlangıç commit SHA'sı, prompt ve onaylı doküman sürümleri, lockfile, fixture ve kabul testleri ile sabitlenir. PDD-08 v1.0 Bölüm 5.4'e göre karşılaştırma istenirse iki ajan bağımsız çalışma ağacında aynı sözleşmelerle değerlendirilir; eşdeğer davranış tüm uygulanabilir testlerin iki tarafta da geçtiği gerçek kanıtla ölçülür. Her görevde iki ajan çalıştırılması şart değildir. [PDD-10 v1.0](10-coding-standards.md) Bölüm 2–6 kodlama, ortam/bağımlılık ve kalite standardı; Bölüm 6.5 Definition of Done her uygulama görevinde uygulanır.
 
 ## 6. GitHub çalışma düzeni (öneri)
 
