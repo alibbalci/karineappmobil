@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | PDD-01 |
-| Sürüm | 0.4 |
+| Sürüm | 0.7 |
 | Durum | DRAFT — proje sahibi incelemesi gerekli |
 | Repo | https://github.com/alibbalci/karineappmobil |
 
@@ -22,7 +22,7 @@ Proje aynı zamanda mobil uygulama geliştirme dersi için PDD yaklaşımının 
 | Karine Admin Web | Kullanıcı, lig, düello, şikâyet ve sistem yönetimi | Hayır; ayrı proje |
 | Firebase | Kimlik doğrulama, veri, iş kuralları ve erişim kontrolü | Mobil için gereken yapılandırma ve ortak sözleşmeler |
 
-İçerik Stüdyosu yeniden geliştirilmeyecek. Onaylanmış soruların mobil soru havuzuna aktarılması için entegrasyon sözleşmesi ayrıca belirlenecek. Mobil istemci, taslak veya reddedilmiş soru içeriğini alamamalıdır. Admin Web soru üretme ve inceleme işlerini tekrar etmez.
+İçerik Stüdyosu yeniden geliştirilmeyecek. Onaylanan davranış: İçerik Stüdyosu'nda gerçekten yayınlanmış soru otomatik olarak güvenilir yayın servisiyle mobil soru havuzuna aktarılır; ikinci App Admin onayı yoktur. Mevcut motorun gerçek API/şema uyumluluğu ve hata telafisi entegrasyon öncesinde doğrulanacaktır. APP_ADMIN kullanıcı yönetiminde ad, soyad ve e-posta görebilir; e-posta Firebase Auth kaynağından yetkili backend DTO ile döner. Mobil istemci, taslak veya reddedilmiş soru içeriğini alamamalıdır. Admin Web soru üretme ve inceleme işlerini tekrar etmez.
 
 ## 3. Kararlaştırılmış yönelim
 
@@ -85,7 +85,7 @@ Tasarım; hukuk temalı koyu yeşil, krem ve bakır tonlarını, mevcut navigasy
 | Q-001 | Mobil rolleri | İlk sürümde standart mobil kullanıcı (USER) ve ayrı web yöneticisi (APP_ADMIN) yönelimi kabul edilmiştir. İçerik stüdyosu rolleri ayrı sistem sorumluluğudur. Mobilde çoklu rol ders şartını bu ayrımın karşılayıp karşılamadığı öğretim elemanı tarafından doğrulanmalıdır; FREE ve gelecekteki PREMIUM üyelik planları admin rolü değildir. |
 | Q-002 | Flutter mimarisi | Katmanlar, state management, navigasyon, DI ve dosya isimleri |
 | Q-003 | Firebase ortamı | Geliştirme/test/prod, Blaze gereksinimi, faturalama, emülatör |
-| Q-004 | Veri modeli | [PDD-04](04-database-design.md): 28 kök + 5 alt koleksiyon türü tasarlandı, mantıksal kapsam ve politikalar onaylandı. Fiziksel Firestore, kesin API/Rules/indeks ve test sözleşmeleri açık. |
+| Q-004 | Veri modeli | [PDD-04](04-database-design.md): 30 kök + 5 alt koleksiyon türü tasarlandı, mantıksal kapsam ve politikalar onaylandı. Fiziksel Firestore, kesin API/Rules/indeks ve test sözleşmeleri açık. |
 | Q-005 | Soru akışı | Soru seçimi, açıklama anı, boş cevap, kaldığı yerden devam ve yetersiz havuz davranışı |
 | Q-006 | Düello | Davetin geçerliliği, zamanlama ve sona erme, adalet, terk ve sonuç hesaplama |
 | Q-007 | Lig/başarı | LP, terfi/düşme, haftalık kapanış, unvan ve rozet ölçütleri |

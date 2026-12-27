@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | PDD-00 |
-| Sürüm | 0.1 |
+| Sürüm | 0.2 |
 | Durum | DRAFT |
 | Kapsam | Karine Mobile ve Firebase entegrasyonu |
 
@@ -38,6 +38,7 @@ docs/
 ├── 08-testing-strategy.md
 ├── 09-requirements-traceability.md
 ├── 10-coding-standards.md
+├── 11-api-contracts.md
 ├── decisions/
 ├── modules/
 │   ├── authentication.md

@@ -3,9 +3,9 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | MOD-PRACTICE |
-| Sürüm | 0.8 |
+| Sürüm | 0.11 |
 | Durum | DRAFT — temel akış belirlendi; teknik sözleşmeler açık |
-| Referanslar | PDD-01, MOD-AUTH, MOD-HOME, Karine.html |
+| Referanslar | PDD-01, PDD-11, MOD-AUTH, MOD-HOME, Karine.html |
 
 ## 1. Amaç
 
@@ -47,14 +47,14 @@ Bu kurallar prototipin eksik soru havuzunu diğer konularla tamamlama davranış
 ### 3.1. Tekrarları azaltma algoritması — onaylanan öncelikler
 
 1. Seçili ders/konunun uygun soru havuzunu oluştur; gerçek oturum sayısını Bölüm 2'ye göre hesapla.
-2. En son bireysel oturumun soru kimliklerini belirle. Yeterli alternatif varsa o oturumda yer alan soruları tekrar seçme. Alternatifler yetersizse önce alternatifleri kullan, yalnız eksik sayı kadar son oturumdan uygun soru al.
-3. Her aday grubunda daha önce hiç cevaplanmamış sorulara öncelik ver. Boş cevap, cevaplanmış kabul edilmez.
+2. Önce daha önce hiç bireysel olarak boş olmayan cevap verilmemiş sorular gelir; boş ve yalnız düelloda verilen cevap bireysel tekrar geçmişine katılmaz.
+3. Her cevap geçmişi grubunda son bireysel oturum dışındaki adaylar önce gelir. Dört grup sırası [PDD-11 Bölüm 6.3](../11-api-contracts.md) ile onaylandı: cevaplanmamış/önceki oturum dışında, cevaplanmamış/önceki oturum içinde, cevaplanmış/dışında, cevaplanmış/içinde.
 4. Daha önce cevaplanmış adaylarda en uzun süre önce cevaplanmış olan önce gelir.
 5. Son cevaplama zamanı eşitse daha az cevaplanmış olan önce gelir; tam eşitliklerde rastgele seçim yapılır.
 6. Bir oturum içinde her soru kimliğini en fazla bir kez seç. Tam listeyi rastgele sırala ve bu listeyi/sırayı oturumla birlikte sakla.
 7. Aktif oturuma devam edilirken seçim algoritması yeniden çalıştırılmaz.
 
-Son oturumdan kaçınmanın önce aday gruplarına uygulanması, ardından cevap geçmişi önceliğinin her grupta uygulanması iki onaylı kuralın birlikte çalışabilmesi için seçilen somut yorumdur; kodlama promptundan önce proje sahibiyle doğrulanacaktır. Küçük havuzda başka uygun soru bulunmaması tekrarın tamamen engellenemeyeceği bir sınır durumudur.
+Proje sahibi hiç bireysel cevaplanmamış sorulara mutlak öncelik verilmesini ve her cevap grubunda son oturumdan kaçınılmasını onaylamıştır. Küçük havuzda başka uygun soru bulunmaması tekrarın tamamen engellenemeyeceği bir sınır durumudur.
 
 Zaman ve tekrar sayısı yalnız geçerli cevap işlemlerinden türetilmelidir. Son oturumun kesin durum filtresi, rastgele seçim eşitlik sözleşmesi, test için kontrol edilebilir rastgelelik ve tarih kaynağı teknik tasarımda tanımlanacaktır.
 
@@ -66,8 +66,8 @@ Zaman ve tekrar sayısı yalnız geçerli cevap işlemlerinden türetilmelidir. 
 | TC-PRACTICE-009 | Kaydedilmiş oturumun devamı açılır | Önceden belirlenmiş soru listesi ve sırası yeniden oluşturulmaz. |
 | TC-PRACTICE-010 | Tüm adaylar cevaplanmış, diğer koşullar eşit; iki adayın son cevaplama tarihleri farklı | Daha eski son cevaplama zamanına sahip aday önce seçilir. |
 | TC-PRACTICE-011 | İki tekrar adayının son cevaplama zamanı eşit; cevap sayıları farklı | Daha az cevaplanmış aday önce seçilir. |
-| TC-PRACTICE-012 | Son oturumdaki sorular dışında hedef sayıya yetecek kadar uygun aday var | Son oturumdaki hiçbir soru yeni oturuma seçilmez. |
-| TC-PRACTICE-013 | Son oturum dışındaki uygun aday sayısı hedefin altında | Eksik sayı kadar son oturum sorusu seçilebilir; yine aynı oturumda soru tekrarı olmaz. |
+| TC-PRACTICE-012 | Aynı cevap geçmişi grubunda son oturum dışındaki adaylar hedefe yeter | Son oturumdaki hiçbir soru yeni oturuma seçilmez. |
+| TC-PRACTICE-013 | Aynı cevap geçmişi grubunda son oturum dışındaki uygun aday sayısı grup kota ihtiyacının altında | Eksik sayı kadar son oturum sorusu seçilebilir; yine aynı oturumda soru tekrarı olmaz. |
 
 ## 4. Diğer modüllerden gelen bağlayıcı kararlar
 
@@ -121,7 +121,7 @@ Proje sahibinin soru ekranı referansı ve devam etme yönlendirmesi, aşağıda
 | Son soru kilitlenmiş | İleri/sonuç | Oturum sonuç akışı |
 | Aktif oturum | Üst geri ikonu | İlerleme kaydedilerek ana sayfaya dönüş |
 
-Boş olarak kilitlenmiş soruda AI erişimine izin verilir (MOD-AI). Sonuç butonunun kesin metni, kilitlemenin kayıt onayıyla ilişkisi ve çevrimdışı çözümde doğru cevap erişiminin güvenlik politikası ayrıca tanımlanacaktır.
+Boş olarak online sunucuda kilitlenmiş soruda AI erişimine izin verilir (MOD-AI). Proje sahibi PDD-11 ile çevrimdışı cevapların önce yerel bekleyen kayıt olmasını, doğru cevap/açıklama ve AI erişiminin güvenilir online kabul sonrasına bırakılmasını onayladı. Cevap anahtarı çözülmemiş sorular için önceden indirilmez. Sonuç butonu ve kesin senkronizasyon ayrıntıları ayrı teknik sözleşmedir.
 
 | Test kimliği | Senaryo | Beklenen sonuç |
 |---|---|---|
@@ -171,7 +171,7 @@ Proje sahibinin devam etme yönlendirmesi aşağıdaki önerilerin kabulü olara
 | BR-PRACTICE-025 | Aynı oturum-soru cevabının yeniden gönderilmesi tekrar istatistik artışı veya ikinci cevap kaydı oluşturmamalıdır. |
 | BR-PRACTICE-026 | Aktif oturumda kullanılan soru içeriği ve seçenekleri oturum süresince sabit kalır. Soru havuzundaki normal güncellemeler mevcut soruyu değiştirmez. |
 
-**Sınırlar:** çevrimdışı devam, önceden kimliği doğrulanmış kullanıcının mevcut oturumuyla sınırlıdır. Başka kullanıcının önbelleği kullanılamaz. Cevap anahtarı erişimi, senkronizasyon sırası, güvenlik ve sunucu tarafında idempotency mekanizması mimari/güvenlik dokümanlarında belirlenir. Güvenlik veya içerik geri çekme istisnası bu sözleşmede henüz tanımlanmamıştır.
+**Sınırlar:** çevrimdışı devam, önceden kimliği doğrulanmış kullanıcının mevcut oturumuyla sınırlıdır. Başka kullanıcının önbelleği kullanılamaz. Cevap anahtarı erişimi, senkronizasyon sırası, güvenlik ve sunucu tarafında idempotency mekanizması mimari/güvenlik dokümanlarında belirlenir. Onaylanan içerik geri çekme istisnası: mevcut oturumdaki hatalı yayın değerlendirme dışı bırakılır, diğer sabit sorularla devam edilir. Hatalı pozisyon için başka soru eklenmez, yanlış/boş sayılmaz. Çevrimdışı bekleyen cevap kabul anında geri çekilmişse uygulanmaz. PDD-11 Bölüm 12.7: tüm sorular çekilirse sistem CANCELLED, kullanıcı terki veya tamamlanmış test sayılmaz. Hatalı cevabın aktif oturum skor ve genel/ders istatistik etkisi bir kez kaldırılır; kazanılmış rozet, unvan ve günlük seri korunur. Veri sözlüğü PDD-04 v0.20. Tamamlanmış geçmiş pratik tarihçesinin teknik yorumu ve mutabakat uygulaması açık ayrıntıdır.
 
 | Test kimliği | Senaryo | Beklenen sonuç |
 |---|---|---|

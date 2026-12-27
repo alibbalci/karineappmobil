@@ -3,9 +3,9 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | MOD-AUTH |
-| Sürüm | 0.6 |
+| Sürüm | 0.7 |
 | Durum | DRAFT — fonksiyonel kararlar onaylandı; teknik sözleşmeler ve hata mesajları açık |
-| Referanslar | PDD-01, Karine.html, öğretim elemanı proje gereksinimleri |
+| Referanslar | PDD-01, PDD-11, Karine.html, öğretim elemanı proje gereksinimleri |
 
 ## 1. Amaç
 
@@ -26,7 +26,7 @@ Karine Mobile kullanıcısının güvenli şekilde kimlik oluşturmasını ve ke
 | FR-AUTH-007 | Uygulama kapatılıp yeniden açıldığında geçerli oturum korunmalıdır. |
 | FR-AUTH-008 | Kullanıcı hesap silme işlemini açıkça onaylamalı ve işlem öncesinde yeniden kimliğini doğrulamalıdır. |
 | FR-AUTH-009 | Kullanıcı doğrulama bağlantısını yeniden göndermeyi talep edebilmelidir. |
-| BR-AUTH-007 | Yeniden doğrulama e-postası gönderimi önceki başarılı gönderimden itibaren en erken 60 saniye sonra yapılabilir. |
+| BR-AUTH-007 | Firebase'in hazır e-posta gönderiminde normal mobil uygulama, aynı UID ve aynı kurulumda önceki başarılı gönderimden sonraki 60 saniye yeniden gönderimi engeller. |
 | BR-AUTH-008 | İlk sürümde kayıt edilmiş kullanıcı adı değiştirilemez. |
 | BR-AUTH-009 | Çıkış işlemi yerel oturum durumunu sonlandırmalı ve kullanıcıyı giriş ekranına yönlendirmelidir. |
 | BR-AUTH-004 | Geçerli bir kimlik ile giriş yapmak tek başına yeterli değildir; doğrulanmış e-posta şartı sunucu tarafında da uygulanmalıdır. |
@@ -77,7 +77,7 @@ Kayıt ekranı aşağıdaki altı alanı bu sırayla içerir. Tüm alanlar zorun
 - Doğrulama tamamlanana kadar korumalı ana sayfa, soru çözümü, düello, lig ve kişisel uygulama verileri erişilemez.
 - Doğrulama durumu yalnız Flutter ekran kontrolüne bırakılmaz; sunucu tarafı yetkilendirme politikası aynı koşulu uygular.
 - Kullanıcı doğrulama işlemini tamamladığında güncel doğrulama durumu kontrol edilir. Firebase entegrasyonunun teknik detayları güvenlik ve mimari dokümanında tanımlanacaktır.
-- Doğrulama bağlantısı önceki başarılı gönderimden itibaren en erken 60 saniye sonra yeniden gönderilebilir. Kota, eşzamanlı gönderim ve başarısız gönderim politikaları ayrıca tanımlanacaktır. Kullanıcı çıkış yapabilir.
+- Proje sahibi Firebase Auth'un hazır e-posta sistemini seçmiştir. Başarılı gönderimden sonra aynı kullanıcı ve kurulumda normal UI 60 saniye bekler; başarısız gönderim yeni başarılı gönderim zamanı olarak saklanmaz. Cihazlar arası kesin backend cooldown garantisi ilk sürüm kapsamında değildir; Firebase'in kendi servis kısıtları geçerlidir. Ayrı SMTP/e-posta sağlayıcısı kurulmaz. Bakınız [PDD-11 Bölüm 3.5](../11-api-contracts.md). Kullanıcı çıkış yapabilir.
 
 | Test kimliği | Senaryo | Beklenen sonuç |
 |---|---|---|
@@ -121,7 +121,7 @@ Kayıt ekranı aşağıdaki altı alanı bu sırayla içerir. Tüm alanlar zorun
 | Geçersiz kimlik bilgileri | Oturum açılmaz; kullanıcı güvenli bir hata geri bildirimi alır. |
 | Uygulamanın yeniden açılması | Geçerli oturum korunur; erişim koşulları tekrar değerlendirilir. |
 | Çıkış | Oturum sonlandırılır; giriş ekranı açılır. |
-| Doğrulama e-postasını yeniden gönder | Son başarılı gönderimden itibaren 60 saniye dolmuşsa işlem başlatılabilir. Dolmadıysa işlem yapılamaz. |
+| Doğrulama e-postasını yeniden gönder | Normal UI aynı kurulumdaki önceki başarılı gönderimden 60 saniye sonra işleme izin verir; ayrıca sağlayıcı kısıtları geçerli. |
 | Şifre sıfırlama | E-posta yoluyla sıfırlama bağlantısı akışı başlatılır. |
 | Kullanıcı adı değiştirme | İlk sürümde reddedilir. |
 | Hesap silme | Kullanıcı onayı ve başarılı yeniden kimlik doğrulama yoksa silme başlatılmaz. |
@@ -132,8 +132,8 @@ Hesap silme işlemi için Firestore verilerinin silinmesi/anonimleştirilmesi, s
 |---|---|---|
 | TC-AUTH-016 | Geçerli doğrulanmış oturumla uygulama yeniden açılır | Kullanıcı tekrar giriş yapmadan izinli ana sayfaya ulaşır. |
 | TC-AUTH-017 | Kullanıcı çıkış yapar, korumalı rotaya dönmeye çalışır | Giriş ekranı gösterilir, korumalı erişim reddedilir. |
-| TC-AUTH-018 | Başarılı gönderimden 59 saniye sonra doğrulama e-postası yeniden istenir | İşlem kabul edilmez. |
-| TC-AUTH-019 | Başarılı gönderimden tam 60 saniye veya daha sonra yeniden gönderim istenir | Diğer kota ve güvenlik koşulları sağlanıyorsa işlem başlatılabilir. |
+| TC-AUTH-018 | Aynı UID ve kurulumda başarılı gönderimden 59 saniye sonra normal UI üzerinden tekrar istenir | İşlem kabul edilmez. |
+| TC-AUTH-019 | Aynı UID ve kurulumda başarılı gönderimden tam 60 saniye veya daha sonra normal UI üzerinden tekrar istenir | Diğer kota ve güvenlik koşulları sağlanıyorsa işlem başlatılabilir. |
 | TC-AUTH-020 | Kayıtlı kullanıcı kendi kullanıcı adını değiştirmeyi dener | İlk sürüm politikası gereği reddedilir. |
 | TC-AUTH-021 | Kullanıcı hesap silme onayını iptal eder | Hesap silinmez. |
 | TC-AUTH-022 | Kullanıcı silmeyi onaylar fakat yeniden kimlik doğrulama başarısızdır | Hesap silinmez. |

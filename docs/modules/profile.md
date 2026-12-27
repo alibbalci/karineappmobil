@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | MOD-PROFILE |
-| Sürüm | 0.3 |
+| Sürüm | 0.5 |
 | Durum | DRAFT — temel profil ve istatistik kararları onaylandı; teknik sözleşmeler açık |
 | Referanslar | PDD-01, MOD-AUTH, MOD-HOME, MOD-PRACTICE, MOD-DUEL, MOD-LEAGUE, Karine.html |
 
@@ -86,7 +86,7 @@ Sıfır payda durumunda yüzde hesaplanmaz; uygun empty-state ve UI gösterim ku
 | BR-PROFILE-015 | Bir takvim günü çalışma şartı sağlanmazsa kesintisiz seri sona erer. Sonraki uygun günde yeni seri başlar. |
 | BR-PROFILE-016 | Çalışma serisi gün sınırı Türkiye saatiyle 00.00'dır (Europe/Istanbul). |
 
-Profil güncellemeleri yalnız hesap sahibinin izinli alanlarına uygulanır. Kullanıcı adı, rol, lig, unvan, LP ve hesaplanan metrikler sıradan profil düzenleme işlemiyle değiştirilemez. Fotoğraf boyutu/türü, depolama yolu, varsayılan avatar ve e-posta/isim validasyonu daha ayrıntılı sözleşmede tanımlanacaktır. Çevrimdışı cevabın hangi takvim gününe atfedileceği ve güvenilir saat kaynağı ayrıca belirlenmelidir.
+Profil güncellemeleri yalnız hesap sahibinin izinli alanlarına uygulanır. Kullanıcı adı, rol, lig, unvan, LP ve hesaplanan metrikler sıradan profil düzenleme işlemiyle değiştirilemez. Fotoğraf boyutu/türü, depolama yolu, varsayılan avatar ve e-posta/isim validasyonu daha ayrıntılı sözleşmede tanımlanacaktır. Onaylanan gün atfı: çevrimdışı bireysel cevap sunucunun ilk kabul ettiği Türkiye takvim gününe yazılır. Sonradan iptal edilen düellodaki güvenilir kabul edilmiş boş olmayan cevap günlük seri katkısını korur; LP, galibiyet/mağlubiyet, farklı doğru, unvan veya doğruluğa dayalı rozet kazanımı oluşturmaz. Günlük seriye dayalı rozet hariçtir. PDD-11 Bölüm 9.6. Aktif pratikte daha sonra hatalı olduğu için değerlendirme dışı bırakılan cevabın istatistik katkısı çıkarılsa da önceden kazanılmış günlük seri, unvan ve rozet korunur (PDD-11 Bölüm 12.7).
 
 | Test kimliği | Senaryo | Beklenen sonuç |
 |---|---|---|

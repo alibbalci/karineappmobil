@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | MOD-ACHIEVEMENTS |
-| Sürüm | 0.2 |
+| Sürüm | 0.3 |
 | Durum | DRAFT — temel unvan ve rozet koşulları onaylandı; teknik sözleşmeler açık |
 | Referanslar | PDD-01, MOD-PROFILE, MOD-PRACTICE, MOD-DUEL, MOD-LEAGUE, Karine.html |
 
@@ -89,5 +89,7 @@ Katalog kodları sabit teknik kimlik önerileridir; veri modeli onayında kesinl
 - İçtihat Serisi sınır durumları, rozet ilerleme yüzdeleri ve bildirimin veri sözleşmesi.
 - Rozet ve unvan kazanımının güvenilir, idempotent veri sözleşmesi.
 - Unvan yükseltme ve rozet detayları UI akışı.
+
+Onaylanan geri çekme istisnası (PDD-11 Bölüm 12.7): aktif bireysel oturumda hatalı cevabın farklı doğru ve istatistik katkısı gerektiğinde çıkarılır; yalnız başka geçerli doğru dayanağı yoksa farklı doğru sayacı azalır. Kazanılmış unvan, rozet ve günlük çalışma serisi geri alınmaz; sonraki yeni eşikler geçerli güncel metriklerden hesaplanır. Önceden sonuçlanmış düello sonuçları ve kazanımları korunur.
 
 Bu doküman uygulama başlatma izni vermez.
