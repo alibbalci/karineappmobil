@@ -1,0 +1,5 @@
+{
+  "flutter": {"version": "3.47.5", "revision": "6a19cca56475dbfba1478ee68d7bd0c2ef891da1", "dart": "3.13.4"},
+  "android": {"applicationId": "tr.com.karineapp.mobile", "minSdk": 29, "compileSdk": 36, "targetSdk": 36, "ndk": "28.2.13676358", "gradle": "9.3.1", "agp": "9.1.0", "kotlin": "2.4.0", "jvmTarget": 17},
+  "ios": {"bundleId": "tr.com.karineapp.mobile", "deploymentTarget": "15.0"}
+}

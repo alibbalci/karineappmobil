@@ -136,15 +136,22 @@ Kesin yeni teknik test ID, fixture, kaynak/test yolu, komut ve SHA/PR kanıtı i
 
 ## PDD-SETUP-001 — Flutter foundation (onaylı görev tasarımı)
 
-[İlk kurulum promptu](prompts/setup/01-flutter-project-foundation.md) v1.0, TC-SETUP-001–011 teknik kontrollerini tanımlar. Android/iOS kimliği tr.com.karineapp.mobile proje sahibi tarafından 27 Aralık 2026'da onaylandı. Proje sahibi kapsamı da onayladı; bu kayıt yalnız görev tasarımını izler, kod yazma izni veya gerçek test sonucu değildir. Uygulama, prompt PR merge ve ayrı SHA tabanlı handoff sonrasında başlar.
+[İlk kurulum promptu](prompts/setup/01-flutter-project-foundation.md) v1.0, TC-SETUP-001–011 teknik kontrollerini tanımlar. Android/iOS kimliği tr.com.karineapp.mobile proje sahibi tarafından 27 Aralık 2026'da onaylandı. Proje sahibi kapsamı da onayladı; uygulama, b270908dacdfa819423fc504bc62ce41264568b9 başlangıç SHA'lı handoff ile `chore/flutter-foundation` branch'inde yapıldı.
 
-| Test ID | Kaynak ve kapsam | Tasarım / koşum |
-|---|---|---|
-| TC-SETUP-001–004 | PDD-03, NFR-027; kapalı teknik launch, router ve dar ekran | APPROVED / NOT RUN |
-| TC-SETUP-005–006 | NFR-030; dar foundation import grafiği, negatif fixture | APPROVED / NOT RUN |
-| TC-SETUP-007 | NFR-031/032; gerçek pin, lock, native kimlik, lint ve test | APPROVED / NOT RUN |
-| TC-SETUP-008 | NFR-028; ayrı Android/iOS debug build, cihaz testi kapsam dışı | APPROVED / NOT RUN |
-| TC-SETUP-009–010 | NFR-032/035/036; PR kapsamı, doküman kontrolü, CI gate | APPROVED / NOT RUN |
-| TC-SETUP-011 | NFR-036; teknik debug-only çalıştırma ve dağıtım yasağı | APPROVED / NOT RUN |
+| Test ID | Kaynak ve kapsam | Test dosyası veya komut | Beklenen | Tasarım / koşum |
+|---|---|---|---|---|
+| TC-SETUP-001 | SETUP-001-R01, PDD-03 3–5 | `test/app/foundation_status_test.dart`: `renders the closed local foundation` | Tek teknik ekran, iki metin, etkileşim yok | APPROVED / PASS |
+| TC-SETUP-002 | NFR-027, SETUP-001-R01 | aynı dosya: `foundation fits a narrow viewport` | 320×568 dp'de taşma yok, Türkçe metin tam | APPROVED / PASS |
+| TC-SETUP-003 | SETUP-001-R02 | `test/app/app_router_test.dart`: `starts at the launch route` | Tek rota `/launch`, `ui-auth-001` | APPROVED / PASS |
+| TC-SETUP-004 | SETUP-001-R02 | aynı dosya: `redirects every non-launch location to launch` | Altı farklı URI `/launch` rotasına döner | APPROVED / PASS |
+| TC-SETUP-005 | NFR-030, SETUP-001-R04 | `test/architecture/check_architecture_test.dart`: `accepts the four-file foundation graph` | exit 0 | APPROVED / PASS |
+| TC-SETUP-006 | NFR-030 | aynı dosya: `rejects extra or forbidden directives and files` | Yedi ihlalin her biri exit 1 | APPROVED / PASS |
+| TC-SETUP-007 | NFR-031/032, SETUP-001-R04 | `scripts/check_flutter.sh`, `scripts/check_toolchain.dart` | Tüm komutlar exit 0, lock aynı; bozulmuş pin veya kimlik exit 1 | APPROVED / PASS |
+| TC-SETUP-008 | NFR-028 (kısmi) | `flutter build apk --debug --no-pub`, `flutter build ios --simulator --debug --no-pub` | İki ayrı debug build, exit 0 | APPROVED / BLOCKED |
+| TC-SETUP-009 | NFR-035/036, SETUP-001-R05 | `scripts/test_check_docs.py`, altı unittest | Kapsam, link, secret ve SHA fixture'ları | APPROVED / PASS |
+| TC-SETUP-010 | NFR-032/035/036 | `.github/workflows/ci.yml` PR koşumu | docs-check, flutter-check ve pdd-gate success; diğer üç iş skipped | APPROVED / NOT RUN |
+| TC-SETUP-011 | SETUP-001-R03, NFR-036 | `lib/main.dart`, `android/app/build.gradle.kts`, `ci.yml` statik inceleme | Debug dışı başlatma engelli; imzalama, servis veya deploy yok | APPROVED / PASS |
 
-Kesin dosyalar, test adları ve fixture'lar görev promptu Bölüm 9'dadır. Gerçek TC sonuçları, komut/exit code, SHA ve PR uygulama aşamasında kaydedilir. Mevcut FR/BR/UI/API/SEC/NFR/E2E adaylarının durumları değişmemiştir.
+Test edilen SHA, komut çıktıları, exit code ve CI koşum bağlantısı görev PR'ının açıklamasındadır. TC-SETUP-008 build kanıtı cihaz smoke testi değildir; NFR-UX-TC-006 bütünüyle NOT RUN kalır.
+
+Kesin dosyalar, test adları ve fixture'lar görev promptu Bölüm 9'dadır. Mevcut FR/BR/UI/API/SEC/NFR/E2E adaylarının durumları değişmemiştir.
