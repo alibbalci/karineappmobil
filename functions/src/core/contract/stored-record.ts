@@ -62,6 +62,11 @@ export function instantOf(date: Date): Instant {
   return { seconds, nanoseconds: (date.getTime() - seconds * 1000) * 1_000_000 };
 }
 
+/** The moment in milliseconds, the precision of every time we store. */
+export function dateOf({ seconds, nanoseconds }: Instant): Date {
+  return new Date(seconds * 1000 + Math.floor(nanoseconds / 1_000_000));
+}
+
 /** Negative when `left` is earlier. */
 export function compareInstants(left: Instant, right: Instant): number {
   return left.seconds - right.seconds || left.nanoseconds - right.nanoseconds;
@@ -82,6 +87,6 @@ export function activeInDisplayOrder(records: readonly StoredRecord[]): readonly
 }
 
 /** The moment in milliseconds, as every DTO reports it. */
-export function toIsoTime({ seconds, nanoseconds }: Instant): string {
-  return new Date(seconds * 1000 + Math.floor(nanoseconds / 1_000_000)).toISOString();
+export function toIsoTime(instant: Instant): string {
+  return dateOf(instant).toISOString();
 }

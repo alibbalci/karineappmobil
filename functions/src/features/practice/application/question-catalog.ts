@@ -1,3 +1,4 @@
+import { isActiveCourse, readCoursePool } from '../../../core/contract/course-pool.js';
 import type { StoredRecord } from '../../../core/contract/stored-record.js';
 import {
   activeInDisplayOrder,
@@ -7,46 +8,11 @@ import {
 } from '../../../core/contract/stored-record.js';
 import { AppError } from '../../../core/errors/app-error.js';
 import type { CatalogCourseData, PracticeCatalogData } from '../domain/practice-data.js';
-import type { PoolQuestion } from '../domain/question-pool.js';
-import { currentVersionIds, eligiblePool } from '../domain/question-pool.js';
 import type { PracticeContext, PracticeRequest } from './practice-request.js';
 import { runRead } from './practice-request.js';
 import type { PracticeReader } from './practice-store.js';
 
 type ReportEvent = PracticeContext['reportEvent'];
-
-export interface CoursePool {
-  readonly topics: readonly StoredRecord[];
-  readonly questions: readonly PoolQuestion[];
-}
-
-/** Loads what the course offers now; broken candidates are only reported. */
-export async function readCoursePool(
-  reader: PracticeReader,
-  courseId: string,
-  reportEvent: ReportEvent,
-): Promise<CoursePool> {
-  const [topics, published] = await Promise.all([
-    reader.activeTopics(courseId),
-    reader.publishedQuestions(courseId),
-  ]);
-  const versionIds = currentVersionIds(published);
-  const [versions, solutions] = await Promise.all([
-    reader.byIds('question_versions', versionIds),
-    reader.byIds('question_solutions', versionIds),
-  ]);
-  const pool = eligiblePool(courseId, topics, published, versions, solutions);
-  if (pool.invalidCount > 0) {
-    reportEvent('PRACTICE_CANDIDATE_INVALID');
-  }
-  const own = topics.filter(({ fields }) => fields['courseId'] === courseId);
-  return { topics: activeInDisplayOrder(own), questions: pool.questions };
-}
-
-/** An inactive course looks like a missing one. */
-export async function isActiveCourse(reader: PracticeReader, courseId: string): Promise<boolean> {
-  return (await reader.document(`courses/${courseId}`))?.['isActive'] === true;
-}
 
 export function getPracticeCatalog(
   context: PracticeContext,
@@ -68,8 +34,11 @@ async function readCourses(
       async (course): Promise<CatalogCourseData> => ({
         courseId: course.id,
         ...labelOf(course),
-        eligibleQuestionCount: (await readCoursePool(reader, course.id, reportEvent)).questions
-          .length,
+        eligibleQuestionCount: (
+          await readCoursePool(reader, course.id, () => {
+            reportEvent('PRACTICE_CANDIDATE_INVALID');
+          })
+        ).questions.length,
       }),
     ),
   );
@@ -84,7 +53,9 @@ async function readTopics(
   if (!(await isActiveCourse(reader, courseId))) {
     throw new AppError('RESOURCE_NOT_FOUND');
   }
-  const { topics, questions } = await readCoursePool(reader, courseId, reportEvent);
+  const { topics, questions } = await readCoursePool(reader, courseId, () => {
+    reportEvent('PRACTICE_CANDIDATE_INVALID');
+  });
   return {
     courseId,
     courses: [],

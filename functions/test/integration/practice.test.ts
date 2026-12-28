@@ -488,9 +488,29 @@ describe('access', () => {
     await config.update({ androidMinBuild: 2, maintenanceEnabled: true });
     await expectAll(client, refusal('UPDATE_REQUIRED', 'failed-precondition'));
     await config.update({ androidMinBuild: 1 });
-    await expectAll(client, refusal('MAINTENANCE', 'failed-precondition'));
     await config.update({ maintenanceEnabled: false });
     expect(dataOf(await session(client, opened.sessionId))).toEqual(opened);
     expect(await count('practice_answers')).toBe(0);
+  });
+
+  it('keeps a running session usable in maintenance and starts no new one', async () => {
+    const client = await readyClient(1);
+    const stranger = await readyClient(2);
+    const operation = nextOperation();
+    const opened = dataOf<PracticeSessionData>(await start(client, SMALL, 10, operation));
+    const maintenance = refusal('MAINTENANCE', 'failed-precondition');
+    await database.doc(CONFIG).update({ maintenanceEnabled: true });
+    expect(await start(client, SMALL, 10, operation)).toEqual(maintenance);
+    expect(await start(stranger)).toEqual(maintenance);
+    expect(await session(stranger, opened.sessionId)).toEqual(
+      refusal('ACCESS_DENIED', 'permission-denied'),
+    );
+    expect(dataOf(await session(client, opened.sessionId))).toEqual(opened);
+    dataOf(await submit(client, opened, 'A'));
+    dataOf(await advance(client, opened.sessionId, 0));
+    dataOf(await abandon(client, opened.sessionId));
+    dataOf(await review(client, opened.sessionId));
+    expect(dataOf<PracticeHistoryData>(await history(client, null)).items).toHaveLength(1);
+    expect(await start(client)).toEqual(maintenance);
   });
 });

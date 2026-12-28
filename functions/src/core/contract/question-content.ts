@@ -1,5 +1,5 @@
-import type { StoredFields } from '../../../core/contract/stored-record.js';
-import { hasInstant, isFields, isList } from '../../../core/contract/stored-record.js';
+import type { StoredFields } from './stored-record.js';
+import { hasInstant, isFields, isList } from './stored-record.js';
 
 export const OPTION_KEYS = ['A', 'B', 'C', 'D', 'E'] as const;
 
@@ -26,6 +26,15 @@ export interface QuestionContent {
 
 export const isOptionKey = (value: unknown): value is OptionKey =>
   OPTION_KEYS.some((key) => key === value);
+
+export type AnswerResult = 'CORRECT' | 'WRONG' | 'BLANK';
+
+export function judge(selected: OptionKey | null, correct: OptionKey): AnswerResult {
+  if (selected === null) {
+    return 'BLANK';
+  }
+  return selected === correct ? 'CORRECT' : 'WRONG';
+}
 
 const isWritten = (value: unknown): value is string =>
   typeof value === 'string' && value.trim() !== '';

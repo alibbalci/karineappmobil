@@ -1,34 +1,20 @@
 import type { ReadyAccount } from '../../../core/auth/ready-account.js';
 import type { VerifiedIdentity } from '../../../core/auth/verified-identity.js';
-import type {
-  Instant,
-  RecordsById,
-  StoredFields,
-  StoredRecord,
-} from '../../../core/contract/stored-record.js';
+import type { CatalogReader } from '../../../core/contract/course-pool.js';
+import type { DocumentWrite } from '../../../core/contract/operation-record.js';
+import type { Instant, StoredRecord } from '../../../core/contract/stored-record.js';
 
 /** Reads of one transaction. Queries may return a superset; the domain decides. */
-export interface PracticeReader {
+export interface PracticeReader extends CatalogReader {
   /** Refuses every account that is not READY. */
   readyAccount(identity: VerifiedIdentity): Promise<ReadyAccount>;
-  /** One document by its full path. */
-  document(path: string): Promise<StoredFields | null>;
-  byIds(collection: string, ids: readonly string[]): Promise<RecordsById>;
   activeCourses(): Promise<readonly StoredRecord[]>;
-  activeTopics(courseId: string): Promise<readonly StoredRecord[]>;
-  publishedQuestions(courseId: string): Promise<readonly StoredRecord[]>;
   /** Own sessions of any status, newest first, after the given one. */
   sessionsAfter(
     uid: string,
     previous: StoredRecord | null,
     limit: number,
   ): Promise<readonly StoredRecord[]>;
-}
-
-export interface DocumentWrite {
-  readonly kind: 'create' | 'update';
-  readonly path: string;
-  readonly fields: StoredFields;
 }
 
 export interface Mutation<TResult> {

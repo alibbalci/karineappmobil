@@ -32,7 +32,7 @@ import type { HomeReader, HomeStore } from './home-store.js';
 
 /**
  * Builds the caller's own overview from one snapshot. The order follows
- * PDD-11 11.6: account, request contract, app version, maintenance, data.
+ * PDD-11 11.6: account, request contract, app version, data.
  */
 export function getHomeOverview(
   store: HomeStore,
@@ -44,7 +44,8 @@ export function getHomeOverview(
   return store.readSnapshot(async (reader) => {
     const { user, publicProfile } = await reader.readyAccount(identity);
     const { client } = parseRequest();
-    assertClientAccess(await reader.appConfig(), client);
+    // Only reads, so the caller still finds running work in maintenance.
+    assertClientAccess(await reader.appConfig(), client, 'ALLOW_EXISTING');
 
     const [notifications, duels, activePractice, courses, standing] = await Promise.all([
       reader.unreadNotifications(uid, now),

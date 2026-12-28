@@ -23,6 +23,14 @@ export type AppCode =
   | 'ACTIVE_PRACTICE_EXISTS'
   | 'ANSWER_ALREADY_LOCKED'
   | 'CONTENT_WITHDRAWN'
+  | 'OPPONENT_UNAVAILABLE'
+  | 'DUPLICATE_DUEL'
+  | 'FRIENDLY_LIMIT_REACHED'
+  | 'NO_DUEL_QUESTIONS'
+  | 'INVITATION_EXPIRED'
+  | 'QUESTION_TIME_EXPIRED'
+  | 'RESULT_NOT_READY'
+  | 'RATE_LIMITED'
   | 'TEMPORARILY_UNAVAILABLE'
   | 'INTERNAL_ERROR';
 
@@ -48,6 +56,14 @@ export const TRANSPORT_CODES: Readonly<Record<AppCode, FunctionsErrorCode>> = {
   ACTIVE_PRACTICE_EXISTS: 'failed-precondition',
   ANSWER_ALREADY_LOCKED: 'failed-precondition',
   CONTENT_WITHDRAWN: 'failed-precondition',
+  OPPONENT_UNAVAILABLE: 'not-found',
+  DUPLICATE_DUEL: 'already-exists',
+  FRIENDLY_LIMIT_REACHED: 'failed-precondition',
+  NO_DUEL_QUESTIONS: 'failed-precondition',
+  INVITATION_EXPIRED: 'failed-precondition',
+  QUESTION_TIME_EXPIRED: 'failed-precondition',
+  RESULT_NOT_READY: 'failed-precondition',
+  RATE_LIMITED: 'resource-exhausted',
   TEMPORARILY_UNAVAILABLE: 'unavailable',
   INTERNAL_ERROR: 'internal',
 };
@@ -94,6 +110,20 @@ export class ActivePracticeError extends AppError {
 
   override toDetails(operationId: string | null): AppErrorDetails {
     return { ...super.toDetails(operationId), sessionId: this.sessionId };
+  }
+}
+
+/** Refuses until the current abuse window ends (PDD-06 10.2). */
+export class RateLimitedError extends AppError {
+  readonly retryAfterSeconds: number;
+
+  constructor(retryAfterSeconds: number) {
+    super('RATE_LIMITED');
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+
+  override toDetails(operationId: string | null): AppErrorDetails {
+    return { ...super.toDetails(operationId), retryAfterSeconds: this.retryAfterSeconds };
   }
 }
 

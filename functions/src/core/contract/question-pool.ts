@@ -1,5 +1,5 @@
-import type { RecordsById, StoredRecord } from '../../../core/contract/stored-record.js';
-import { isInstant, isText } from '../../../core/contract/stored-record.js';
+import type { RecordsById, StoredRecord } from './stored-record.js';
+import { isInstant, isText } from './stored-record.js';
 import { readQuestionContent } from './question-content.js';
 
 export interface PoolQuestion {
@@ -20,7 +20,7 @@ export function currentVersionIds(published: readonly StoredRecord[]): readonly 
 }
 
 /**
- * The questions a new session may use (PDD-11 6.3): published, in an active
+ * The questions a new session or duel may use (PDD-11 6.3, 7.5): published, in an active
  * topic of the course, with a complete current version that is not withdrawn.
  */
 export function eligiblePool(

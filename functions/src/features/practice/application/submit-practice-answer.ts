@@ -1,3 +1,6 @@
+import { isActiveCourse, readCoursePool } from '../../../core/contract/course-pool.js';
+import type { DocumentWrite } from '../../../core/contract/operation-record.js';
+import type { OptionKey } from '../../../core/contract/question-content.js';
 import type { Instant } from '../../../core/contract/stored-record.js';
 import { dayKeyAt } from '../../../core/keys/day-key.js';
 import type { PracticeAnswer } from '../domain/practice-answer.js';
@@ -6,12 +9,9 @@ import { toSubmitData } from '../domain/practice-data.js';
 import type { PracticeSession } from '../domain/practice-session.js';
 import { answerIdOf, lockAnswer } from '../domain/practice-session.js';
 import { projectAnswer } from '../domain/practice-statistics.js';
-import type { OptionKey } from '../domain/question-content.js';
 import { readOwnSession, sessionPath } from './own-session.js';
 import type { PracticeContext, PracticeRequest, PracticeScope } from './practice-request.js';
 import { runMutation } from './practice-request.js';
-import type { DocumentWrite } from './practice-store.js';
-import { isActiveCourse, readCoursePool } from './question-catalog.js';
 
 export type SubmitInput = {
   readonly sessionId: string;
@@ -27,7 +27,7 @@ export function submitPracticeAnswer(
 ): Promise<SubmitAnswerData> {
   return runMutation(
     context,
-    'submitPracticeAnswer',
+    { functionName: 'submitPracticeAnswer', maintenance: 'ALLOW_EXISTING' },
     parse,
     async (scope, at) => {
       const { sessionId, questionIndex } = scope.input;
@@ -100,7 +100,9 @@ async function projectionWrites(
     dailyActivity: `users/${uid}/daily_activity/${dayKey}`,
   };
   const pool = (await isActiveCourse(reader, courseId))
-    ? await readCoursePool(reader, courseId, reportEvent)
+    ? await readCoursePool(reader, courseId, () => {
+        reportEvent('PRACTICE_CANDIDATE_INVALID');
+      })
     : { questions: [] };
   const eligibleQuestionIds = pool.questions.map((question) => question.questionId);
   const [userStatistics, courseStatistics, dailyActivity, progress] = await Promise.all([

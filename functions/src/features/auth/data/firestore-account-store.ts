@@ -1,3 +1,4 @@
+import type { Auth } from 'firebase-admin/auth';
 import type {
   DocumentReference,
   DocumentSnapshot,
@@ -6,10 +7,13 @@ import type {
 } from 'firebase-admin/firestore';
 import { Timestamp } from 'firebase-admin/firestore';
 
+import type { AccountHealth } from '../../../core/auth/account-health.js';
 import type { ReadyAccount } from '../../../core/auth/ready-account.js';
 import type { VerifiedIdentity } from '../../../core/auth/verified-identity.js';
 import { AppError } from '../../../core/errors/app-error.js';
 import type { AccountStore, CreationKeys } from '../application/account-store.js';
+import type { AuthStanding } from '../domain/account-health.js';
+import { accountHealthOf } from '../domain/account-health.js';
 import type { AccountRecords } from '../domain/account-records.js';
 import { requireOpenAccount, resolveAccountState } from '../domain/account-state.js';
 import { isUsername } from '../domain/profile-input.js';
@@ -71,6 +75,33 @@ export async function readReadyAccount(
     throw new AppError('INTERNAL_ERROR');
   }
   return { user: records.user, publicProfile: records.publicProfile };
+}
+
+/** Whether another account can start or continue a duel right now. */
+export async function readAccountHealth(
+  auth: Auth,
+  database: Firestore,
+  transaction: Transaction,
+  uid: string,
+): Promise<AccountHealth> {
+  const [standing, records] = await Promise.all([
+    readAuthStanding(auth, uid),
+    readRecords(database, uid, (...targets) => transaction.getAll(...targets)),
+  ]);
+  return accountHealthOf(uid, standing, records, isTimestamp);
+}
+
+/** Only a confirmed missing account is gone; other failures may pass. */
+async function readAuthStanding(auth: Auth, uid: string): Promise<AuthStanding | null> {
+  try {
+    const { disabled, emailVerified } = await auth.getUser(uid);
+    return { disabled, emailVerified };
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'auth/user-not-found') {
+      return null;
+    }
+    throw new AppError('TEMPORARILY_UNAVAILABLE');
+  }
 }
 
 export function createFirestoreAccountStore(database: Firestore, now: () => Date): AccountStore {

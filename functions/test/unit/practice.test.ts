@@ -20,7 +20,7 @@ import {
 import { startPracticeSession } from '../../src/features/practice/application/start-practice-session.js';
 import { submitPracticeAnswer } from '../../src/features/practice/application/submit-practice-answer.js';
 import type { PracticeSessionData } from '../../src/features/practice/domain/practice-data.js';
-import type { RandomInt } from '../../src/features/practice/domain/question-selection.js';
+import type { RandomInt } from '../../src/core/contract/random-order.js';
 import {
   parseAbandonPracticeSession,
   parseAdvancePracticeQuestion,
@@ -954,28 +954,46 @@ describe('request contract', () => {
     }
   });
 
-  it('applies account, version and maintenance to every call', async () => {
+  /** Every practice call; only the second one starts new work. */
+  const callsOf = (world: World, session: PracticeSessionData) => [
+    () => world.catalog(null),
+    () => world.start(SMALL, 5),
+    () => world.session(session.sessionId),
+    () => world.submit(session, 'A'),
+    () => world.advance(session.sessionId, 0),
+    () => world.abandon(session.sessionId),
+    () => world.history(null),
+    () => world.review(session.sessionId),
+  ];
+
+  it('refuses every call for an old build and an unusable config', async () => {
     const world = new World();
-    const session = await world.start(SMALL, 5);
-    const calls = [
-      () => world.catalog(null),
-      () => world.start(SMALL, 5),
-      () => world.session(session.sessionId),
-      () => world.submit(session, 'A'),
-      () => world.advance(session.sessionId, 0),
-      () => world.abandon(session.sessionId),
-      () => world.history(null),
-      () => world.review(session.sessionId),
-    ];
+    const calls = callsOf(world, await world.start(SMALL, 5));
     for (const [fields, code] of [
       [{ iosMinBuild: 2, maintenanceEnabled: true }, 'UPDATE_REQUIRED'],
-      [{ iosMinBuild: 1 }, 'MAINTENANCE'],
-      [{ maintenanceEnabled: 'no' }, 'TEMPORARILY_UNAVAILABLE'],
+      [{ iosMinBuild: 1, maintenanceEnabled: 'no' }, 'TEMPORARILY_UNAVAILABLE'],
     ] as const) {
       world.change('app_config/mobile', fields);
       for (const call of calls) {
         await expect(call()).rejects.toEqual(refuses(code));
       }
     }
+  });
+
+  it('starts nothing in maintenance but lets a running session go on', async () => {
+    const world = new World();
+    const operation = world.nextOperation();
+    const session = await world.start(SMALL, 5, operation);
+    world.change('app_config/mobile', { maintenanceEnabled: true });
+    for (const call of callsOf(world, session)) {
+      await call().catch((error: unknown) => {
+        expect(error).toEqual(refuses('MAINTENANCE'));
+      });
+    }
+    await expect(world.start(SMALL, 5)).rejects.toEqual(refuses('MAINTENANCE'));
+    await expect(world.start(SMALL, 5, operation)).rejects.toEqual(refuses('MAINTENANCE'));
+    const { answers, status } = await world.review(session.sessionId);
+    expect(status).toBe('ABANDONED');
+    expect(answers).toHaveLength(1);
   });
 });
