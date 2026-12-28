@@ -4,8 +4,8 @@ import 'package:karine_app/shared/theme/karine_colors.dart';
 import 'package:karine_app/shared/theme/karine_theme.dart';
 
 /// Announces a message above the actions or inside a form.
-final class DuelNotice extends StatelessWidget {
-  const DuelNotice({super.key, required this.text, this.isError = false});
+final class DarkNotice extends StatelessWidget {
+  const DarkNotice({super.key, required this.text, this.isError = false});
 
   final String text;
   final bool isError;
@@ -39,8 +39,8 @@ final class DuelNotice extends StatelessWidget {
 }
 
 /// Fills a screen or a section that has nothing else to show.
-final class DuelMessage extends StatelessWidget {
-  const DuelMessage({
+final class DarkMessage extends StatelessWidget {
+  const DarkMessage({
     super.key,
     required this.text,
     required this.actionLabel,
@@ -84,8 +84,8 @@ final class DuelMessage extends StatelessWidget {
 }
 
 /// Empty shapes while the first answer is on its way.
-final class DuelSkeleton extends StatelessWidget {
-  const DuelSkeleton({super.key, required this.blockHeights});
+final class DarkSkeleton extends StatelessWidget {
+  const DarkSkeleton({super.key, required this.blockHeights});
 
   final List<double> blockHeights;
 
@@ -111,8 +111,8 @@ final class DuelSkeleton extends StatelessWidget {
 }
 
 /// The spinner of a button whose request is on its way.
-final class DuelSpinner extends StatelessWidget {
-  const DuelSpinner({super.key});
+final class DarkSpinner extends StatelessWidget {
+  const DarkSpinner({super.key});
 
   @override
   Widget build(BuildContext context) => const SizedBox.square(
@@ -125,7 +125,7 @@ final class DuelSpinner extends StatelessWidget {
 }
 
 /// Asks before a step that cannot be taken back.
-Future<bool> confirmDuelStep(
+Future<bool> confirmDarkStep(
   BuildContext context, {
   required String title,
   String? text,

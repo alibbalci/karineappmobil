@@ -1,23 +1,10 @@
+import 'package:karine_app/core/config/league.dart';
 import 'package:karine_app/features/home/data/models/home_overview_dto.dart';
 import 'package:karine_app/features/home/domain/entities/home_overview.dart';
 
 const _states = {
   'READY': LeagueCardState.ready,
   'PENDING_MEMBERSHIP': LeagueCardState.pendingMembership,
-};
-
-const _tiers = {
-  'SULH': LeagueTier.sulh,
-  'ASLIYE': LeagueTier.asliye,
-  'ISTINAF': LeagueTier.istinaf,
-  'YARGITAY': LeagueTier.yargitay,
-  'GENEL_KURUL': LeagueTier.genelKurul,
-};
-
-const _zones = {
-  'IN_ZONE': PromotionZone.inZone,
-  'OUT_OF_ZONE': PromotionZone.outOfZone,
-  'NOT_APPLICABLE': PromotionZone.notApplicable,
 };
 
 HomeOverview homeOverviewToDomain(HomeOverviewDto dto) => HomeOverview(
@@ -51,17 +38,19 @@ HomeOverview homeOverviewToDomain(HomeOverviewDto dto) => HomeOverview(
 );
 
 LeagueCard _leagueCardToDomain(LeagueCardDto dto) => LeagueCard(
-  state: _known(_states, dto.state)!,
-  leagueTier: _known(_tiers, dto.leagueTier),
+  // An unknown wire value is refused, never replaced by a default.
+  state: _states[dto.state] ?? (throw const FormatException('league state')),
+  leagueTier: switch (dto.leagueTier) {
+    null => null,
+    final tier => LeagueTier.parse(tier),
+  },
   seasonId: dto.seasonId,
   lp: dto.lp,
   rank: dto.rank,
   groupSize: dto.groupSize,
-  promotionZone: _known(_zones, dto.promotionZone),
+  promotionZone: switch (dto.promotionZone) {
+    null => null,
+    final zone => PromotionZone.parse(zone),
+  },
   incomingInviteCount: dto.incomingInviteCount,
 );
-
-/// An unknown wire value is refused, never replaced by a default.
-T? _known<T>(Map<String, T> values, String? wire) => wire == null
-    ? null
-    : values[wire] ?? (throw const FormatException('league enum'));

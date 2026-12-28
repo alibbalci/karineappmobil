@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:karine_app/features/auth/presentation/controllers/auth_controller.dart';
-import 'package:karine_app/features/duel/domain/entities/duel.dart';
 import 'package:karine_app/features/duel/presentation/controllers/duel_lobby_controller.dart';
 import 'package:karine_app/features/duel/presentation/widgets/duel_texts.dart';
 import 'package:karine_app/features/home/presentation/controllers/home_controller.dart';
@@ -19,11 +18,15 @@ final class RunningWorkPanel extends ConsumerStatefulWidget {
     required this.uid,
     required this.onOpenPractice,
     required this.onOpenDuel,
+    required this.onOpenQueue,
   });
 
   final String uid;
   final ValueChanged<String> onOpenPractice;
   final ValueChanged<String> onOpenDuel;
+
+  /// Opens the own search for a ranked opponent, which can still be ended.
+  final VoidCallback onOpenQueue;
 
   @override
   ConsumerState<RunningWorkPanel> createState() => _RunningWorkPanelState();
@@ -64,7 +67,9 @@ final class _RunningWorkPanelState extends ConsumerState<RunningWorkPanel> {
     final duels = ref.watch(duelLobbyControllerProvider(widget.uid));
     final lobby = duels.lobby;
     final practice = home.overview?.activePractice;
-    final items = [...?lobby?.active, ...?lobby?.outgoing, ...?lobby?.incoming];
+    final items = [...?lobby?.running, ...?lobby?.incoming];
+    final queue = lobby?.queue;
+    final search = queue != null && queue.isWaiting ? queue.request : null;
     final isLoading = home.isLoading || duels.isLoading;
     final hasFailed = home.failure != null || duels.failure != null;
     String? courseNameOf(String courseId) =>
@@ -89,10 +94,31 @@ final class _RunningWorkPanelState extends ConsumerState<RunningWorkPanel> {
           const SizedBox(height: 10),
         ],
         for (final item in items) ...[
-          _DuelRow(
-            item: item,
-            courseName: courseNameOf(item.courseId),
+          _WorkRow(
+            title: '${item.opponent.username} ile düello',
+            lines: [
+              [
+                ?courseNameOf(item.courseId),
+                item.isIncomingInvitation
+                    ? 'Gelen tebligat'
+                    : ownProgressText(item),
+              ].join(' · '),
+              deadlineText(item),
+            ],
             onOpen: () => widget.onOpenDuel(item.duelId),
+          ),
+          const SizedBox(height: 10),
+        ],
+        if (search != null) ...[
+          _WorkRow(
+            title: 'Rakip aranıyor',
+            lines: [
+              [
+                ?courseNameOf(search.courseId),
+                search.leagueTier.fullName,
+              ].join(' · '),
+            ],
+            onOpen: widget.onOpenQueue,
           ),
           const SizedBox(height: 10),
         ],
@@ -114,6 +140,7 @@ final class _RunningWorkPanelState extends ConsumerState<RunningWorkPanel> {
           ),
         ] else if (practice == null &&
             items.isEmpty &&
+            search == null &&
             lobby?.incomingNextCursor == null)
           const _PanelText('Devam eden çalışman yok.'),
       ],
@@ -121,15 +148,15 @@ final class _RunningWorkPanelState extends ConsumerState<RunningWorkPanel> {
   }
 }
 
-final class _DuelRow extends StatelessWidget {
-  const _DuelRow({
-    required this.item,
-    required this.courseName,
+final class _WorkRow extends StatelessWidget {
+  const _WorkRow({
+    required this.title,
+    required this.lines,
     required this.onOpen,
   });
 
-  final DuelItem item;
-  final String? courseName;
+  final String title;
+  final List<String> lines;
   final VoidCallback onOpen;
 
   @override
@@ -157,20 +184,9 @@ final class _DuelRow extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        '${item.opponent.username} ile düello',
-                        style: textTheme.titleMedium,
-                      ),
+                      Text(title, style: textTheme.titleMedium),
                       const SizedBox(height: 2),
-                      _PanelText(
-                        [
-                          ?courseName,
-                          item.isIncomingInvitation
-                              ? 'Gelen tebligat'
-                              : ownProgressText(item),
-                        ].join(' · '),
-                      ),
-                      _PanelText(deadlineText(item)),
+                      for (final line in lines) _PanelText(line),
                     ],
                   ),
                 ),

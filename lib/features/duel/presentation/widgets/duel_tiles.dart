@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:karine_app/features/duel/domain/entities/duel.dart';
 import 'package:karine_app/features/duel/domain/entities/duel_result.dart';
-import 'package:karine_app/features/duel/presentation/widgets/duel_surfaces.dart';
+import 'package:karine_app/shared/widgets/dark_surfaces.dart';
 import 'package:karine_app/features/duel/presentation/widgets/duel_texts.dart';
 import 'package:karine_app/shared/theme/karine_colors.dart';
 
@@ -26,7 +26,7 @@ final class InvitationCard extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     // Large text needs the full width, so the gavel is left out.
     final isLarge = MediaQuery.textScalerOf(context).scale(10) > 13;
-    return DuelCard(
+    return DarkCard(
       radius: 23,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -48,15 +48,15 @@ final class InvitationCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    DuelDetail([?courseName, '5 soru'].join(' · ')),
+                    DarkDetail([?courseName, '5 soru'].join(' · ')),
                   ],
                 ),
               ),
-              if (!isLarge) const DuelGavel(width: 104),
+              if (!isLarge) const Gavel(width: 104),
             ],
           ),
           const SizedBox(height: 8),
-          DuelDetail(deadlineText(item)),
+          DarkDetail(deadlineText(item)),
           const SizedBox(height: 14),
           FilledButton.icon(
             onPressed: onOpen,
@@ -87,7 +87,7 @@ final class DuelItemTile extends StatelessWidget {
   Widget build(BuildContext context) => _Tile(
     title: item.opponent.username,
     lines: [
-      ['Arkadaş düellosu', ?courseName].join(' · '),
+      [duelTypeText(item.type), ?courseName].join(' · '),
       if (item.isIncomingInvitation)
         'Gelen tebligat'
       else if (item.status == DuelStatus.pendingAcceptance)
@@ -124,9 +124,12 @@ final class DuelHistoryTile extends StatelessWidget {
   Widget build(BuildContext context) => _Tile(
     title: item.opponentUsername ?? unknownOpponent,
     lines: [
-      ['Arkadaş düellosu', ?courseName].join(' · '),
-      '${verdictText(item.outcome, item.resolution)} · '
-          '${istanbulTimeText(item.resolvedAt)}',
+      [duelTypeText(item.type), ?courseName].join(' · '),
+      [
+        verdictText(item.outcome, item.resolution),
+        if (item.lpDelta case final points?) '+$points LP',
+        istanbulTimeText(item.resolvedAt),
+      ].join(' · '),
     ],
     actionText: 'Kararı gör',
     onTap: onOpen,
@@ -149,13 +152,13 @@ final class _Tile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    return DuelCard(
+    return DarkCard(
       radius: 19,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       onTap: onTap,
       child: Row(
         children: [
-          const DuelAvatar(),
+          const DarkAvatar(),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -164,7 +167,7 @@ final class _Tile extends StatelessWidget {
                 Text(title, style: textTheme.titleMedium),
                 for (final line in lines) ...[
                   const SizedBox(height: 2),
-                  DuelDetail(line),
+                  DarkDetail(line),
                 ],
                 if (actionText case final text?) ...[
                   const SizedBox(height: 6),

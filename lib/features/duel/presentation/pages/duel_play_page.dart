@@ -7,8 +7,8 @@ import 'package:karine_app/features/duel/domain/entities/duel.dart';
 import 'package:karine_app/features/duel/presentation/controllers/duel_controller.dart';
 import 'package:karine_app/features/duel/presentation/controllers/duel_play_controller.dart';
 import 'package:karine_app/features/duel/presentation/widgets/duel_arena.dart';
-import 'package:karine_app/features/duel/presentation/widgets/duel_feedback.dart';
-import 'package:karine_app/features/duel/presentation/widgets/duel_frame.dart';
+import 'package:karine_app/shared/widgets/dark_feedback.dart';
+import 'package:karine_app/shared/widgets/dark_frame.dart';
 import 'package:karine_app/features/duel/presentation/widgets/duel_option_card.dart';
 import 'package:karine_app/features/duel/presentation/widgets/duel_question_card.dart';
 import 'package:karine_app/features/duel/presentation/widgets/duel_texts.dart';
@@ -64,7 +64,7 @@ final class _DuelPlayPageState extends ConsumerState<DuelPlayPage> {
     // Nothing runs while the question itself is not known.
     final isConfirmed =
         state.duel == null ||
-        await confirmDuelStep(
+        await confirmDarkStep(
           context,
           title: 'Lobiye dönmek istiyor musun?',
           text:
@@ -99,7 +99,7 @@ final class _DuelPlayPageState extends ConsumerState<DuelPlayPage> {
       });
     final state = ref.watch(provider);
     final duel = state.duel;
-    return DuelFrame(
+    return DarkFrame(
       title: 'Hukuk Düellosu',
       subtitle: 'Her soru 30 sn',
       trailing: duel == null
@@ -143,8 +143,8 @@ final class _DuelPlayPageState extends ConsumerState<DuelPlayPage> {
   }
 
   Widget _placeholder(DuelPlayState state) => switch (state.failure) {
-    null => const DuelSkeleton(blockHeights: [120, 110, 57, 57, 57, 57, 57]),
-    final failure => DuelMessage(
+    null => const DarkSkeleton(blockHeights: [120, 110, 57, 57, 57, 57, 57]),
+    final failure => DarkMessage(
       text: duelFailureText(failure),
       actionLabel: 'Tekrar dene',
       onAction: _controller.retry,
@@ -188,7 +188,7 @@ final class _Status extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DuelNotice(
+          DarkNotice(
             text: failure.code.isConnectionProblem
                 ? 'Bağlantı kesildi. '
                       'Açık sorunun süresi işlemeye devam ediyor.'

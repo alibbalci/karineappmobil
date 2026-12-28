@@ -8,6 +8,7 @@ import 'package:karine_app/features/duel/data/mappers/duel_mapper.dart';
 import 'package:karine_app/features/duel/domain/entities/duel.dart';
 import 'package:karine_app/features/duel/domain/entities/duel_result.dart';
 import 'package:karine_app/features/duel/domain/entities/duel_state.dart';
+import 'package:karine_app/features/duel/domain/entities/ranked_queue.dart';
 
 typedef _Json = Map<String, Object?>;
 
@@ -41,6 +42,21 @@ const _Json _active = {
   'canAccept': false,
   'canReject': false,
   'canCancelInvitation': false,
+};
+final _Json _ranked = {
+  ..._active,
+  'type': 'RANKED',
+  'invitationDirection': null,
+  'invitationExpiresAt': null,
+};
+const _Json _waiting = {
+  'status': 'WAITING',
+  'requestId': '55555555-5555-4555-8555-555555555555',
+  'courseId': 'anayasa-hukuku',
+  'leagueTier': 'SULH',
+  'requestedAt': _start,
+  'expiresAt': _tomorrow,
+  'matchedDuelId': null,
 };
 final _Json _incoming = {
   ..._active,
@@ -264,6 +280,49 @@ void main() {
     ]);
   });
 
+  // API-DUEL-LOBBY-TC-001, UI-DUEL-TC-009
+  test('reads a ranked duel and the own search', () {
+    final lobby = parseDuelLobby({
+      ..._lobby,
+      'activeFriendly': <Object?>[],
+      'activeRanked': _ranked,
+      'rankedQueue': {..._waiting, 'status': 'MATCHED', 'matchedDuelId': _id},
+    });
+    expect(lobby.activeRanked?.type, DuelType.ranked);
+    expect(lobby.running, [lobby.activeRanked]);
+    expect(lobby.queue.matchedDuelId, _id);
+    _expectStrict(parseDuelItem, _ranked, [
+      {'type': 'FRIENDLY'},
+      {'invitationDirection': 'OUTGOING'},
+      {'invitationExpiresAt': _tomorrow},
+      {'status': 'PENDING_ACCEPTANCE', 'completionDeadlineAt': null},
+      {'canCancelInvitation': true},
+      {'canAccept': true},
+    ]);
+
+    expect(parseRankedQueue(_waiting).isWaiting, isTrue);
+    for (final status in ['CANCELLED', 'EXPIRED']) {
+      expect(
+        parseRankedQueue({..._waiting, 'status': status}).isWaiting,
+        isFalse,
+      );
+    }
+    expect(
+      parseRankedQueue(_lobby['rankedQueue']).status,
+      RankedQueueStatus.none,
+    );
+    _expectStrict(parseRankedQueue, _waiting, [
+      {'status': 'NONE'},
+      {'status': 'SEARCHING'},
+      {'status': 'MATCHED'},
+      {'matchedDuelId': _id},
+      {'requestId': 'x'},
+      {'courseId': null},
+      {'leagueTier': 'LIG'},
+      {'expiresAt': _start},
+    ]);
+  });
+
   test('reads one duel and refuses contradictions', () {
     _expectStrict(parseDuelItem, _active, [
       {'duelId': 'x'},
@@ -385,6 +444,38 @@ void main() {
     ]);
   });
 
+  // UI-DUEL-TC-022: only the stored points of a ranked duel are shown.
+  test('reads league points only as the server stored them', () {
+    final _Json ranked = {
+      ..._result,
+      'type': 'RANKED',
+      'lpDelta': 3,
+      'seasonId': '2026-01-12',
+    };
+    DuelResult parse(_Json data) => parseDuelResult(data, duelId: _id);
+    for (final (outcome, points) in [('WIN', 3), ('DRAW', 1), ('LOSS', 0)]) {
+      final result = parse({...ranked, 'outcome': outcome, 'lpDelta': points});
+      expect(result.lpDelta, points);
+    }
+    expect(parse(_result).lpDelta, isNull);
+    expect(parse({..._cancelled, 'type': 'RANKED'}).lpDelta, isNull);
+    _expectStrict(parse, ranked, [
+      {'lpDelta': 1},
+      {'lpDelta': -3},
+      {'outcome': 'LOSS'},
+      {'seasonId': null},
+      {'seasonId': 'week-3'},
+      {'type': 'FRIENDLY'},
+    ]);
+    final history = parseDuelHistory({
+      'items': [
+        {..._historyItem, 'type': 'RANKED', 'lpDelta': 3},
+      ],
+      'nextCursor': null,
+    });
+    expect(history.items.single.lpDelta, 3);
+  });
+
   test('reads the history with a deleted opponent', () {
     _Json page(_Json item, {Object? cursor}) => {
       'items': [item],
@@ -463,6 +554,8 @@ void main() {
       ('failed-precondition', AppErrorCode.invitationExpired),
       ('failed-precondition', AppErrorCode.questionTimeExpired),
       ('failed-precondition', AppErrorCode.resultNotReady),
+      ('failed-precondition', AppErrorCode.leagueMembershipPending),
+      ('failed-precondition', AppErrorCode.queueAlreadyWaiting),
       ('resource-exhausted', AppErrorCode.rateLimited),
     ]) {
       AppErrorCode map(String transport) => mapCallException(
@@ -480,6 +573,30 @@ void main() {
       ).code;
       expect(map(transport), code);
       expect(map('invalid-argument'), isNot(code));
+    }
+  });
+
+  test('leads to the own ranked duel only by a valid ID', () {
+    for (final code in [
+      AppErrorCode.activeRankedExists,
+      AppErrorCode.queueAlreadyMatched,
+    ]) {
+      String? duelIdOf(Object? duelId) => mapCallException(
+        FirebaseFunctionsException(
+          code: 'failed-precondition',
+          message: 'raw',
+          details: {
+            'appCode': code.wireCode,
+            'operationId': _operation,
+            'fieldErrors': const <String, Object?>{},
+            'retryAfterSeconds': null,
+            'duelId': duelId,
+          },
+        ),
+        operationId: _operation,
+      ).rankedDuelId;
+      expect(duelIdOf(_id), _id);
+      expect(duelIdOf('x'), isNull);
     }
   });
 }

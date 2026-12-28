@@ -5,10 +5,10 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:karine_app/shared/theme/karine_colors.dart';
 import 'package:karine_app/shared/theme/karine_theme.dart';
 
-/// The dark frame of all duel pages. Its theme also reaches the dialogs that
-/// open from [builder]'s context.
-final class DuelFrame extends StatelessWidget {
-  const DuelFrame({
+/// The dark frame of all duel and league pages. Its theme also reaches the
+/// dialogs that open from [builder]'s context.
+final class DarkFrame extends StatelessWidget {
+  const DarkFrame({
     super.key,
     required this.title,
     required this.builder,
@@ -79,6 +79,9 @@ final class DuelFrame extends StatelessWidget {
     final footer = this.footer;
     // Large text needs the whole height, so the footer scrolls along.
     final isPinned = MediaQuery.textScalerOf(context).scale(10) <= 13;
+    // The raised button of the navigation must never cover a page's action, so
+    // a tab page scrolls above it and not behind it.
+    final hasNavigation = onBack == null;
     final onRefresh = this.onRefresh;
     final body = SingleChildScrollView(
       controller: scrollController,
@@ -87,7 +90,7 @@ final class DuelFrame extends StatelessWidget {
         margin,
         8,
         margin,
-        footer == null || !isPinned ? 20 + bottom : 16,
+        footer == null || !isPinned ? 20 + (hasNavigation ? 0 : bottom) : 16,
       ),
       child: footer == null || isPinned
           ? builder(context)
@@ -122,6 +125,7 @@ final class DuelFrame extends StatelessWidget {
               padding: EdgeInsets.fromLTRB(margin, 10, margin, 10 + bottom),
               child: footer(context),
             ),
+          if (hasNavigation) SizedBox(height: bottom),
         ],
       ),
     );

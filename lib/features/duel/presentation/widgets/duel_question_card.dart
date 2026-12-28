@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:karine_app/features/duel/presentation/widgets/duel_surfaces.dart';
+import 'package:karine_app/shared/widgets/dark_surfaces.dart';
 import 'package:karine_app/shared/theme/karine_colors.dart';
 
 /// The course and the stem of one question.
@@ -18,7 +18,7 @@ final class DuelQuestionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    return DuelCard(
+    return DarkCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

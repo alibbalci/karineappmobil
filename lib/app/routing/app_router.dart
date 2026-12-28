@@ -15,6 +15,7 @@ import 'package:karine_app/features/auth/presentation/pages/launch_page.dart';
 import 'package:karine_app/features/auth/presentation/pages/login_page.dart';
 import 'package:karine_app/features/auth/presentation/pages/register_page.dart';
 import 'package:karine_app/features/auth/presentation/pages/verify_email_page.dart';
+import 'package:karine_app/features/duel/domain/entities/duel.dart';
 import 'package:karine_app/features/duel/presentation/controllers/duel_controller.dart';
 import 'package:karine_app/features/duel/presentation/controllers/duel_play_controller.dart';
 import 'package:karine_app/features/duel/presentation/pages/duel_detail_page.dart';
@@ -23,9 +24,13 @@ import 'package:karine_app/features/duel/presentation/pages/duel_play_page.dart'
 import 'package:karine_app/features/duel/presentation/pages/duel_result_page.dart';
 import 'package:karine_app/features/duel/presentation/pages/duel_review_page.dart';
 import 'package:karine_app/features/duel/presentation/pages/duel_wait_page.dart';
+import 'package:karine_app/features/duel/presentation/pages/ranked_queue_page.dart';
 import 'package:karine_app/features/home/domain/entities/home_overview.dart';
 import 'package:karine_app/features/home/presentation/controllers/home_controller.dart';
 import 'package:karine_app/features/home/presentation/pages/home_page.dart';
+import 'package:karine_app/features/league/presentation/controllers/league_controller.dart';
+import 'package:karine_app/features/league/presentation/pages/league_history_page.dart';
+import 'package:karine_app/features/league/presentation/pages/league_page.dart';
 import 'package:karine_app/features/practice/presentation/controllers/practice_session_controller.dart';
 import 'package:karine_app/features/practice/presentation/pages/practice_result_page.dart';
 import 'package:karine_app/features/practice/presentation/pages/practice_review_page.dart';
@@ -41,7 +46,9 @@ List<String> _allowedLocations(AccessStatus status) => switch (status) {
     '/home',
     '/practice',
     '/duel',
+    _rankedLobbyLocation,
     '/league',
+    _leagueHistoryLocation,
     '/profile',
     '/notifications',
   ],
@@ -55,6 +62,10 @@ List<String> _allowedLocations(AccessStatus status) => switch (status) {
   AccessStatus.offline ||
   AccessStatus.unavailable => const ['/launch'],
 };
+
+const _rankedLobbyLocation = '/duel?mode=ranked';
+const _queueLocation = '/duel/queue';
+const _leagueHistoryLocation = '/league/history';
 
 String _practiceLocation(String courseId) =>
     '/practice?courseId=${Uri.encodeQueryComponent(courseId)}';
@@ -71,11 +82,12 @@ String _duelLocation(String duelId) => '/duel/$duelId';
 
 String _duelResultLocation(String duelId) => '${_duelLocation(duelId)}/result';
 
-/// The pages of one practice session or duel, named by a UUID v4. Whose it
-/// is, only the server says. During maintenance only these pages stay
+/// The pages of one practice session or duel, named by a UUID v4, and of the
+/// own search for an opponent. Whose it is, only the server says. During maintenance only these pages stay
 /// reachable, so running work can be finished (PDD-11 11.6).
 final _workPages = RegExp(
   '^(?:/practice/session/$_uuid(?:/result|/review/[0-9])?'
+  '|$_queueLocation'
   '|/duel/$_uuid(?:/play|/wait|/result|/review/[0-4])?)\$',
 );
 
@@ -165,15 +177,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               courseId: state.uri.queryParameters['courseId'],
             ),
           ),
-          _tab('/duel', 'ui-duel-001', (_) => const _DuelLobbySurface()),
           _tab(
-            '/league',
-            'ui-league-001',
-            (_) => const FeaturePreviewPage(
-              title: 'Haftalık sıralama',
-              dark: true,
+            '/duel',
+            'ui-duel-001',
+            (state) => _DuelLobbySurface(
+              mode: state.uri.queryParameters['mode'] == 'ranked'
+                  ? DuelType.ranked
+                  : DuelType.friendly,
             ),
           ),
+          _tab('/league', 'ui-league-001', (_) => const _LeagueSurface()),
           _tab('/profile', 'ui-profile-001', (_) => const _ProfileSurface()),
         ],
       ),
@@ -186,6 +199,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             onBack: () => context.go('/home'),
           ),
         ),
+      ),
+      GoRoute(
+        path: _leagueHistoryLocation,
+        name: 'ui-league-002',
+        builder: (context, state) => const _LeagueHistorySurface(),
       ),
       _practicePage('', 'ui-practice-002', (context, ref, key, work, _) {
         return PracticeSessionPage(
@@ -231,6 +249,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           onAccessLost: () => _recheck(ref),
         );
       }),
+      // Before the page of one duel, whose path also fits this location.
+      GoRoute(
+        path: _queueLocation,
+        name: 'ui-duel-003',
+        builder: (context, state) => _WorkOnly(
+          builder: (context, ref, uid, work) => RankedQueuePage(
+            key: ValueKey(uid),
+            uid: uid,
+            courseNameOf: work.courseNameOf,
+            backLabel: work.lobbyLabel,
+            onBack: () => context.go(work.lobbyLocation),
+            onOpenDuel: (duelId) => context.go(_duelLocation(duelId)),
+            onAccessLost: () => _recheck(ref),
+          ),
+        ),
+      ),
       _duelPage('', 'ui-duel-002', (context, ref, key, work, _) {
         return DuelDetailPage(
           key: ValueKey(key),
@@ -276,6 +310,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           courseNameOf: work.courseNameOf,
           backLabel: work.lobbyLabel,
           onBack: () => context.go(work.lobbyLocation),
+          onOpenLeague: work.isMaintenance ? null : () => context.go('/league'),
           onOpenAnswer: (questionIndex) =>
               context.go('${_duelLocation(key.duelId)}/review/$questionIndex'),
           onNotReady: () => context.go(_duelLocation(key.duelId)),
@@ -322,7 +357,36 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   // The private summary lives only as long as this account's access.
   ref.listen(authControllerProvider.select(_workUid), (_, _) {
     ref.read(homeControllerProvider.notifier).clear();
+    ref.read(leagueControllerProvider.notifier).clear();
   });
+  // Home only reads. When the server says there that this week's membership
+  // is missing, it is asked for once, and a new one refreshes Home.
+  ref.listen(homeControllerProvider, (previous, home) {
+    final uid = _readyUid(ref.read(authControllerProvider));
+    final hasLoaded = (previous?.isLoading ?? false) && !home.isLoading;
+    if (hasLoaded &&
+        home.failure == null &&
+        uid != null &&
+        home.uid == uid &&
+        _isMembershipMissing(home)) {
+      unawaited(ref.read(leagueControllerProvider.notifier).enroll(uid));
+    }
+  });
+  ref.listen(
+    leagueControllerProvider.select(
+      (league) => league.overview?.standing == null
+          ? null
+          : (league.uid, league.overview!.season.seasonId),
+    ),
+    (_, membership) {
+      final home = ref.read(homeControllerProvider);
+      if (membership != null &&
+          membership.$1 == home.uid &&
+          _isMembershipMissing(home)) {
+        unawaited(ref.read(homeControllerProvider.notifier).refresh());
+      }
+    },
+  );
   // A refusal by the server is judged again at the one central place.
   ref.listen(homeControllerProvider.select((state) => state.isAccessLost), (
     _,
@@ -335,6 +399,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   ref.onDispose(router.dispose);
   return router;
 });
+
+bool _isMembershipMissing(HomeState home) =>
+    home.overview?.leagueCard.state == LeagueCardState.pendingMembership;
 
 /// The launch frame while access is resolved, or the reason it is blocked.
 final class _LaunchSurface extends ConsumerWidget {
@@ -356,6 +423,7 @@ final class _LaunchSurface extends ConsumerWidget {
                 onOpenPractice: (sessionId) =>
                     context.go(_sessionLocation(sessionId)),
                 onOpenDuel: (duelId) => context.go(_duelLocation(duelId)),
+                onOpenQueue: () => context.go(_queueLocation),
               ),
               null => null,
             },
@@ -430,15 +498,50 @@ final class _PracticeSurface extends ConsumerWidget {
 }
 
 final class _DuelLobbySurface extends ConsumerWidget {
-  const _DuelLobbySurface();
+  const _DuelLobbySurface({required this.mode});
+
+  final DuelType mode;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => _ReadyOnly(
     builder: (context, uid) => DuelLobbyPage(
       key: ValueKey(uid),
       uid: uid,
+      initialMode: mode,
       onOpenDuel: (duelId) => context.go(_duelLocation(duelId)),
+      onOpenQueue: () => context.go(_queueLocation),
       onOpenResult: (duelId) => context.go(_duelResultLocation(duelId)),
+      onMembershipPending: () =>
+          unawaited(ref.read(leagueControllerProvider.notifier).enroll(uid)),
+      onAccessLost: () => _recheck(ref),
+    ),
+  );
+}
+
+final class _LeagueSurface extends ConsumerWidget {
+  const _LeagueSurface();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => _ReadyOnly(
+    builder: (context, uid) => LeaguePage(
+      key: ValueKey(uid),
+      uid: uid,
+      onFindOpponent: () => context.go(_rankedLobbyLocation),
+      onOpenHistory: () => context.go(_leagueHistoryLocation),
+      onAccessLost: () => _recheck(ref),
+    ),
+  );
+}
+
+final class _LeagueHistorySurface extends ConsumerWidget {
+  const _LeagueHistorySurface();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => _ReadyOnly(
+    builder: (context, uid) => LeagueHistoryPage(
+      key: ValueKey(uid),
+      uid: uid,
+      onBack: () => context.go('/league'),
       onAccessLost: () => _recheck(ref),
     ),
   );

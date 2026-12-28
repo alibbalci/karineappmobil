@@ -4,6 +4,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:karine_app/core/config/league.dart';
 import 'package:karine_app/core/errors/app_error_code.dart';
 import 'package:karine_app/core/firebase/callable_failure.dart';
 import 'package:karine_app/features/home/data/mappers/home_mapper.dart';

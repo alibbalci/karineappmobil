@@ -25,17 +25,20 @@ final class DuelScore {
 final class DuelResult {
   const DuelResult({
     required this.duelId,
+    required this.type,
     required this.status,
     required this.resolution,
     required this.outcome,
     required this.own,
     required this.opponent,
+    required this.lpDelta,
     required this.resolvedAt,
     required this.canReview,
     required this.cancellation,
   });
 
   final String duelId;
+  final DuelType type;
   final DuelStatus status;
   final DuelResolution? resolution;
   final DuelOutcome? outcome;
@@ -45,6 +48,9 @@ final class DuelResult {
 
   /// Null for a cancelled duel and once the opponent's account is gone.
   final DuelScore? opponent;
+
+  /// The league points the server stored; null when the duel gives none.
+  final int? lpDelta;
   final DateTime resolvedAt;
   final bool canReview;
 
@@ -56,15 +62,18 @@ final class DuelResult {
 final class DuelHistoryItem {
   const DuelHistoryItem({
     required this.duelId,
+    required this.type,
     required this.courseId,
     required this.status,
     required this.opponentUsername,
     required this.resolvedAt,
     required this.outcome,
     required this.resolution,
+    required this.lpDelta,
   });
 
   final String duelId;
+  final DuelType type;
   final String courseId;
   final DuelStatus status;
 
@@ -73,6 +82,9 @@ final class DuelHistoryItem {
   final DateTime resolvedAt;
   final DuelOutcome? outcome;
   final DuelResolution? resolution;
+
+  /// See [DuelResult.lpDelta].
+  final int? lpDelta;
 }
 
 final class DuelHistoryPage {

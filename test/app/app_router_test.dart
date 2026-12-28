@@ -22,8 +22,13 @@ import 'package:karine_app/features/duel/presentation/pages/duel_lobby_page.dart
 import 'package:karine_app/features/duel/presentation/pages/duel_play_page.dart';
 import 'package:karine_app/features/duel/presentation/pages/duel_result_page.dart';
 import 'package:karine_app/features/duel/presentation/pages/duel_review_page.dart';
+import 'package:karine_app/features/duel/domain/entities/duel.dart';
+import 'package:karine_app/features/duel/domain/entities/ranked_queue.dart';
+import 'package:karine_app/features/duel/presentation/pages/ranked_queue_page.dart';
 import 'package:karine_app/features/home/domain/entities/home_overview.dart';
 import 'package:karine_app/features/home/presentation/pages/home_page.dart';
+import 'package:karine_app/features/league/presentation/pages/league_history_page.dart';
+import 'package:karine_app/features/league/presentation/pages/league_page.dart';
 import 'package:karine_app/features/practice/presentation/pages/practice_result_page.dart';
 import 'package:karine_app/features/practice/presentation/pages/practice_review_page.dart';
 import 'package:karine_app/features/practice/presentation/pages/practice_session_page.dart';
@@ -33,6 +38,7 @@ import 'package:karine_app/shared/widgets/karine_bottom_nav.dart';
 import '../features/auth/auth_fakes.dart';
 import '../features/duel/duel_fakes.dart';
 import '../features/home/home_fakes.dart';
+import '../features/league/league_fakes.dart';
 
 const _session = '/practice/session/$practiceIdA';
 const _duel = '/duel/$duelIdA';
@@ -51,6 +57,10 @@ const _everyLocation = [
   ...['$_duel?x=1', '$_duel#x', '$_duel/review/5', '$_duel/review'],
   ...['$_duel/ready', '$_duel/play?x=1', '/duel/1', '/duel/1/play'],
   ...['/duel/33333333-3333-1333-8333-333333333333', '/duel/ranked'],
+  ...['/duel?mode=ranked', '/duel?mode=friendly', '/duel?mode=ranked&x=1'],
+  ...['/duel?mode=ranked#x', '/duel/queue', '/duel/queue?x=1'],
+  ...['/duel/queue/play', '/league/history', '/league/history?x=1'],
+  ...['/league?x=1', '/league/2026-01-12', '/league/history/2026-01-12'],
 ];
 
 Future<AppHarness> _openReady(
@@ -148,9 +158,11 @@ void main() {
       ('ui-auth-004', '/verify-email', 0),
       ('ui-auth-005', '/forgot-password', 0),
       ('ui-notif-001', '/notifications', 0),
+      ('ui-league-002', '/league/history', 0),
       ('ui-practice-002', '/practice/session/:id', 0),
       ('ui-practice-003', '/practice/session/:id/result', 0),
       ('ui-practice-004', '/practice/session/:id/review/:questionIndex', 0),
+      ('ui-duel-003', '/duel/queue', 0),
       ('ui-duel-002', '/duel/:id', 0),
       ('ui-duel-004', '/duel/:id/play', 0),
       ('ui-duel-005', '/duel/:id/wait', 0),
@@ -234,7 +246,11 @@ void main() {
     await _expectOnly(tester, {
       '/home': HomePage,
       '/duel': DuelLobbyPage,
-      for (final location in ['/league', '/profile', '/notifications'])
+      '/duel?mode=ranked': DuelLobbyPage,
+      '/duel/queue': RankedQueuePage,
+      '/league': LeaguePage,
+      '/league/history': LeagueHistoryPage,
+      for (final location in ['/profile', '/notifications'])
         location: FeaturePreviewPage,
       '/practice': PracticeSetupPage,
       _session: PracticeSessionPage,
@@ -262,6 +278,7 @@ void main() {
       expect(harness.home.calls, 0);
       expect(harness.practice.calls, isEmpty);
       expect(harness.duel.calls, isEmpty);
+      expect(harness.league.calls, isEmpty);
     }
   });
 
@@ -273,7 +290,7 @@ void main() {
       ('Ana sayfa', null, '/home'),
       ('Soru çöz', null, '/practice'),
       ('Düello', null, '/duel'),
-      ('Lig', 'Haftalık sıralama', '/league'),
+      ('Lig', null, '/league'),
       ('Profil', 'Profil', '/profile'),
     ].indexed) {
       await _tapTab(tester, label);
@@ -548,8 +565,42 @@ void main() {
         _session: PracticeSessionPage,
         '$_session/result': PracticeResultPage,
         '$_session/review/0': PracticeReviewPage,
+        '/duel/queue': RankedQueuePage,
         ..._duelPages,
       }, fallback: '/launch');
+    });
+
+    testWidgets('a running search and ranked duel can be finished', (
+      tester,
+    ) async {
+      final harness = await _openInMaintenance(
+        tester,
+        script: (harness) => harness.duel
+          ..lobbies = [
+            Success(
+              lobbyOf(
+                activeRanked: duelItemOf(type: DuelType.ranked),
+                queue: queueOf(RankedQueueStatus.waiting),
+              ),
+            ),
+          ]
+          ..results = [Success(duelResultOf(type: DuelType.ranked, lpDelta: 3))]
+          ..queues = [Success(queueOf(RankedQueueStatus.waiting))],
+      );
+      expect(find.text('bora_test ile düello'), findsOneWidget);
+      await tapText(tester, 'Rakip aranıyor');
+      expect(AppHarness.location(tester), '/duel/queue');
+      expect(find.text('Aramayı iptal et'), findsOneWidget);
+      await _resume(tester);
+      expect(AppHarness.location(tester), '/duel/queue');
+      await tester.tap(find.byTooltip('Geri'));
+      await settle(tester);
+      expect(AppHarness.location(tester), '/launch');
+      // The league itself is closed, so the verdict does not lead there.
+      await _go(tester, '$_duel/result');
+      expect(find.text('+3 LP'), findsOneWidget);
+      expect(find.text('Lige git'), findsNothing);
+      expect(harness.league.calls, isEmpty);
     });
 
     testWidgets('running work survives its start and end', (tester) async {
@@ -617,6 +668,67 @@ void main() {
       await settle(tester);
       expect(AppHarness.location(tester), '/login');
       expect(find.text('Düello sorusu 1'), findsNothing);
+    });
+  });
+
+  group('league membership', () {
+    // UI-LEAGUE-TC-001
+    testWidgets('a missing one is asked for once and refreshes Home', (
+      tester,
+    ) async {
+      final harness = AppHarness(signedIn: sessionA);
+      harness.repository.access = accessOf(SessionState.ready);
+      harness.league
+        ..gate = Completer()
+        ..ensured = [Success(leagueOf())];
+      await harness.pump(tester);
+      expect(harness.home.calls, 1);
+      harness.home.result = Success(overviewOf(card: readyCard()));
+      harness.league.gate!.complete();
+      await settle(tester);
+      expect(harness.home.calls, 2);
+      expect(harness.league.count('ensure'), 1);
+      expect(harness.league.count('overview'), 0);
+
+      await _tapTab(tester, 'Profil');
+      await _tapTab(tester, 'Ana sayfa');
+      expect(harness.league.count('ensure'), 1);
+    });
+
+    testWidgets('one that stays pending causes no loop', (tester) async {
+      final harness = await _openReady(tester);
+      expect(harness.home.calls, 1);
+      expect(harness.league.count('ensure'), 1);
+      harness.league.ensured = [Success(leagueOf())];
+      await _resume(tester);
+      // Home still says pending; the known membership is not asked again.
+      expect(harness.home.calls, lessThan(5));
+      expect(harness.league.count('ensure'), lessThan(4));
+    });
+
+    testWidgets('another account never sees the earlier league', (
+      tester,
+    ) async {
+      final harness = await _openReady(
+        tester,
+        overview: overviewOf(card: readyCard()),
+      );
+      harness.league.overviews = [Success(leagueOf(lp: 9))];
+      await _tapTab(tester, 'Lig');
+      expect(find.text('1. sıra · 9 LP'), findsOneWidget);
+      harness.league.overviews = [leagueFailed(AppErrorCode.internalError)];
+      const other = AuthSession(
+        uid: 'uid-b',
+        email: 'karine_test_002@example.test',
+        emailVerified: true,
+      );
+      harness.repository
+        ..current = other
+        ..emit(const Success(other));
+      await settle(tester);
+      await _go(tester, '/league');
+      expect(find.byType(LeaguePage), findsOneWidget);
+      expect(find.textContaining('9 LP'), findsNothing);
     });
   });
 

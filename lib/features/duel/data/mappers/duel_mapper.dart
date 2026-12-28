@@ -1,10 +1,18 @@
+import 'package:karine_app/core/config/league.dart';
 import 'package:karine_app/core/firebase/callable_envelope.dart';
 import 'package:karine_app/features/duel/data/models/duel_wire.dart';
 import 'package:karine_app/features/duel/domain/entities/duel.dart';
 import 'package:karine_app/features/duel/domain/entities/duel_result.dart';
 import 'package:karine_app/features/duel/domain/entities/duel_state.dart';
+import 'package:karine_app/features/duel/domain/entities/ranked_queue.dart';
 
 const _maxPageSize = 20;
+const _pointsOf = {
+  DuelOutcome.win: 3,
+  DuelOutcome.draw: 1,
+  DuelOutcome.loss: 0,
+};
+final _seasonId = RegExp(r'^\d{4}-\d{2}-\d{2}$');
 
 /// Every function throws [FormatException] for a missing, extra, mistyped or
 /// contradictory field; nothing is replaced by a default.
@@ -13,6 +21,8 @@ DuelLobby parseDuelLobby(Map<String, Object?> data) {
   final incoming = _items(fields['incomingInvites']);
   final outgoing = _items(fields['outgoingInvites']);
   final active = _items(fields['activeFriendly']);
+  final ranked = fields['activeRanked'];
+  final activeRanked = ranked == null ? null : parseDuelItem(ranked);
   final cursor = fields['incomingNextCursor'];
   _require(incoming.length <= _maxPageSize);
   _require(cursor == null || isWireUuid(cursor));
@@ -24,22 +34,56 @@ DuelLobby parseDuelLobby(Map<String, Object?> data) {
           item.direction == InvitationDirection.outgoing,
     ),
   );
-  _require(active.every((item) => item.status == DuelStatus.active));
-  _requireDistinct(
-    [...incoming, ...outgoing, ...active].map((item) => item.duelId),
+  _require(
+    active.every(
+      (item) =>
+          item.status == DuelStatus.active && item.type == DuelType.friendly,
+    ),
   );
-  // Ranked duels do not exist yet, so nothing may claim one.
-  _require(fields['activeRanked'] == null);
-  final queue = parseWireMap(fields['rankedQueue'], DuelWire.rankedQueue);
-  _require(queue.remove('status') == 'NONE');
-  _require(queue.values.every((value) => value == null));
+  _require(
+    activeRanked == null ||
+        (activeRanked.type == DuelType.ranked &&
+            activeRanked.status == DuelStatus.active),
+  );
+  _requireDistinct(
+    [
+      ...[...incoming, ...outgoing, ...active],
+      ?activeRanked,
+    ].map((item) => item.duelId),
+  );
   return DuelLobby(
     incoming: incoming,
     incomingNextCursor: cursor as String?,
     outgoing: outgoing,
     active: active,
+    activeRanked: activeRanked,
+    queue: parseRankedQueue(fields['rankedQueue']),
     friendlyUsedCount: _count(fields['friendlyUsedCount']),
     friendlyLimit: _count(fields['friendlyLimit']),
+  );
+}
+
+RankedQueue parseRankedQueue(Object? data) {
+  final fields = parseWireMap(data, DuelWire.rankedQueue);
+  final status = _known(DuelWire.queueStatuses, fields.remove('status'));
+  if (status == RankedQueueStatus.none) {
+    _require(fields.values.every((value) => value == null));
+    return RankedQueue.empty;
+  }
+  final duelId = fields['matchedDuelId'];
+  _require(isWireUuid(fields['requestId']));
+  _require((duelId == null) == (status != RankedQueueStatus.matched));
+  final expiresAt = parseWireTime(fields['expiresAt']);
+  _require(expiresAt.isAfter(parseWireTime(fields['requestedAt'])));
+  return RankedQueue(
+    status: status,
+    request: RankedRequest(
+      requestId: fields['requestId']! as String,
+      courseId: _text(fields['courseId']),
+      leagueTier: LeagueTier.parse(fields['leagueTier']),
+      expiresAt: expiresAt,
+    ),
+    matchedDuelId: duelId == null ? null : _duelId(duelId),
   );
 }
 
@@ -49,24 +93,31 @@ DuelOpponent parseDuelOpponent(Object? data) {
   return DuelOpponent(
     userId: _text(fields['userId']),
     username: _text(fields['username']),
-    leagueTier: _known(DuelWire.leagueTiers, fields['leagueTier']),
+    leagueTier: LeagueTier.parse(fields['leagueTier']),
     title: _known(DuelWire.titles, fields['title']),
   );
 }
 
 DuelItem parseDuelItem(Object? data) {
   final fields = parseWireMap(data, DuelWire.lobbyItem);
-  _requireFriendly(fields);
+  final type = _known(DuelWire.types, fields['type']);
+  final isRanked = type == DuelType.ranked;
+  final direction = fields['invitationDirection'];
+  final invitedUntil = fields['invitationExpiresAt'];
   final acceptedUntil = fields['completionDeadlineAt'];
+  // Nobody is invited to a ranked duel.
+  _require((direction == null) == isRanked);
+  _require((invitedUntil == null) == isRanked);
   final item = DuelItem(
     duelId: _duelId(fields['duelId']),
+    type: type,
     courseId: _text(fields['courseId']),
     status: _known(DuelWire.statuses, fields['status']),
-    direction: _known(DuelWire.directions, fields['invitationDirection']),
+    direction: isRanked ? null : _known(DuelWire.directions, direction),
     opponent: parseDuelOpponent(fields['opponent']),
     ownProgress: _known(DuelWire.progress, fields['ownProgress']),
     opponentCompleted: _flag(fields['opponentCompleted']),
-    invitationExpiresAt: parseWireTime(fields['invitationExpiresAt']),
+    invitationExpiresAt: isRanked ? null : parseWireTime(invitedUntil),
     completionDeadlineAt: acceptedUntil == null
         ? null
         : parseWireTime(acceptedUntil),
@@ -84,6 +135,11 @@ DuelItem parseDuelItem(Object? data) {
     item.status != DuelStatus.active || item.completionDeadlineAt != null,
   );
   _require(item.isIncomingInvitation || !(item.canAccept || item.canReject));
+  _require(
+    !isRanked ||
+        (item.status != DuelStatus.pendingAcceptance &&
+            !item.canCancelInvitation),
+  );
   return item;
 }
 
@@ -162,24 +218,32 @@ DuelResult parseDuelResult(
   required String duelId,
 }) {
   final fields = parseWireMap(data, DuelWire.result);
-  _requireFriendly(fields);
-  _requireNoLeaguePoints(fields);
-  _require(fields['duelId'] == duelId);
-  _require(fields['seasonId'] == null);
+  final type = _known(DuelWire.types, fields['type']);
   final status = _terminal(fields['status']);
   final isResolved = status == DuelStatus.resolved;
   final (outcome, resolution) = _verdict(fields, status);
+  final lpDelta = _lpDelta(fields, type, outcome);
+  final seasonId = fields['seasonId'];
+  _require(fields['duelId'] == duelId);
+  // Only stored points name the week that they count for.
+  _require(
+    lpDelta == null
+        ? seasonId == null
+        : seasonId is String && _seasonId.hasMatch(seasonId),
+  );
   final own = fields['own'];
   final opponent = fields['opponent'];
   _require(isResolved ? own != null : own == null && opponent == null);
   _require(_flag(fields['canReview']) == isResolved);
   return DuelResult(
     duelId: duelId,
+    type: type,
     status: status,
     resolution: resolution,
     outcome: outcome,
     own: own == null ? null : _score(own),
     opponent: opponent == null ? null : _score(opponent),
+    lpDelta: lpDelta,
     resolvedAt: parseWireTime(fields['resolvedAt']),
     canReview: isResolved,
     cancellation: _cancellation(fields, status),
@@ -221,8 +285,7 @@ List<DuelItem> _items(Object? value) => [
 
 DuelHistoryItem _historyItem(Object? value) {
   final fields = parseWireMap(value, DuelWire.historyItem);
-  _requireFriendly(fields);
-  _requireNoLeaguePoints(fields);
+  final type = _known(DuelWire.types, fields['type']);
   final status = _terminal(fields['status']);
   final (outcome, resolution) = _verdict(fields, status);
   _require(_flag(fields['canReview']) == (status == DuelStatus.resolved));
@@ -237,12 +300,14 @@ DuelHistoryItem _historyItem(Object? value) {
   }
   return DuelHistoryItem(
     duelId: _duelId(fields['duelId']),
+    type: type,
     courseId: _text(fields['courseId']),
     status: status,
     opponentUsername: opponent['username'] as String?,
     resolvedAt: parseWireTime(fields['resolvedAt']),
     outcome: outcome,
     resolution: resolution,
+    lpDelta: _lpDelta(fields, type, outcome),
   );
 }
 
@@ -368,11 +433,16 @@ void _require(bool condition) {
   }
 }
 
-void _requireFriendly(Map<String, Object?> fields) =>
-    _require(fields['type'] == 'FRIENDLY');
-
-void _requireNoLeaguePoints(Map<String, Object?> fields) =>
-    _require(fields['lpDelta'] == 0);
+/// The stored points of a decided ranked duel; any other duel gives none.
+int? _lpDelta(
+  Map<String, Object?> fields,
+  DuelType type,
+  DuelOutcome? outcome,
+) {
+  final points = type == DuelType.ranked ? _pointsOf[outcome] : null;
+  _require(fields['lpDelta'] == (points ?? 0));
+  return points;
+}
 
 void _requireDistinct(Iterable<Object> values) =>
     _require(values.toSet().length == values.length);

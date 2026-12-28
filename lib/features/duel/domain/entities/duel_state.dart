@@ -92,10 +92,15 @@ final class DuelState {
   bool get isCompleted => ownProgress == DuelProgress.completed;
 
   /// Whether the server still has to record that some time has run out.
-  bool get isOverdue {
+  bool get isOverdue => phase == QuestionPhase.expired || _isPastDeadline;
+
+  /// Whether nothing can be played any more and only the verdict is missing.
+  bool get awaitsVerdict =>
+      !isTerminal && (_isPastDeadline || (isCompleted && opponentCompleted));
+
+  bool get _isPastDeadline {
     final deadline = deadlineAt;
-    return phase == QuestionPhase.expired ||
-        (deadline != null && !serverTime.isBefore(deadline));
+    return deadline != null && !serverTime.isBefore(deadline);
   }
 }
 

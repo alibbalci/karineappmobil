@@ -8,6 +8,7 @@ final class AppFailure {
     Map<String, String> fieldErrors = const {},
     this.retryAfterSeconds,
     this.activeSessionId,
+    this.rankedDuelId,
   }) : fieldErrors = Map.unmodifiable(fieldErrors);
 
   final AppErrorCode code;
@@ -17,4 +18,8 @@ final class AppFailure {
 
   /// The own running session; only with [AppErrorCode.activePracticeExists].
   final String? activeSessionId;
+
+  /// The own ranked duel; only with [AppErrorCode.activeRankedExists] and
+  /// [AppErrorCode.queueAlreadyMatched].
+  final String? rankedDuelId;
 }

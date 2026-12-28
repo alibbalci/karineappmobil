@@ -7,26 +7,39 @@ import 'package:karine_app/features/duel/domain/entities/duel.dart';
 import 'package:karine_app/features/duel/domain/entities/duel_result.dart';
 import 'package:karine_app/features/duel/presentation/controllers/duel_invite_controller.dart';
 import 'package:karine_app/features/duel/presentation/controllers/duel_lobby_controller.dart';
-import 'package:karine_app/features/duel/presentation/widgets/duel_feedback.dart';
-import 'package:karine_app/features/duel/presentation/widgets/duel_frame.dart';
-import 'package:karine_app/features/duel/presentation/widgets/duel_surfaces.dart';
+import 'package:karine_app/features/duel/presentation/controllers/ranked_queue_controller.dart';
+import 'package:karine_app/shared/widgets/dark_feedback.dart';
+import 'package:karine_app/shared/widgets/dark_frame.dart';
+import 'package:karine_app/shared/widgets/dark_surfaces.dart';
 import 'package:karine_app/features/duel/presentation/widgets/duel_texts.dart';
 import 'package:karine_app/features/duel/presentation/widgets/duel_tiles.dart';
+import 'package:karine_app/features/duel/presentation/widgets/duel_modes.dart';
 import 'package:karine_app/features/duel/presentation/widgets/invite_form.dart';
+import 'package:karine_app/features/duel/presentation/widgets/ranked_form.dart';
 
 /// UI-DUEL-001. The router gives every [uid] its own widget key.
 final class DuelLobbyPage extends ConsumerStatefulWidget {
   const DuelLobbyPage({
     super.key,
     required this.uid,
+    required this.initialMode,
     required this.onOpenDuel,
+    required this.onOpenQueue,
     required this.onOpenResult,
+    required this.onMembershipPending,
     required this.onAccessLost,
   });
 
   final String uid;
+
+  /// The form shown first; the viewer may choose the other one.
+  final DuelType initialMode;
   final ValueChanged<String> onOpenDuel;
+  final VoidCallback onOpenQueue;
   final ValueChanged<String> onOpenResult;
+
+  /// Called when this week's league group does not exist yet.
+  final VoidCallback onMembershipPending;
   final VoidCallback onAccessLost;
 
   @override
@@ -34,6 +47,8 @@ final class DuelLobbyPage extends ConsumerStatefulWidget {
 }
 
 final class _DuelLobbyPageState extends ConsumerState<DuelLobbyPage> {
+  late DuelType _mode = widget.initialMode;
+
   DuelLobbyController get _controller =>
       ref.read(duelLobbyControllerProvider(widget.uid).notifier);
 
@@ -47,6 +62,14 @@ final class _DuelLobbyPageState extends ConsumerState<DuelLobbyPage> {
     });
   }
 
+  @override
+  void didUpdateWidget(DuelLobbyPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialMode != widget.initialMode) {
+      _mode = widget.initialMode;
+    }
+  }
+
   Future<void> _load() => Future.wait([
     _controller.load(),
     _controller.loadHistory(),
@@ -57,6 +80,7 @@ final class _DuelLobbyPageState extends ConsumerState<DuelLobbyPage> {
   Widget build(BuildContext context) {
     final lobbyProvider = duelLobbyControllerProvider(widget.uid);
     final inviteProvider = duelInviteControllerProvider(widget.uid);
+    final queueProvider = rankedQueueControllerProvider(widget.uid);
     void onAccess(bool? _, bool isLost) {
       if (isLost) {
         widget.onAccessLost();
@@ -65,9 +89,10 @@ final class _DuelLobbyPageState extends ConsumerState<DuelLobbyPage> {
 
     ref
       ..listen(lobbyProvider.select((state) => state.isAccessLost), onAccess)
-      ..listen(inviteProvider.select((state) => state.isAccessLost), onAccess);
+      ..listen(inviteProvider.select((state) => state.isAccessLost), onAccess)
+      ..listen(queueProvider.select((state) => state.isAccessLost), onAccess);
     final state = ref.watch(lobbyProvider);
-    return DuelFrame(
+    return DarkFrame(
       title: 'Düello lobisi',
       onRefresh: _load,
       builder: (context) => _content(context, state),
@@ -78,8 +103,8 @@ final class _DuelLobbyPageState extends ConsumerState<DuelLobbyPage> {
     final lobby = state.lobby;
     if (lobby == null) {
       return state.failure == null || state.isLoading
-          ? const DuelSkeleton(blockHeights: [29, 20, 180, 320, 90])
-          : DuelMessage(
+          ? const DarkSkeleton(blockHeights: [29, 20, 180, 320, 90])
+          : DarkMessage(
               text: 'Düello lobisi yüklenemedi.',
               actionLabel: 'Tekrar dene',
               onAction: _load,
@@ -97,10 +122,10 @@ final class _DuelLobbyPageState extends ConsumerState<DuelLobbyPage> {
           ),
         ),
         const SizedBox(height: 6),
-        const DuelDetail('Aynı 5 soruyu farklı zamanlarda çözün.'),
+        const DarkDetail('Aynı 5 soruyu farklı zamanlarda çözün.'),
         const SizedBox(height: 16),
         if (failure != null) ...[
-          DuelNotice(text: duelFailureText(failure), isError: true),
+          DarkNotice(text: duelFailureText(failure), isError: true),
           Align(
             alignment: Alignment.centerRight,
             child: TextButton(
@@ -111,31 +136,67 @@ final class _DuelLobbyPageState extends ConsumerState<DuelLobbyPage> {
         ],
         ..._incoming(state, lobby),
         const SizedBox(height: 22),
-        const DuelHeading('Yeni düello'),
-        InviteForm(
-          uid: widget.uid,
-          usedCount: lobby.friendlyUsedCount,
-          limit: lobby.friendlyLimit,
-          isEnabled: failure == null,
-          onInvited: widget.onOpenDuel,
-          onRefused: _controller.load,
-        ),
+        const DarkHeading('Yeni düello'),
+        _newDuel(lobby, isEnabled: failure == null),
         const SizedBox(height: 22),
-        const DuelHeading('Süren düellolar'),
-        if (lobby.outgoing.isEmpty && lobby.active.isEmpty)
-          const DuelDetail('Aktif düellon yok.')
+        const DarkHeading('Süren düellolar'),
+        if (lobby.running.isEmpty)
+          const DarkDetail('Aktif düellon yok.')
         else
-          for (final item in [...lobby.outgoing, ...lobby.active]) _tile(item),
+          for (final item in lobby.running) _tile(item),
         const SizedBox(height: 22),
         ..._history(state),
       ],
     );
   }
 
+  Widget _newDuel(DuelLobby lobby, {required bool isEnabled}) {
+    final isRunning =
+        ref.watch(
+          duelInviteControllerProvider(widget.uid)
+              .select((state) => state.pending == DuelInviteTask.send),
+        ) ||
+        ref.watch(
+          rankedQueueControllerProvider(widget.uid)
+              .select((state) => state.pending != null),
+        );
+    return DarkCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DuelModes(
+            selected: _mode,
+            onSelect: isRunning ? null : (mode) => setState(() => _mode = mode),
+          ),
+          const SizedBox(height: 16),
+          switch (_mode) {
+            DuelType.friendly => InviteForm(
+              uid: widget.uid,
+              usedCount: lobby.friendlyUsedCount,
+              limit: lobby.friendlyLimit,
+              isEnabled: isEnabled,
+              onInvited: widget.onOpenDuel,
+              onRefused: _controller.load,
+            ),
+            DuelType.ranked => RankedForm(
+              uid: widget.uid,
+              lobby: lobby,
+              isEnabled: isEnabled,
+              onOpenDuel: widget.onOpenDuel,
+              onOpenQueue: widget.onOpenQueue,
+              onMembershipPending: widget.onMembershipPending,
+              onRefused: _controller.load,
+            ),
+          },
+        ],
+      ),
+    );
+  }
+
   List<Widget> _incoming(DuelLobbyState state, DuelLobby lobby) => [
-    const DuelHeading('Gelen tebligatlar'),
+    const DarkHeading('Gelen tebligatlar'),
     if (lobby.incoming.isEmpty && lobby.incomingNextCursor == null)
-      const DuelDetail('Henüz gelen tebligat yok.'),
+      const DarkDetail('Henüz gelen tebligat yok.'),
     for (final (index, item) in lobby.incoming.indexed)
       if (index == 0)
         Padding(
@@ -158,9 +219,9 @@ final class _DuelLobbyPageState extends ConsumerState<DuelLobbyPage> {
   List<Widget> _history(DuelLobbyState state) {
     final history = state.history;
     return [
-      const DuelHeading('Son düellolar'),
+      const DarkHeading('Son düellolar'),
       if (state.historyFailure case final failure?) ...[
-        DuelNotice(
+        DarkNotice(
           text: failure.code.isConnectionProblem
               ? duelFailureText(failure)
               : 'Son düellolar yüklenemedi.',
@@ -174,9 +235,9 @@ final class _DuelLobbyPageState extends ConsumerState<DuelLobbyPage> {
           ),
         ),
       ] else if (history == null)
-        const DuelSkeleton(blockHeights: [90])
+        const DarkSkeleton(blockHeights: [90])
       else if (history.items.isEmpty)
-        const DuelDetail('Tamamlanan düellon yok.'),
+        const DarkDetail('Tamamlanan düellon yok.'),
       for (final item in history?.items ?? const <DuelHistoryItem>[])
         Padding(
           padding: const EdgeInsets.only(bottom: 10),

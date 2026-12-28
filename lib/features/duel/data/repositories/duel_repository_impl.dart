@@ -7,6 +7,7 @@ import 'package:karine_app/features/duel/data/mappers/duel_mapper.dart';
 import 'package:karine_app/features/duel/domain/entities/duel.dart';
 import 'package:karine_app/features/duel/domain/entities/duel_result.dart';
 import 'package:karine_app/features/duel/domain/entities/duel_state.dart';
+import 'package:karine_app/features/duel/domain/entities/ranked_queue.dart';
 import 'package:karine_app/features/duel/domain/repositories/duel_repository.dart';
 
 final class DuelRepositoryImpl implements DuelRepository {
@@ -162,6 +163,35 @@ final class DuelRepositoryImpl implements DuelRepository {
     {'duelId': duelId},
     (data, _) => parseDuelReview(data, duelId: duelId),
   );
+
+  @override
+  Future<Result<RankedQueue>> joinQueue({
+    required String operationId,
+    required String courseId,
+  }) => _call(
+    'joinRankedQueue',
+    {'courseId': courseId},
+    (data, _) => parseRankedQueue(data),
+    operationId: operationId,
+  );
+
+  @override
+  Future<Result<RankedQueue>> getQueue() => _call(
+    'getRankedQueueStatus',
+    const {},
+    (data, _) => parseRankedQueue(data),
+  );
+
+  @override
+  Future<Result<RankedQueue>> leaveQueue({
+    required String operationId,
+    required String requestId,
+  }) => _call('cancelRankedQueue', {'requestId': requestId}, (data, _) {
+    final queue = parseRankedQueue(data);
+    return queue.request?.requestId == requestId
+        ? queue
+        : throw const FormatException('another request');
+  }, operationId: operationId);
 
   Future<Result<DuelState>> _state(
     String name,

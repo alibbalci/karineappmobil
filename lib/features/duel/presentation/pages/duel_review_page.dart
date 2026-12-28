@@ -4,12 +4,12 @@ import 'package:karine_app/features/duel/domain/entities/duel_result.dart';
 import 'package:karine_app/features/duel/domain/entities/duel_state.dart';
 import 'package:karine_app/features/duel/presentation/controllers/duel_controller.dart';
 import 'package:karine_app/features/duel/presentation/controllers/duel_result_controller.dart';
-import 'package:karine_app/features/duel/presentation/widgets/duel_feedback.dart';
-import 'package:karine_app/features/duel/presentation/widgets/duel_frame.dart';
+import 'package:karine_app/shared/widgets/dark_feedback.dart';
+import 'package:karine_app/shared/widgets/dark_frame.dart';
 import 'package:karine_app/features/duel/presentation/widgets/duel_option_card.dart';
 import 'package:karine_app/features/duel/presentation/widgets/duel_question_card.dart';
 import 'package:karine_app/features/duel/presentation/widgets/duel_result_loader.dart';
-import 'package:karine_app/features/duel/presentation/widgets/duel_surfaces.dart';
+import 'package:karine_app/shared/widgets/dark_surfaces.dart';
 import 'package:karine_app/features/duel/presentation/widgets/duel_texts.dart';
 import 'package:karine_app/shared/theme/karine_colors.dart';
 
@@ -37,7 +37,7 @@ final class DuelReviewPage extends StatelessWidget {
     duelKey: duelKey,
     onNotReady: onNotReady,
     onAccessLost: onAccessLost,
-    builder: (state, reload) => DuelFrame(
+    builder: (state, reload) => DarkFrame(
       title: 'Soru incelemesi',
       subtitle: '${questionIndex + 1}. soru',
       onBack: onBack,
@@ -57,17 +57,17 @@ final class DuelReviewPage extends StatelessWidget {
     }
     final failure = state.failure ?? state.reviewFailure;
     if (state.isLoading || (state.result == null && failure == null)) {
-      return const DuelSkeleton(blockHeights: [110, 57, 57, 57, 57, 57, 120]);
+      return const DarkSkeleton(blockHeights: [110, 57, 57, 57, 57, 57, 120]);
     }
     return failure != null
-        ? DuelMessage(
+        ? DarkMessage(
             text: duelFailureText(failure),
             actionLabel: 'Tekrar dene',
             onAction: reload,
             secondaryLabel: 'Karara dön',
             onSecondary: onBack,
           )
-        : DuelMessage(
+        : DarkMessage(
             text: answer is WithdrawnDuelAnswer
                 ? 'Bu içerik değerlendirme dışı bırakıldı.'
                 : 'Bu soru için gösterilecek bir cevabın yok.',
@@ -144,7 +144,7 @@ final class _Explanation extends StatelessWidget {
         KarineColors.peach,
       ),
     };
-    return DuelCard(
+    return DarkCard(
       radius: 19,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -174,7 +174,7 @@ final class _AiCard extends StatelessWidget {
   const _AiCard();
 
   @override
-  Widget build(BuildContext context) => const DuelCard(
+  Widget build(BuildContext context) => const DarkCard(
     radius: 19,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -185,7 +185,7 @@ final class _AiCard extends StatelessWidget {
           color: KarineColors.linen,
         ),
         SizedBox(height: 4),
-        DuelDetail('Yapay zekâ açıklaması henüz kullanılamıyor.'),
+        DarkDetail('Yapay zekâ açıklaması henüz kullanılamıyor.'),
       ],
     ),
   );

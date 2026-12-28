@@ -6,9 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:karine_app/features/duel/domain/entities/duel.dart';
 import 'package:karine_app/features/duel/domain/entities/duel_state.dart';
 import 'package:karine_app/features/duel/presentation/controllers/duel_controller.dart';
-import 'package:karine_app/features/duel/presentation/widgets/duel_feedback.dart';
-import 'package:karine_app/features/duel/presentation/widgets/duel_frame.dart';
-import 'package:karine_app/features/duel/presentation/widgets/duel_surfaces.dart';
+import 'package:karine_app/shared/widgets/dark_feedback.dart';
+import 'package:karine_app/shared/widgets/dark_frame.dart';
+import 'package:karine_app/shared/widgets/dark_surfaces.dart';
 import 'package:karine_app/features/duel/presentation/widgets/duel_texts.dart';
 
 const _pollInterval = Duration(seconds: 15);
@@ -96,7 +96,7 @@ final class _DuelWaitPageState extends ConsumerState<DuelWaitPage> {
       });
     final state = ref.watch(provider);
     final duel = state.duel;
-    return DuelFrame(
+    return DarkFrame(
       title: 'Karar bekleniyor',
       onBack: widget.onBack,
       builder: (context) => duel != null && duel.isCompleted && !duel.isTerminal
@@ -113,8 +113,8 @@ final class _DuelWaitPageState extends ConsumerState<DuelWaitPage> {
 
   Widget _placeholder(DuelViewState state) =>
       state.failure == null || state.isLoading
-      ? const DuelSkeleton(blockHeights: [300, 49, 49])
-      : DuelMessage(
+      ? const DarkSkeleton(blockHeights: [300, 49, 49])
+      : DarkMessage(
           text: 'Karar şu anda kontrol edilemiyor.',
           actionLabel: 'Tekrar dene',
           onAction: _controller.load,
@@ -144,12 +144,12 @@ final class _Waiting extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DuelCard(
+        DarkCard(
           radius: 23,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
           child: Column(
             children: [
-              const DuelGavel(width: 146),
+              const Gavel(width: 146),
               const SizedBox(height: 16),
               Semantics(
                 header: true,
@@ -163,7 +163,7 @@ final class _Waiting extends StatelessWidget {
               Semantics(
                 liveRegion: true,
                 child: Text(
-                  duel.opponentCompleted
+                  duel.awaitsVerdict
                       ? 'Karar hazırlanıyor.'
                       : duel.status == DuelStatus.pendingAcceptance
                       ? 'Davetin kabul edilmesi bekleniyor.'
@@ -174,15 +174,15 @@ final class _Waiting extends StatelessWidget {
               ),
               if (duel.item case final item?) ...[
                 const SizedBox(height: 14),
-                DuelDetail(item.opponent.username),
-                DuelDetail(deadlineText(item), textAlign: TextAlign.center),
+                DarkDetail(item.opponent.username),
+                DarkDetail(deadlineText(item), textAlign: TextAlign.center),
               ],
             ],
           ),
         ),
         const SizedBox(height: 16),
         if (state.failure != null) ...[
-          const DuelNotice(
+          const DarkNotice(
             text: 'Karar şu anda kontrol edilemiyor.',
             isError: true,
           ),

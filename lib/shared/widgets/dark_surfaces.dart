@@ -5,8 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:karine_app/shared/theme/karine_colors.dart';
 
 /// A dark card; with [onTap] the whole card is one button.
-final class DuelCard extends StatelessWidget {
-  const DuelCard({
+final class DarkCard extends StatelessWidget {
+  const DarkCard({
     super.key,
     required this.child,
     this.onTap,
@@ -39,11 +39,19 @@ final class DuelCard extends StatelessWidget {
 }
 
 /// A person without a picture; nothing is loaded from the network.
-final class DuelAvatar extends StatelessWidget {
-  const DuelAvatar({super.key, this.size = 40, this.isOwn = false});
+final class DarkAvatar extends StatelessWidget {
+  const DarkAvatar({
+    super.key,
+    this.size = 40,
+    this.isOwn = false,
+    this.initial,
+  });
 
   final double size;
   final bool isOwn;
+
+  /// Shown instead of the neutral person.
+  final String? initial;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -57,17 +65,28 @@ final class DuelAvatar extends StatelessWidget {
         width: 2,
       ),
     ),
-    child: Icon(
-      Icons.person_outline,
-      size: size * 0.5,
-      color: KarineColors.linen,
-    ),
+    alignment: Alignment.center,
+    child: switch (initial) {
+      null => Icon(
+        Icons.person_outline,
+        size: size * 0.5,
+        color: KarineColors.linen,
+      ),
+      final initial => ExcludeSemantics(
+        child: Text(
+          initial,
+          textScaler: TextScaler.noScaling,
+          style: Theme.of(context).textTheme.labelMedium
+              ?.copyWith(color: KarineColors.linen),
+        ),
+      ),
+    },
   );
 }
 
 /// The gavel only decorates; it never moves with anybody's score.
-final class DuelGavel extends StatelessWidget {
-  const DuelGavel({super.key, required this.width});
+final class Gavel extends StatelessWidget {
+  const Gavel({super.key, required this.width});
 
   final double width;
 
@@ -82,8 +101,8 @@ final class DuelGavel extends StatelessWidget {
   );
 }
 
-final class DuelHeading extends StatelessWidget {
-  const DuelHeading(this.text, {super.key});
+final class DarkHeading extends StatelessWidget {
+  const DarkHeading(this.text, {super.key});
 
   final String text;
 
@@ -104,8 +123,8 @@ final class DuelHeading extends StatelessWidget {
 }
 
 /// Secondary text on a dark surface.
-final class DuelDetail extends StatelessWidget {
-  const DuelDetail(this.text, {super.key, this.textAlign});
+final class DarkDetail extends StatelessWidget {
+  const DarkDetail(this.text, {super.key, this.textAlign});
 
   final String text;
   final TextAlign? textAlign;

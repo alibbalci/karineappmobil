@@ -1,6 +1,7 @@
 import 'package:karine_app/features/duel/domain/entities/duel.dart';
 import 'package:karine_app/features/duel/domain/entities/duel_result.dart';
 import 'package:karine_app/features/duel/domain/entities/duel_state.dart';
+import 'package:karine_app/features/duel/domain/entities/ranked_queue.dart';
 
 /// The exact field names and enum values of PDD-11 7.2-8.7.
 abstract final class DuelWire {
@@ -128,6 +129,10 @@ abstract final class DuelWire {
   };
   static const source = {'name', 'version'};
 
+  static const types = {
+    'FRIENDLY': DuelType.friendly,
+    'RANKED': DuelType.ranked,
+  };
   static const statuses = {
     'PENDING_ACCEPTANCE': DuelStatus.pendingAcceptance,
     'ACTIVE': DuelStatus.active,
@@ -143,18 +148,18 @@ abstract final class DuelWire {
     'IN_PROGRESS': DuelProgress.inProgress,
     'COMPLETED': DuelProgress.completed,
   };
-  static const leagueTiers = {
-    'SULH': LeagueTier.sulh,
-    'ASLIYE': LeagueTier.asliye,
-    'ISTINAF': LeagueTier.istinaf,
-    'YARGITAY': LeagueTier.yargitay,
-    'GENEL_KURUL': LeagueTier.genelKurul,
-  };
   static const titles = {
     'STAJYER': PlayerTitle.trainee,
     'AVUKAT': PlayerTitle.lawyer,
     'KIDEMLI_AVUKAT': PlayerTitle.seniorLawyer,
     'HAKIM': PlayerTitle.judge,
+  };
+  static const queueStatuses = {
+    'NONE': RankedQueueStatus.none,
+    'WAITING': RankedQueueStatus.waiting,
+    'MATCHED': RankedQueueStatus.matched,
+    'CANCELLED': RankedQueueStatus.cancelled,
+    'EXPIRED': RankedQueueStatus.expired,
   };
   static const phases = {
     'NOT_STARTED': QuestionPhase.notStarted,

@@ -11,7 +11,10 @@ import 'package:karine_app/features/duel/presentation/controllers/duel_controlle
 import 'package:karine_app/features/duel/presentation/controllers/duel_lobby_controller.dart';
 import 'package:karine_app/features/duel/presentation/controllers/duel_play_controller.dart';
 import 'package:karine_app/features/duel/presentation/controllers/duel_result_controller.dart';
+import 'package:karine_app/features/duel/presentation/controllers/ranked_queue_controller.dart';
 import 'package:karine_app/features/home/presentation/controllers/home_controller.dart';
+import 'package:karine_app/features/league/presentation/controllers/league_controller.dart';
+import 'package:karine_app/features/league/presentation/controllers/league_history_controller.dart';
 import 'package:karine_app/features/practice/presentation/controllers/practice_review_controller.dart';
 import 'package:karine_app/features/practice/presentation/controllers/practice_session_controller.dart';
 import 'package:karine_app/features/practice/presentation/controllers/practice_setup_controller.dart';
@@ -86,10 +89,15 @@ final class _KarineAppState extends ConsumerState<KarineApp>
       ]),
       'ui-duel-002' || 'ui-duel-005' =>
         ref.read(duelControllerProvider(duelKey).notifier).load(),
+      'ui-duel-003' =>
+        ref.read(rankedQueueControllerProvider(uid).notifier).load(),
       'ui-duel-004' =>
         ref.read(duelPlayControllerProvider(duelKey).notifier).load(),
       'ui-duel-006' || 'ui-duel-007' =>
         ref.read(duelResultControllerProvider(duelKey).notifier).load(),
+      'ui-league-001' => ref.read(leagueControllerProvider.notifier).load(uid),
+      'ui-league-002' =>
+        ref.read(leagueHistoryControllerProvider(uid).notifier).load(),
       'ui-practice-001' =>
         ref.read(practiceSetupControllerProvider(uid).notifier).load(),
       'ui-practice-002' =>

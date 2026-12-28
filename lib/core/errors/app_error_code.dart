@@ -1,4 +1,4 @@
-/// The common backend codes of PDD-11 2.4, 5.2, 7 and 8, then the local ones.
+/// The common backend codes of PDD-11 2.4, 5.2 and 7-9, then the local ones.
 enum AppErrorCode {
   authRequired('AUTH_REQUIRED'),
   sessionInvalid('SESSION_INVALID'),
@@ -31,6 +31,10 @@ enum AppErrorCode {
   invitationExpired('INVITATION_EXPIRED'),
   questionTimeExpired('QUESTION_TIME_EXPIRED'),
   resultNotReady('RESULT_NOT_READY'),
+  leagueMembershipPending('LEAGUE_MEMBERSHIP_PENDING'),
+  activeRankedExists('ACTIVE_RANKED_EXISTS'),
+  queueAlreadyWaiting('QUEUE_ALREADY_WAITING'),
+  queueAlreadyMatched('QUEUE_ALREADY_MATCHED'),
   temporarilyUnavailable('TEMPORARILY_UNAVAILABLE'),
   internalError('INTERNAL_ERROR'),
 

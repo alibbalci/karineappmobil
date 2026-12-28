@@ -10,11 +10,13 @@ import 'package:karine_app/core/errors/app_error_code.dart';
 import 'package:karine_app/core/errors/result.dart';
 import 'package:karine_app/features/duel/domain/entities/duel.dart';
 import 'package:karine_app/features/duel/domain/entities/duel_state.dart';
+import 'package:karine_app/features/duel/domain/entities/ranked_queue.dart';
 import 'package:karine_app/features/duel/presentation/controllers/duel_controller.dart';
 import 'package:karine_app/features/duel/presentation/controllers/duel_invite_controller.dart';
 import 'package:karine_app/features/duel/presentation/controllers/duel_lobby_controller.dart';
 import 'package:karine_app/features/duel/presentation/controllers/duel_play_controller.dart';
 import 'package:karine_app/features/duel/presentation/controllers/duel_result_controller.dart';
+import 'package:karine_app/features/duel/presentation/controllers/ranked_queue_controller.dart';
 
 import '../practice/practice_fakes.dart';
 import 'duel_fakes.dart';
@@ -532,6 +534,54 @@ void main() {
       expect(repository.last('accept'), 'accept $duelIdA op-1');
       expect(state().failure?.code, AppErrorCode.friendlyLimitReached);
       expect(state().duel?.item?.canAccept, isFalse);
+    });
+
+    test('an unanswered search is repeated with the same ID', () async {
+      final provider = rankedQueueControllerProvider('uid-a');
+      final state = container.listen(provider, (_, _) {}).read;
+      final controller = container.read(provider.notifier);
+      repository.joined = [
+        duelFailed(AppErrorCode.timeout),
+        ...repository.joined,
+      ];
+      await controller.join('anayasa-hukuku');
+      expect(state().failure?.code, AppErrorCode.timeout);
+      await Future.wait([
+        controller.join('anayasa-hukuku'),
+        controller.join('anayasa-hukuku'),
+      ]);
+      expect(repository.calls, [
+        'join anayasa-hukuku op-1',
+        'join anayasa-hukuku op-1',
+      ]);
+      expect(state().queue?.isWaiting, isTrue);
+    });
+
+    // UI-DUEL-TC-011
+    test('a match that was faster than the end of a search stays', () async {
+      final provider = rankedQueueControllerProvider('uid-a');
+      final state = container.listen(provider, (_, _) {}).read;
+      final controller = container.read(provider.notifier);
+      await controller.leave();
+      expect(repository.calls, isEmpty);
+      repository
+        ..queues = [
+          Success(queueOf(RankedQueueStatus.waiting)),
+          Success(queueOf(RankedQueueStatus.matched)),
+        ]
+        ..left = [duelFailed(AppErrorCode.queueAlreadyMatched)];
+      await controller.load();
+      await controller.leave();
+      expect(repository.calls, ['queue', 'leave request-1 op-1', 'queue']);
+      expect(state().queue?.matchedDuelId, duelIdA);
+      expect(state().failure, isNull);
+
+      repository.queues = [duelFailed(AppErrorCode.networkUnavailable)];
+      await controller.load();
+      expect(state().queue, isNotNull);
+      repository.queues = [duelFailed(AppErrorCode.sessionInvalid)];
+      await controller.load();
+      expect(state().queue, isNull);
     });
 
     test('the result is dropped unless only the connection is lost', () async {

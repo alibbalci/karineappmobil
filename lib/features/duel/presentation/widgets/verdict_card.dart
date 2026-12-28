@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:karine_app/features/duel/domain/entities/duel.dart';
 import 'package:karine_app/features/duel/domain/entities/duel_result.dart';
-import 'package:karine_app/features/duel/presentation/widgets/duel_surfaces.dart';
+import 'package:karine_app/shared/widgets/dark_surfaces.dart';
 import 'package:karine_app/features/duel/presentation/widgets/duel_texts.dart';
 import 'package:karine_app/shared/theme/karine_colors.dart';
 
@@ -26,7 +26,7 @@ final class VerdictCard extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final own = result.own;
     final isWin = result.outcome == DuelOutcome.win;
-    return DuelCard(
+    return DarkCard(
       radius: 23,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
       child: Column(
@@ -52,7 +52,7 @@ final class VerdictCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          DuelDetail(
+          DarkDetail(
             [?courseName, '$duelQuestionCount soru'].join(' · '),
             textAlign: TextAlign.center,
           ),
@@ -81,12 +81,24 @@ final class VerdictCard extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 18),
-          DuelDetail(
-            result.status == DuelStatus.cancelled
-                ? 'Lig puanı değişmedi'
-                : 'Arkadaş düellosu · Lig puanı değişmez',
-            textAlign: TextAlign.center,
-          ),
+          if (result.lpDelta case final points?) ...[
+            Text(
+              '+$points LP',
+              textAlign: TextAlign.center,
+              style: textTheme.headlineMedium?.copyWith(
+                fontSize: 25,
+                color: KarineColors.peach,
+              ),
+            ),
+            const SizedBox(height: 4),
+            DarkDetail(duelTypeText(result.type), textAlign: TextAlign.center),
+          ] else
+            DarkDetail(
+              result.status == DuelStatus.cancelled
+                  ? 'Lig puanı değişmedi'
+                  : 'Arkadaş düellosu · Lig puanı değişmez',
+              textAlign: TextAlign.center,
+            ),
         ],
       ),
     );
@@ -156,7 +168,7 @@ final class _Side extends StatelessWidget {
     container: true,
     child: Column(
       children: [
-        DuelAvatar(size: 56, isOwn: isOwn),
+        DarkAvatar(size: 56, isOwn: isOwn),
         const SizedBox(height: 6),
         Text(
           name,
@@ -171,9 +183,9 @@ final class _Side extends StatelessWidget {
             '${score.wrong} yanlış',
             '${score.blank} boş',
           ])
-            DuelDetail(line, textAlign: TextAlign.center)
+            DarkDetail(line, textAlign: TextAlign.center)
         else
-          const DuelDetail('Sonuç bilgisi yok', textAlign: TextAlign.center),
+          const DarkDetail('Sonuç bilgisi yok', textAlign: TextAlign.center),
       ],
     ),
   );
@@ -190,7 +202,7 @@ final class OwnAnswers extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const DuelHeading('Senin cevapların'),
+      const DarkHeading('Senin cevapların'),
       for (final answer in answers) ...[
         _AnswerRow(answer: answer, onOpen: onOpen),
         const SizedBox(height: 8),
@@ -216,7 +228,7 @@ final class _AnswerRow extends StatelessWidget {
         AnswerResult.blank => (Icons.remove, 'Boş'),
       },
     };
-    return DuelCard(
+    return DarkCard(
       radius: 16,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       onTap: icon == null ? null : () => onOpen(answer.questionIndex),
