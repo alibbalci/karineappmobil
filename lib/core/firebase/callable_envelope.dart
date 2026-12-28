@@ -3,6 +3,9 @@ import 'package:karine_app/core/config/client_build.dart';
 const callableContractVersion = 1;
 
 final _wireTime = RegExp(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$');
+final _uuid = RegExp(
+  r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+);
 
 /// The request envelope of PDD-11 2.2; [operationId] is null for a read.
 Map<String, Object?> callableRequest({
@@ -37,10 +40,10 @@ Map<String, Object?> parseCallableData(
     'data',
   });
   if (envelope['contractVersion'] != callableContractVersion ||
-      envelope['operationId'] != operationId ||
-      !_isWireTime(envelope['serverTime'])) {
+      envelope['operationId'] != operationId) {
     throw const FormatException('callable envelope');
   }
+  parseWireTime(envelope['serverTime']);
   return parseWireMap(envelope['data'], null);
 }
 
@@ -63,10 +66,17 @@ Map<String, Object?> parseWireMap(Object? value, Set<String>? keys) {
   return map;
 }
 
-bool _isWireTime(Object? value) {
-  if (value is! String || !_wireTime.hasMatch(value)) {
-    return false;
-  }
+/// A UTC time with milliseconds, the only form the backend sends.
+DateTime parseWireTime(Object? value) {
+  final time = value is String && _wireTime.hasMatch(value)
+      ? DateTime.tryParse(value)
+      : null;
   // Parsing alone would accept 31 February by moving it into March.
-  return DateTime.tryParse(value)?.toIso8601String() == value;
+  if (time == null || time.toIso8601String() != value) {
+    throw const FormatException('wire time');
+  }
+  return time;
 }
+
+/// Whether [value] is a UUID v4 as the backend writes it.
+bool isWireUuid(Object? value) => value is String && _uuid.hasMatch(value);

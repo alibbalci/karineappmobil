@@ -21,8 +21,10 @@ const courseB = HomeCourse(
   progressPercent: 0,
 );
 
+const practiceIdA = '11111111-1111-4111-8111-111111111111';
+
 const practiceA = ActivePracticeSummary(
-  sessionId: 'session-1',
+  sessionId: practiceIdA,
   courseId: 'anayasa-hukuku',
   topicId: null,
   actualCount: 5,

@@ -1,23 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:karine_app/app/di/home_providers.dart';
-import 'package:karine_app/core/errors/app_error_code.dart';
 import 'package:karine_app/core/errors/app_failure.dart';
 import 'package:karine_app/core/errors/result.dart';
 import 'package:karine_app/features/home/domain/entities/home_overview.dart';
-
-/// Answers that withdraw access; the private summary must not stay.
-const _accessCodes = {
-  AppErrorCode.authRequired,
-  AppErrorCode.sessionInvalid,
-  AppErrorCode.emailNotVerified,
-  AppErrorCode.accountSuspended,
-  AppErrorCode.accountDeleting,
-  AppErrorCode.roleNotAllowed,
-  AppErrorCode.profileRequired,
-  AppErrorCode.updateRequired,
-  AppErrorCode.maintenance,
-};
 
 final class HomeState {
   const HomeState({
@@ -38,7 +24,7 @@ final class HomeState {
   bool get isOffline => failure?.code.isConnectionProblem ?? false;
 
   /// Whether the server refused the account, so access must be checked.
-  bool get isAccessLost => _accessCodes.contains(failure?.code);
+  bool get isAccessLost => failure?.code.isAccessRefusal ?? false;
 }
 
 final homeControllerProvider = NotifierProvider<HomeController, HomeState>(

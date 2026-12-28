@@ -9,16 +9,12 @@ final class FeaturePreviewPage extends StatelessWidget {
     super.key,
     required this.title,
     this.dark = false,
-    this.courseName,
     this.onBack,
     this.action,
   });
 
   final String title;
   final bool dark;
-
-  /// The preselected course of `/practice`.
-  final String? courseName;
 
   /// Set for a page without the bottom navigation.
   final VoidCallback? onBack;
@@ -64,13 +60,6 @@ final class FeaturePreviewPage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                if (courseName case final name?) ...[
-                  Text(
-                    'Seçilen ders: $name',
-                    style: textTheme.titleMedium?.copyWith(color: color),
-                  ),
-                  const SizedBox(height: 8),
-                ],
                 Text(
                   'Bu bölüm henüz hazırlanıyor.',
                   style: textTheme.bodyLarge?.copyWith(

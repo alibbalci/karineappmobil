@@ -15,7 +15,7 @@ import '../home_fakes.dart';
 typedef _Json = Map<String, Object?>;
 
 const _Json _practice = {
-  'sessionId': 'session-1',
+  'sessionId': '11111111-1111-4111-8111-111111111111',
   'courseId': 'anayasa-hukuku',
   'topicId': null,
   'actualCount': 5,

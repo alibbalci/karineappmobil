@@ -146,7 +146,7 @@ void main() {
     await harness.pump(tester, overview: overviewOf(practice: practiceA));
     expect(find.text('Anayasa Hukuku · 3. soru'), findsOneWidget);
     await _tapShown(tester, find.byType(ContinueCard));
-    expect(harness.opened, ['session session-1']);
+    expect(harness.opened, ['session $practiceIdA']);
 
     await harness.pump(
       tester,

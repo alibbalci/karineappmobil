@@ -3,6 +3,7 @@ import 'dart:io';
 const _package = 'package:karine_app/';
 const _auth = 'lib/features/auth';
 const _home = 'lib/features/home';
+const _practice = 'lib/features/practice';
 
 /// Every Dart file of the approved prompts; anything else is refused.
 const Set<String> _allowedFiles = {
@@ -11,6 +12,7 @@ const Set<String> _allowedFiles = {
   'lib/app/bootstrap/firebase_bootstrap.dart',
   'lib/app/di/auth_providers.dart',
   'lib/app/di/home_providers.dart',
+  'lib/app/di/practice_providers.dart',
   'lib/app/routing/app_router.dart',
   'lib/app/routing/feature_preview_page.dart',
   'lib/app/routing/main_shell.dart',
@@ -59,6 +61,33 @@ const Set<String> _allowedFiles = {
   '$_home/presentation/widgets/duel_hero.dart',
   '$_home/presentation/widgets/home_skeleton.dart',
   '$_home/presentation/widgets/practice_card.dart',
+  '$_practice/data/datasources/practice_remote_data_source.dart',
+  '$_practice/data/mappers/practice_failure_mapper.dart',
+  '$_practice/data/mappers/practice_mapper.dart',
+  '$_practice/data/models/practice_wire.dart',
+  '$_practice/data/repositories/practice_repository_impl.dart',
+  '$_practice/domain/entities/practice_catalog.dart',
+  '$_practice/domain/entities/practice_review.dart',
+  '$_practice/domain/entities/practice_session.dart',
+  '$_practice/domain/repositories/practice_repository.dart',
+  '$_practice/domain/usecases/pending_operation.dart',
+  '$_practice/domain/usecases/practice_actions.dart',
+  '$_practice/domain/usecases/practice_reads.dart',
+  '$_practice/presentation/controllers/practice_review_controller.dart',
+  '$_practice/presentation/controllers/practice_session_controller.dart',
+  '$_practice/presentation/controllers/practice_setup_controller.dart',
+  '$_practice/presentation/pages/practice_result_page.dart',
+  '$_practice/presentation/pages/practice_review_page.dart',
+  '$_practice/presentation/pages/practice_session_page.dart',
+  '$_practice/presentation/pages/practice_setup_page.dart',
+  '$_practice/presentation/widgets/option_card.dart',
+  '$_practice/presentation/widgets/practice_feedback.dart',
+  '$_practice/presentation/widgets/practice_frame.dart',
+  '$_practice/presentation/widgets/practice_hero.dart',
+  '$_practice/presentation/widgets/question_view.dart',
+  '$_practice/presentation/widgets/result_view.dart',
+  '$_practice/presentation/widgets/review_loader.dart',
+  '$_practice/presentation/widgets/setup_form.dart',
   'lib/shared/theme/karine_colors.dart',
   'lib/shared/theme/karine_theme.dart',
   'lib/shared/widgets/karine_bottom_nav.dart',
