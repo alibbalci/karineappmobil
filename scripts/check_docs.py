@@ -310,6 +310,7 @@ FULL_FILES = {
     "integration_test/auth_flow_test.dart",
     "integration_test/duel_flow_test.dart",
     "integration_test/home_overview_test.dart",
+    "integration_test/local_key.dart",
     "integration_test/notifications_flow_test.dart",
     "integration_test/practice_flow_test.dart",
     "integration_test/profile_flow_test.dart",

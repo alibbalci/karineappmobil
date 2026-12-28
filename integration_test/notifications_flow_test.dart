@@ -19,7 +19,8 @@ import 'auth_flow_test.dart'
         tapText,
         waitFor;
 import 'duel_flow_test.dart'
-    show RawFields, fieldText, goBack, invitePlayer, switchTo;
+    show fieldText, goBack, invitePlayer, recordsOf, switchTo;
+import 'local_key.dart' show localKey;
 
 const _announcementId = '40000000-0000-4000-8000-000000000001';
 const _announcementTitle = 'Yerel test duyurusu';
@@ -53,9 +54,9 @@ Future<void> _expectBell(WidgetTester tester, int unread) async {
   );
 }
 
-/// Turns the stored notice titled [title] into one about a local announcement.
-/// Its ID and its event stay, as the server checks both.
-Future<void> _makeAnnouncement(LocalEmulator emulator, String title) async {
+/// Stores a published announcement and its notice for the account [uid], as the
+/// backend would.
+Future<void> _announceTo(LocalEmulator emulator, String uid) async {
   final now = DateTime.now().toUtc();
   await emulator.write('announcements/$_announcementId', {
     'title': _announcementTitle,
@@ -67,17 +68,25 @@ Future<void> _makeAnnouncement(LocalEmulator emulator, String title) async {
     'updatedAt': now,
     'publishedAt': now,
   });
-  final notice = (await emulator.list('notifications')).singleWhere(
-    (document) => fieldText(document['fields']! as RawFields, 'title') == title,
+  final eventId = localKey('notification-event', [
+    'APP_ANNOUNCEMENT',
+    _announcementId,
+  ]);
+  await emulator.write(
+    'notifications/${localKey('notification', [uid, eventId])}',
+    {
+      'userId': uid,
+      'eventId': eventId,
+      'type': 'APP_ANNOUNCEMENT',
+      'title': _announcementTitle,
+      'body': _announcementBody,
+      'targetType': 'ANNOUNCEMENT',
+      'targetId': _announcementId,
+      'readAt': null,
+      'createdAt': now,
+      'expiresAt': now.add(const Duration(days: 90)),
+    },
   );
-  final path = (notice['name']! as String).split('/documents/').last;
-  await emulator.write(path, {
-    'type': 'APP_ANNOUNCEMENT',
-    'title': _announcementTitle,
-    'body': _announcementBody,
-    'targetType': 'ANNOUNCEMENT',
-    'targetId': _announcementId,
-  });
 }
 
 void main() {
@@ -136,11 +145,18 @@ void main() {
     // The first account gets the answer and an invitation of its own.
     await invitePlayer(tester, ada);
     await goBack(tester, DuelLobbyPage);
-    await _makeAnnouncement(emulator, 'Düello daveti reddedildi');
+    final [rejection] = await recordsOf(
+      emulator,
+      'notifications',
+      'Düello daveti reddedildi',
+      by: 'title',
+    );
+    await _announceTo(emulator, fieldText(rejection, 'userId'));
     await switchTo(tester, ada);
-    await _openList(tester, 2);
+    await _openList(tester, 3);
     expect(_rows(tester), {
       'Yeni düello daveti': false,
+      'Düello daveti reddedildi': false,
       _announcementTitle: false,
     });
     await tapText(tester, 'Tümünü okundu işaretle');
@@ -150,7 +166,7 @@ void main() {
         (widget) => widget is NotificationRow && widget.notification.isRead,
       ),
     );
-    expect(_rows(tester).values, [true, true]);
+    expect(_rows(tester).values, [true, true, true]);
 
     // The announcement is plain text and leads back to the list.
     await tapText(tester, _announcementTitle);
