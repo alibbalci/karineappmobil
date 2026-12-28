@@ -50,6 +50,13 @@ export interface DuelStore {
   overdueDuelIds(now: Date, limit: number): Promise<readonly string[]>;
   /** Running ranked duels, oldest first, after `previous`. */
   activeRankedAfter(previous: StoredRecord | null, limit: number): Promise<readonly StoredRecord[]>;
+  /** Running duels that end after `now` and up to `until`, the first end first. */
+  activeEndingAfter(
+    now: Date,
+    until: Date,
+    previous: StoredRecord | null,
+    limit: number,
+  ): Promise<readonly StoredRecord[]>;
   /** Users whose waiting time is over. */
   expiredQueueUids(now: Date, limit: number): Promise<readonly string[]>;
   /** All waiting requests, longest waiting first, after `previous`. */

@@ -1,23 +1,6 @@
+import { isAfter } from '../../../core/contract/notification-record.js';
 import type { StoredRecord } from '../../../core/contract/stored-record.js';
-import {
-  compareInstants,
-  instantOf,
-  isInstant,
-  isList,
-  requireValue,
-} from '../../../core/contract/stored-record.js';
-
-/** Unread notifications of the owner; the exact expiry moment is expired. */
-export function countUnread(
-  uid: string,
-  notifications: readonly StoredRecord[],
-  now: Date,
-): number {
-  return notifications.filter(
-    ({ fields }) =>
-      fields['userId'] === uid && fields['readAt'] === null && isAfter(fields['expiresAt'], now),
-  ).length;
-}
+import { isList } from '../../../core/contract/stored-record.js';
 
 /** Pending FRIENDLY invitations that another participant sent to the user. */
 export function countIncomingInvites(
@@ -38,8 +21,4 @@ export function countIncomingInvites(
       isAfter(invitationExpiresAt, now)
     );
   }).length;
-}
-
-function isAfter(value: unknown, now: Date): boolean {
-  return compareInstants(requireValue(value, isInstant), instantOf(now)) > 0;
 }

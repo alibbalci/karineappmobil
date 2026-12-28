@@ -18,12 +18,16 @@ import {
   readReadyAccount,
 } from './features/auth/data/firestore-account-store.js';
 import { buildAuthCallables } from './features/auth/presentation/auth-callables.js';
+import { resolveDuelTarget } from './features/duel/application/resolve-duel-target.js';
 import { createFirestoreDuelStore } from './features/duel/data/firestore-duel-store.js';
 import { buildDuelCallables } from './features/duel/presentation/duel-callables.js';
 import { createFirestoreHomeStore } from './features/home/data/firestore-home-store.js';
 import { buildHomeCallables } from './features/home/presentation/home-callables.js';
+import { resolveLeagueTarget } from './features/league/application/resolve-league-target.js';
 import { createFirestoreLeagueStore } from './features/league/data/firestore-league-store.js';
 import { buildLeagueCallables } from './features/league/presentation/league-callables.js';
+import { createFirestoreNotificationStore } from './features/notifications/data/firestore-notification-store.js';
+import { buildNotificationCallables } from './features/notifications/presentation/notification-callables.js';
 import { createFirestorePracticeStore } from './features/practice/data/firestore-practice-store.js';
 import { buildPracticeCallables } from './features/practice/presentation/practice-callables.js';
 import { createFirestoreProfileStore } from './features/profile/data/firestore-profile-store.js';
@@ -98,6 +102,14 @@ const achievementCallables = buildAchievementCallables({
     createFirestoreAchievementStore(getFirestore(adminApp()), readReadyAccount),
 });
 
+const notificationCallables = buildNotificationCallables({
+  ...callableDependencies,
+  notificationStore: () =>
+    createFirestoreNotificationStore(getFirestore(adminApp()), readReadyAccount),
+  resolveDuelTarget,
+  resolveLeagueTarget,
+});
+
 export const createUserProfile = authCallables.createUserProfile;
 export const getSessionState = authCallables.getSessionState;
 export const getHomeOverview = homeCallables.getHomeOverview;
@@ -130,3 +142,8 @@ export const getLeagueHistory = leagueCallables.getLeagueHistory;
 export const getMyProfileOverview = profileCallables.getMyProfileOverview;
 export const updateMyProfile = profileCallables.updateMyProfile;
 export const getAchievementOverview = achievementCallables.getAchievementOverview;
+export const getNotifications = notificationCallables.getNotifications;
+export const getNotificationUnreadCount = notificationCallables.getNotificationUnreadCount;
+export const markNotificationRead = notificationCallables.markNotificationRead;
+export const markAllNotificationsRead = notificationCallables.markAllNotificationsRead;
+export const getNotificationTarget = notificationCallables.getNotificationTarget;

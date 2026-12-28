@@ -9,13 +9,16 @@ import type {
   LeagueTransition,
 } from '../../../core/contract/league-records.js';
 import { groupPath, LEAGUE_TIERS, membershipPath } from '../../../core/contract/league-records.js';
+import {
+  notificationIdOf,
+  notificationPath,
+  RETENTION_MS,
+} from '../../../core/contract/notification-record.js';
 import type { DocumentWrite } from '../../../core/contract/operation-record.js';
 import type { StoredRecord } from '../../../core/contract/stored-record.js';
 import { requireThat } from '../../../core/contract/stored-record.js';
 import { key } from '../../../core/keys/key.js';
 import { profileTierWrite } from './league-enrollment.js';
-
-const RETENTION_MS = 90 * 24 * 3_600_000;
 
 /** Weekly totals must be the sum of the point events; nothing is repaired. */
 export function assertPointsMatch(
@@ -123,7 +126,7 @@ function transitionNotices(
   return [
     {
       kind: 'create',
-      path: `notifications/${key('notification', userId, eventId)}`,
+      path: notificationPath(notificationIdOf(userId, eventId)),
       fields: {
         userId,
         eventId,

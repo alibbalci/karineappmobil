@@ -194,6 +194,19 @@ export class MemoryDuelStore implements DuelStore {
       this.page('duels', { type: 'RANKED', status: 'ACTIVE' }, 'createdAt', previous, limit),
     );
 
+  activeEndingAfter: DuelStore['activeEndingAfter'] = (now, until, previous, limit) =>
+    Promise.resolve(
+      this.page('duels', { status: 'ACTIVE' }, 'completionDeadlineAt', previous, Infinity)
+        .filter(({ fields }) => {
+          const deadline = fields['completionDeadlineAt'] as Instant;
+          return (
+            compareInstants(deadline, instantOf(now)) > 0 &&
+            compareInstants(deadline, instantOf(until)) <= 0
+          );
+        })
+        .slice(0, limit),
+    );
+
   expiredQueueUids: DuelStore['expiredQueueUids'] = (now, limit) =>
     Promise.resolve(
       this.page('match_queue', { status: 'WAITING' }, 'expiresAt', null, limit)

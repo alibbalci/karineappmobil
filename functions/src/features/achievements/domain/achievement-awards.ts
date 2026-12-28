@@ -1,11 +1,14 @@
 import type { AchievementEvent } from '../../../core/contract/achievement-events.js';
+import {
+  notificationIdOf,
+  notificationPath,
+  RETENTION_MS,
+} from '../../../core/contract/notification-record.js';
 import type { DocumentWrite } from '../../../core/contract/operation-record.js';
 import type { TitleCode } from '../../../core/contract/title-progress.js';
 import { key } from '../../../core/keys/key.js';
 import type { BadgeId } from './badge-catalog.js';
 import { BADGES } from './badge-catalog.js';
-
-const RETENTION_MS = 90 * 24 * 3_600_000;
 
 export const TITLE_NAMES: Readonly<Record<TitleCode, string>> = {
   STAJYER: 'Stajyer',
@@ -72,7 +75,7 @@ function noticeWrite(
   const eventId = key('notification-event', type, code);
   return {
     kind: 'create',
-    path: `notifications/${key('notification', uid, eventId)}`,
+    path: notificationPath(notificationIdOf(uid, eventId)),
     fields: {
       userId: uid,
       eventId,

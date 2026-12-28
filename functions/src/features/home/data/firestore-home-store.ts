@@ -1,9 +1,10 @@
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
-import { FieldPath, Timestamp } from 'firebase-admin/firestore';
+import { FieldPath } from 'firebase-admin/firestore';
 
 import type { ReadReadyAccount } from '../../../core/auth/ready-account.js';
 import { createDocumentReader } from '../../../core/contract/document-reader.js';
 import { readGroupMembers } from '../../../core/contract/league-queries.js';
+import { unreadNotificationsOf } from '../../../core/contract/notification-queries.js';
 import type { HomeReader, HomeStore } from '../application/home-store.js';
 
 export function createFirestoreHomeStore(
@@ -29,18 +30,8 @@ function createReader(
   return {
     readyAccount: (identity) => readReadyAccount(database, transaction, identity),
     appConfig: () => read.document('app_config/mobile'),
-    // QRY-20
     unreadNotifications: (uid, now) =>
-      read.all(
-        database
-          .collection('notifications')
-          .where('userId', '==', uid)
-          .where('readAt', '==', null)
-          .where('expiresAt', '>', Timestamp.fromDate(now))
-          .orderBy('expiresAt', 'desc')
-          .orderBy(FieldPath.documentId(), 'desc')
-          .select('userId', 'readAt', 'expiresAt'),
-      ),
+      read.all(unreadNotificationsOf(database, uid, now).select('userId', 'readAt', 'expiresAt')),
     // QRY-07
     pendingDuels: (uid) =>
       read.all(

@@ -434,7 +434,7 @@ describe('playing', () => {
       ['run', '--silent', 'worker:duel:local', '--', '--once'],
       { env: process.env },
     );
-    expect(stdout).toContain('settled 1, failed 0');
+    expect(stdout).toContain('settled 1, reminders 0, failed 0');
     expect(await read(`duels/${duelId}`)).toMatchObject({ cancellationReason: 'INVITE_EXPIRED' });
   });
 
