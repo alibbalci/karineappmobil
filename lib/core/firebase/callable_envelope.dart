@@ -1,4 +1,4 @@
-import 'package:karine_app/features/auth/domain/entities/app_config.dart';
+import 'package:karine_app/core/config/client_build.dart';
 
 const callableContractVersion = 1;
 

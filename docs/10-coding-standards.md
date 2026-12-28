@@ -3,8 +3,8 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | PDD-10 |
-| Sürüm | 1.0 |
-| Durum | APPROVED — Bölüm 2–6, 27 Aralık 2026 |
+| Sürüm | 1.1 |
+| Durum | APPROVED — Bölüm 2–6, 27 Aralık 2026; v1.1 test paketi uyumu kaydı, 28 Aralık 2026 |
 | Başlangıç commit'i | 47060ad (PR #9 sonrası main) |
 | Referanslar | PDD-00 v0.4, PDD-03 v0.11, PDD-04 v0.22, PDD-05 v1.2, PDD-06 v0.12, PDD-07 v1.0, PDD-08 v1.0, PDD-09 v0.7, PDD-11 v0.15 |
 
@@ -518,13 +518,15 @@ Aşağıdaki sürümler yayımlanmış release/registry referanslarından seçil
 | [@types/node](https://www.npmjs.com/package/@types/node) | 22.20.8 | devDependency, Node 22 tipleri; registry/tsc uyumu kontrol edilir |
 | [vitest](https://github.com/vitest-dev/vitest/releases/tag/v5.1.2) | 5.1.2 | devDependency, PDD-08 unit/integration/rules runner |
 | `@vitest/coverage-v8` | 5.1.2 (eş sürüm adayı; registry doğrulaması açık) | devDependency, line coverage; ayrı sürüm seçilmez |
-| [@firebase/rules-unit-testing](https://github.com/firebase/firebase-js-sdk/blob/main/packages/rules-unit-testing/CHANGELOG.md) | 6.0.0 | devDependency, gerçek Auth context ve Rules testleri |
-| [firebase](https://firebase.google.com/support/release-notes/js) | 13.5.1 | devDependency, Rules/integration client SDK; runtime Admin yerine değil |
+| [@firebase/rules-unit-testing](https://github.com/firebase/firebase-js-sdk/blob/main/packages/rules-unit-testing/CHANGELOG.md) | 5.0.1 | devDependency, gerçek Auth context ve Rules testleri |
+| [firebase](https://firebase.google.com/support/release-notes/js) | 12.19.0 | devDependency, Rules/integration client SDK; runtime Admin yerine değil |
 | [eslint](https://github.com/eslint/eslint/releases/tag/v10.17.0) | 10.17.0 | devDependency, typed lint |
 | [typescript-eslint](https://github.com/typescript-eslint/typescript-eslint/releases/tag/v8.77.0) | 8.77.0 | devDependency, flat config; TypeScript 6.0.3 ve ESLint sürüm desteği test edilir |
 | [prettier](https://github.com/prettier/prettier/releases/tag/3.10.3) | 3.10.3 | devDependency, tek backend formatter |
 | [sharp](https://github.com/lovell/sharp/releases/tag/v0.35.6) | 0.35.6 | Avatar görevinde runtime; native binary/decoder limitleri ayrı doğrulama |
 | [openai](https://github.com/openai/openai-node/releases) | 7.82.1 | AI görevinde runtime; gerçek anahtar/çağrı ayrı izin; model adı/ücret seçimi sonra |
+
+**v1.1 (28 Aralık 2026):** [PDD-AUTH-001 v1.1](prompts/auth/01-firebase-email-auth.md) ve [PR #14](https://github.com/alibbalci/karineappmobil/pull/14) ile proje sahibinin onayladığı değişiklik: Node 22.24.0 ile uyumsuz olan önceki iki test paketi (6.0.0 ve 13.5.1), birlikte uyumlu 5.0.1 ve 12.19.0 pinlerine indirildi. Pinler mevcut functions/package.json ve package-lock.json ile eşleşir. Diğer standartlar, runtime pinleri, test koşulları ve önceki tarihsel v1.0 referansları değişmez.
 
 Vitest kılavuzu Node >=22.12.0 ve Vite >=6.4.0 gerektirir; seçilen Node 22.24.0 ilk şartı karşılar. Vite transitive lock/peer dependency olarak çözülür; runner config ek doğrudan paket gerektirirse exact sürüm setup manifesti ve onayla eklenir. [Vitest guide](https://vitest.dev/guide/), [typescript-eslint dependency versions](https://typescript-eslint.io/users/dependency-versions/) referansları. Ek HTTP/JWT/Express/ORM/schema framework veya server host yok; `node:crypto` ile kanonik hash/UUID, TypeScript saf validator, UTC/Europe/Istanbul tarih işlemleri backendde explicit IANA timezone ve sınır testleri; yeni timezone paketi gerçekten gerekiyorsa onayla.
 

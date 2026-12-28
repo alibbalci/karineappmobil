@@ -1,4 +1,4 @@
-import 'package:karine_app/features/auth/data/models/callable_envelope.dart';
+import 'package:karine_app/core/firebase/callable_envelope.dart';
 
 /// The wire result of `createUserProfile` (PDD-11 3.3).
 final class ProfileCreationDto {

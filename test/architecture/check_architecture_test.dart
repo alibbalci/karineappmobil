@@ -12,7 +12,7 @@ const _validation = '$_auth/domain/usecases/auth_validation.dart';
 const _repository = '$_auth/data/repositories/auth_repository_impl.dart';
 const _controller = '$_auth/presentation/controllers/auth_controller.dart';
 const _loginPage = '$_auth/presentation/pages/login_page.dart';
-const _homePage = 'lib/features/home/presentation/pages/home_entry_page.dart';
+const _homePage = 'lib/features/home/presentation/pages/home_page.dart';
 
 /// The real sources, so the accepted graph is the one that ships.
 final Map<String, String> _sources = {
@@ -53,7 +53,7 @@ Map<String, String> _prepend(String path, String directive) => {
 
 void main() {
   // TC-UI-FOUNDATION-008
-  test('accepts the auth graph', () async {
+  test('accepts the shipped graph', () async {
     final result = await _check(_sources);
 
     expect(result.exitCode, 0, reason: '${result.stderr}');
@@ -115,6 +115,18 @@ void main() {
       'feature in core': refused(
         _result,
         '$app/features/auth/domain/entities/auth_session.dart',
+      ),
+      'firebase in pure core': refused(
+        _result,
+        'package:cloud_functions/cloud_functions.dart',
+      ),
+      'feature in core firebase': refused(
+        'lib/core/firebase/callable_failure.dart',
+        '$app/features/auth/domain/entities/auth_session.dart',
+      ),
+      'data in the shell': refused(
+        'lib/app/routing/main_shell.dart',
+        '$app/features/home/data/models/home_overview_dto.dart',
       ),
       'feature in shared': refused(
         _brand,

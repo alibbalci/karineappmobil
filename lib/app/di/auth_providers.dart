@@ -4,10 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:uuid/uuid.dart';
 
+import 'package:karine_app/core/config/client_build.dart';
 import 'package:karine_app/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:karine_app/features/auth/data/datasources/secure_verification_cooldown_store.dart';
 import 'package:karine_app/features/auth/data/repositories/auth_repository_impl.dart';
-import 'package:karine_app/features/auth/domain/entities/app_config.dart';
 import 'package:karine_app/features/auth/domain/repositories/auth_repository.dart';
 import 'package:karine_app/features/auth/domain/usecases/auth_actions.dart';
 import 'package:karine_app/features/auth/domain/usecases/verification_cooldown.dart';

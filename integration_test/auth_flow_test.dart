@@ -16,8 +16,9 @@ import 'package:karine_app/features/auth/presentation/pages/login_page.dart';
 import 'package:karine_app/features/auth/presentation/pages/register_page.dart';
 import 'package:karine_app/features/auth/presentation/pages/verify_email_page.dart';
 import 'package:karine_app/features/auth/presentation/widgets/auth_field.dart';
-import 'package:karine_app/features/home/presentation/pages/home_entry_page.dart';
+import 'package:karine_app/features/home/presentation/pages/home_page.dart';
 import 'package:karine_app/main.dart' as app;
+import 'package:karine_app/shared/widgets/karine_bottom_nav.dart';
 
 const _password = 'Test1234';
 const _newPassword = 'Yeni5678';
@@ -31,19 +32,27 @@ final _host = requireLocalEnvironment(
 );
 
 /// Requests to the emulators' own test APIs, outside the app.
-final class _Emulator {
+final class LocalEmulator {
   final _client = HttpClient();
 
-  Future<String> _get(Uri uri) async {
-    final request = await _client.getUrl(uri);
+  Future<String> _send(
+    Uri uri, {
+    String method = 'GET',
+    Map<String, Object?>? body,
+  }) async {
+    final request = await _client.openUrl(method, uri);
     // The local owner token of the Firestore emulator, not a credential.
     request.headers.set('Authorization', 'Bearer owner');
+    if (body != null) {
+      request.headers.contentType = ContentType.json;
+      request.add(utf8.encode(jsonEncode(body)));
+    }
     final response = await request.close();
-    final body = await response.transform(utf8.decoder).join();
+    final answer = await response.transform(utf8.decoder).join();
     if (response.statusCode != HttpStatus.ok) {
       throw StateError('emulator answered ${response.statusCode}');
     }
-    return body;
+    return answer;
   }
 
   /// Opens the newest link of [type], as the account owner would.
@@ -52,7 +61,7 @@ final class _Emulator {
     String type, {
     Map<String, String> extra = const {},
   }) async {
-    final body = await _get(
+    final body = await _send(
       Uri.http('$_host:9099', '/emulator/v1/projects/$localProjectId/oobCodes'),
     );
     final codes = (jsonDecode(body) as Map<String, Object?>)['oobCodes']!;
@@ -62,7 +71,7 @@ final class _Emulator {
             )['oobLink']!
             as String;
     final uri = Uri.parse(link);
-    await _get(
+    await _send(
       uri.replace(
         host: _host,
         queryParameters: {...uri.queryParameters, ...extra},
@@ -72,15 +81,47 @@ final class _Emulator {
 
   /// The raw Firestore fields of [path].
   Future<Map<String, Object?>> read(String path) async {
-    final body = await _get(
-      Uri.http(
-        '$_host:8080',
-        '/v1/projects/$localProjectId/databases/(default)/documents/$path',
-      ),
-    );
+    final body = await _send(_document(path));
     return (jsonDecode(body) as Map<String, Object?>)['fields']!
         as Map<String, Object?>;
   }
+
+  /// The raw documents of the top-level [collection], at most 100.
+  Future<List<Map<String, Object?>>> list(String collection) async {
+    final body = await _send(_document(collection, {'pageSize': '100'}));
+    final documents = (jsonDecode(body) as Map<String, Object?>)['documents']!;
+    return (documents as List<Object?>).cast<Map<String, Object?>>();
+  }
+
+  /// Sets only [fields] of [path] and creates the document when needed.
+  Future<void> write(String path, Map<String, Object?> fields) => _send(
+    _document(path, {'updateMask.fieldPaths': fields.keys.toList()}),
+    method: 'PATCH',
+    body: {'fields': fields.map((name, value) => MapEntry(name, _raw(value)))},
+  );
+
+  static Uri _document(String path, [Map<String, Object?>? query]) => Uri.http(
+    '$_host:8080',
+    '/v1/projects/$localProjectId/databases/(default)/documents/$path',
+    query,
+  );
+
+  static Map<String, Object?> _raw(Object? value) => switch (value) {
+    null => {'nullValue': null},
+    final bool value => {'booleanValue': value},
+    final int value => {'integerValue': '$value'},
+    final String value => {'stringValue': value},
+    final DateTime value => {'timestampValue': value.toUtc().toIso8601String()},
+    final List<Object?> values => {
+      'arrayValue': {'values': values.map(_raw).toList()},
+    },
+    final Map<String, Object?> fields => {
+      'mapValue': {
+        'fields': fields.map((name, value) => MapEntry(name, _raw(value))),
+      },
+    },
+    _ => throw ArgumentError('unsupported Firestore value'),
+  };
 
   void close() => _client.close();
 }
@@ -92,7 +133,7 @@ Finder _input(String label) => find.descendant(
   matching: find.byType(TextField),
 );
 
-Future<void> _waitFor(WidgetTester tester, Finder finder) async {
+Future<void> waitFor(WidgetTester tester, Finder finder) async {
   final watch = Stopwatch()..start();
   while (finder.evaluate().isEmpty) {
     if (watch.elapsed > const Duration(seconds: 30)) {
@@ -105,8 +146,8 @@ Future<void> _waitFor(WidgetTester tester, Finder finder) async {
   await tester.pump(const Duration(milliseconds: 500));
 }
 
-Future<void> _tap(WidgetTester tester, String text) async {
-  await _waitFor(tester, find.text(text));
+Future<void> tapText(WidgetTester tester, String text) async {
+  await waitFor(tester, find.text(text));
   FocusManager.instance.primaryFocus?.unfocus();
   await tester.pump(const Duration(milliseconds: 500));
   await tester.ensureVisible(find.text(text));
@@ -115,9 +156,9 @@ Future<void> _tap(WidgetTester tester, String text) async {
   await tester.pump();
 }
 
-Future<void> _fill(WidgetTester tester, Map<String, String> values) async {
+Future<void> fillIn(WidgetTester tester, Map<String, String> values) async {
   for (final MapEntry(key: label, value: text) in values.entries) {
-    await _waitFor(tester, _input(label));
+    await waitFor(tester, _input(label));
     await tester.ensureVisible(_input(label));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.enterText(_input(label), text);
@@ -125,35 +166,99 @@ Future<void> _fill(WidgetTester tester, Map<String, String> values) async {
   }
 }
 
-Future<void> _signIn(WidgetTester tester, String email, String password) async {
-  await _fill(tester, {'E-posta': email, 'Şifre': password});
-  await _tap(tester, 'Giriş yap');
+Future<void> signIn(WidgetTester tester, String email, String password) async {
+  await fillIn(tester, {'E-posta': email, 'Şifre': password});
+  await tapText(tester, 'Giriş yap');
 }
 
-Future<void> _register(
+Future<void> register(
   WidgetTester tester, {
   required String username,
   required String email,
+  String firstName = 'Ada',
 }) async {
-  await _tap(tester, 'Hesap oluştur');
-  await _waitFor(tester, find.byType(RegisterPage));
-  await _fill(tester, {
-    'Ad': 'Ada',
+  await tapText(tester, 'Hesap oluştur');
+  await waitFor(tester, find.byType(RegisterPage));
+  await fillIn(tester, {
+    'Ad': firstName,
     'Soyad': 'Test',
     'Kullanıcı adı': username,
     'E-posta': email,
     'Şifre': _password,
     'Şifre tekrarı': _password,
   });
-  await _tap(tester, 'Kayıt ol');
+  await tapText(tester, 'Kayıt ol');
 }
 
-Future<void> _openHomeDirectly(WidgetTester tester) async {
+/// Goes to [location] as a link would, without any button.
+Future<void> openDirectly(
+  WidgetTester tester, [
+  String location = '/home',
+]) async {
   final container = ProviderScope.containerOf(
     tester.element(find.byType(KarineApp)),
   );
-  container.read(appRouterProvider).go('/home');
+  container.read(appRouterProvider).go(location);
   await tester.pump(const Duration(seconds: 1));
+}
+
+Future<void> selectTab(WidgetTester tester, String label) async {
+  final tab = find.descendant(
+    of: find.byType(KarineBottomNav),
+    matching: find.text(label),
+  );
+  await waitFor(tester, tab);
+  await tester.tap(tab);
+  await tester.pump(const Duration(milliseconds: 500));
+}
+
+/// Signs out where a ready account does it: on the profile tab.
+Future<void> signOutFromProfile(WidgetTester tester) async {
+  await selectTab(tester, 'Profil');
+  await tapText(tester, 'Oturumu kapat');
+  await waitFor(tester, find.byType(LoginPage));
+}
+
+/// Starts the real app and waits for its login page.
+Future<void> startSignedOut(WidgetTester tester) async {
+  await app.main();
+  await waitFor(
+    tester,
+    find.byWidgetPredicate(
+      (widget) =>
+          widget is LoginPage ||
+          widget is HomePage ||
+          (widget is Text && widget.data == 'Oturumu kapat'),
+    ),
+  );
+  // An earlier run may have left its session on this device.
+  if (find.byType(HomePage).evaluate().isNotEmpty) {
+    await signOutFromProfile(tester);
+  } else if (find.byType(LoginPage).evaluate().isEmpty) {
+    await tapText(tester, 'Oturumu kapat');
+  }
+  await waitFor(tester, find.byType(LoginPage));
+}
+
+/// Signs a new account up and verifies it with the real link.
+Future<void> openHomeAsNewAccount(
+  WidgetTester tester,
+  LocalEmulator emulator, {
+  required String username,
+  required String email,
+  required String firstName,
+}) async {
+  await register(
+    tester,
+    username: username,
+    email: email,
+    firstName: firstName,
+  );
+  await waitFor(tester, find.byType(VerifyEmailPage));
+  await waitFor(tester, find.text('Doğrulama e-postası gönderildi.'));
+  await emulator.openLink(email, 'VERIFY_EMAIL');
+  await tapText(tester, 'Doğruladım, kontrol et');
+  await waitFor(tester, find.byType(HomePage));
 }
 
 void main() {
@@ -161,7 +266,7 @@ void main() {
 
   // E2E-TC-001, FR-AUTH-001-007/009
   testWidgets('account lifecycle on the local emulators', (tester) async {
-    final emulator = _Emulator();
+    final emulator = LocalEmulator();
     addTearDown(emulator.close);
     // Unique names, so a run needs no reset of earlier emulator data.
     final run = DateTime.now().millisecondsSinceEpoch.toRadixString(36);
@@ -169,32 +274,18 @@ void main() {
     final email = '$username@example.test';
     final otherEmail = '${username}_b@example.test';
 
-    await app.main();
-    final entry = find.byType(LoginPage);
-    await _waitFor(
-      tester,
-      find.byWidgetPredicate(
-        (widget) =>
-            widget is LoginPage ||
-            (widget is Text && widget.data == 'Oturumu kapat'),
-      ),
-    );
-    if (entry.evaluate().isEmpty) {
-      // An earlier run may have left its session on this device.
-      await _tap(tester, 'Oturumu kapat');
-    }
-    await _waitFor(tester, entry);
+    await startSignedOut(tester);
 
     // Sign-up creates the profile and opens only the verification page.
-    await _register(tester, username: username, email: email);
-    await _waitFor(tester, find.byType(VerifyEmailPage));
-    await _waitFor(tester, find.text('Doğrulama e-postası gönderildi.'));
+    await register(tester, username: username, email: email);
+    await waitFor(tester, find.byType(VerifyEmailPage));
+    await waitFor(tester, find.text('Doğrulama e-postası gönderildi.'));
     expect(find.text(email), findsOneWidget);
-    await _openHomeDirectly(tester);
-    expect(find.byType(HomeEntryPage), findsNothing);
+    await openDirectly(tester);
+    expect(find.byType(HomePage), findsNothing);
     expect(find.byType(VerifyEmailPage), findsOneWidget);
-    await _tap(tester, 'Doğruladım, kontrol et');
-    await _waitFor(tester, find.text('E-posta adresin henüz doğrulanmadı.'));
+    await tapText(tester, 'Doğruladım, kontrol et');
+    await waitFor(tester, find.text('E-posta adresin henüz doğrulanmadı.'));
 
     // The stored documents agree and hold no address or password.
     final reservation = await emulator.read('usernames/$username');
@@ -216,8 +307,8 @@ void main() {
 
     // The real link and a refreshed token open Home.
     await emulator.openLink(email, 'VERIFY_EMAIL');
-    await _tap(tester, 'Doğruladım, kontrol et');
-    await _waitFor(tester, find.byType(HomeEntryPage));
+    await tapText(tester, 'Doğruladım, kontrol et');
+    await waitFor(tester, find.byType(HomePage));
 
     // A rebuilt app keeps the SDK session. This is not a process restart.
     final container = ProviderScope.containerOf(
@@ -231,26 +322,24 @@ void main() {
         child: const KarineApp(),
       ),
     );
-    await _waitFor(tester, find.byType(HomeEntryPage));
+    await waitFor(tester, find.byType(HomePage));
 
     // Sign-out closes Home; only the right password opens it again.
-    await _tap(tester, 'Oturumu kapat');
-    await _waitFor(tester, find.byType(LoginPage));
-    await _openHomeDirectly(tester);
+    await signOutFromProfile(tester);
+    await openDirectly(tester);
     expect(find.byType(LoginPage), findsOneWidget);
-    await _signIn(tester, email, 'Yanlis123');
-    await _waitFor(tester, find.text('E-posta veya şifre hatalı.'));
-    await _signIn(tester, email, _password);
-    await _waitFor(tester, find.byType(HomeEntryPage));
-    await _tap(tester, 'Oturumu kapat');
-    await _waitFor(tester, find.byType(LoginPage));
+    await signIn(tester, email, 'Yanlis123');
+    await waitFor(tester, find.text('E-posta veya şifre hatalı.'));
+    await signIn(tester, email, _password);
+    await waitFor(tester, find.byType(HomePage));
+    await signOutFromProfile(tester);
 
     // The reset link replaces the password.
-    await _tap(tester, 'Şifremi unuttum');
-    await _waitFor(tester, find.byType(ForgotPasswordPage));
-    await _fill(tester, {'E-posta': email});
-    await _tap(tester, 'Bağlantı gönder');
-    await _waitFor(
+    await tapText(tester, 'Şifremi unuttum');
+    await waitFor(tester, find.byType(ForgotPasswordPage));
+    await fillIn(tester, {'E-posta': email});
+    await tapText(tester, 'Bağlantı gönder');
+    await waitFor(
       tester,
       find.textContaining('Bu e-posta adresiyle bir hesap varsa'),
     );
@@ -259,29 +348,28 @@ void main() {
       'PASSWORD_RESET',
       extra: {'newPassword': _newPassword},
     );
-    await _tap(tester, 'Giriş ekranına dön');
-    await _waitFor(tester, find.byType(LoginPage));
-    await _signIn(tester, email, _password);
-    await _waitFor(tester, find.text('E-posta veya şifre hatalı.'));
-    await _signIn(tester, email, _newPassword);
-    await _waitFor(tester, find.byType(HomeEntryPage));
-    await _tap(tester, 'Oturumu kapat');
-    await _waitFor(tester, find.byType(LoginPage));
+    await tapText(tester, 'Giriş ekranına dön');
+    await waitFor(tester, find.byType(LoginPage));
+    await signIn(tester, email, _password);
+    await waitFor(tester, find.text('E-posta veya şifre hatalı.'));
+    await signIn(tester, email, _newPassword);
+    await waitFor(tester, find.byType(HomePage));
+    await signOutFromProfile(tester);
 
     // Another account cannot take the name and keeps its own recovery.
-    await _register(tester, username: username, email: otherEmail);
-    await _waitFor(tester, find.text('Profilini tamamla'));
-    await _waitFor(
+    await register(tester, username: username, email: otherEmail);
+    await waitFor(tester, find.text('Profilini tamamla'));
+    await waitFor(
       tester,
       find.text('Bu kullanıcı adı kullanılıyor. Başka bir kullanıcı adı seç.'),
     );
     expect(await emulator.read('usernames/$username'), reservation);
-    await _fill(tester, {'Kullanıcı adı': '${username}_b'});
-    await _tap(tester, 'Profili tamamla');
-    await _waitFor(tester, find.byType(VerifyEmailPage));
+    await fillIn(tester, {'Kullanıcı adı': '${username}_b'});
+    await tapText(tester, 'Profili tamamla');
+    await waitFor(tester, find.byType(VerifyEmailPage));
     final other = await emulator.read('usernames/${username}_b');
     expect(other['uid'], isNot(reservation['uid']));
-    await _tap(tester, 'Oturumu kapat');
-    await _waitFor(tester, find.byType(LoginPage));
+    await tapText(tester, 'Oturumu kapat');
+    await waitFor(tester, find.byType(LoginPage));
   }, timeout: const Timeout(Duration(minutes: 5)));
 }

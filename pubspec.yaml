@@ -26,6 +26,8 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/art/gavel.png
+    - assets/art/items-sprite.png
     - assets/brand/mark-full-dark.svg
     - assets/brand/mark-small-light.svg
     - assets/brand/mark-small-dark.svg

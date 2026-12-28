@@ -15,7 +15,7 @@ import 'package:karine_app/features/auth/presentation/pages/login_page.dart';
 import 'package:karine_app/features/auth/presentation/pages/register_page.dart';
 import 'package:karine_app/features/auth/presentation/pages/verify_email_page.dart';
 import 'package:karine_app/features/auth/presentation/widgets/auth_field.dart';
-import 'package:karine_app/features/home/presentation/pages/home_entry_page.dart';
+import 'package:karine_app/features/home/presentation/pages/home_page.dart';
 import 'package:karine_app/shared/theme/karine_colors.dart';
 import 'package:karine_app/shared/theme/karine_theme.dart';
 
@@ -166,9 +166,8 @@ void main() {
 
       harness.repository.gate!.complete();
       await settle(tester);
-      expect(find.byType(HomeEntryPage), findsOneWidget);
-      expect(find.text('Hoş geldin'), findsOneWidget);
-      expect(find.text('Karine hesabın hazır.'), findsOneWidget);
+      expect(find.byType(HomePage), findsOneWidget);
+      expect(find.text('Merhaba, Ada.'), findsOneWidget);
       expect(harness.repository.calls, [
         'signIn',
         'refreshIdentity',
@@ -438,7 +437,7 @@ void main() {
         ..identityResult = null
         ..access = accessOf(SessionState.ready);
       await tapText(tester, 'Doğruladım, kontrol et');
-      expect(find.byType(HomeEntryPage), findsOneWidget);
+      expect(find.byType(HomePage), findsOneWidget);
     });
 
     // UI-AUTH-TC-010, SEC-AUTH-TC-015
@@ -515,7 +514,7 @@ void main() {
       late.complete();
       await settle(tester);
       expect(find.byType(LoginPage), findsOneWidget);
-      expect(find.byType(HomeEntryPage), findsNothing);
+      expect(find.byType(HomePage), findsNothing);
     });
   });
 
@@ -627,7 +626,7 @@ void main() {
           ..config = configOf();
         await tester.tap(find.byType(FilledButton));
         await settle(tester);
-        expect(find.byType(HomeEntryPage), findsOneWidget, reason: title);
+        expect(find.byType(HomePage), findsOneWidget, reason: title);
       }
     });
 
@@ -726,7 +725,7 @@ void main() {
         null,
         ['Tekrar dene', 'Oturumu kapat'],
       ),
-      (account(SessionState.ready), null, ['Oturumu kapat']),
+      (account(SessionState.ready), 'Profil', ['Oturumu kapat']),
     ];
     for (final (harness, link, actions) in pages) {
       await harness.pump(tester, size: viewport, textScale: 1.3);

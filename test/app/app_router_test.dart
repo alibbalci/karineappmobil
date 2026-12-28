@@ -5,8 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:karine_app/app/routing/feature_preview_page.dart';
 import 'package:karine_app/core/errors/app_error_code.dart';
+import 'package:karine_app/core/errors/app_failure.dart';
 import 'package:karine_app/core/errors/result.dart';
+import 'package:karine_app/features/auth/domain/entities/auth_session.dart';
 import 'package:karine_app/features/auth/domain/entities/session_access.dart';
 import 'package:karine_app/features/auth/presentation/pages/auth_blocked_page.dart';
 import 'package:karine_app/features/auth/presentation/pages/forgot_password_page.dart';
@@ -14,15 +17,58 @@ import 'package:karine_app/features/auth/presentation/pages/launch_page.dart';
 import 'package:karine_app/features/auth/presentation/pages/login_page.dart';
 import 'package:karine_app/features/auth/presentation/pages/register_page.dart';
 import 'package:karine_app/features/auth/presentation/pages/verify_email_page.dart';
-import 'package:karine_app/features/home/presentation/pages/home_entry_page.dart';
+import 'package:karine_app/features/home/domain/entities/home_overview.dart';
+import 'package:karine_app/features/home/presentation/pages/home_page.dart';
+import 'package:karine_app/shared/widgets/karine_bottom_nav.dart';
 
 import '../features/auth/auth_fakes.dart';
+import '../features/home/home_fakes.dart';
 
 const _everyLocation = [
   ...['/', '/launch', '/login', '/register', '/verify-email'],
   ...['/forgot-password', '/home', '/profile', '/practice/session/1'],
   ...['/home?x=1', '/home#x', '/login?next=/home', 'karine://app/home'],
+  ...['/practice', '/duel', '/league', '/notifications', '/unknown'],
+  ...['/practice?x=1', '/practice?courseId=a&x=1', '/practice?courseId=a#x'],
+  ...['/duel?courseId=a', '/profile/settings', '/practice/session/1/result'],
 ];
+
+Future<AppHarness> _openReady(
+  WidgetTester tester, {
+  HomeOverview? overview,
+}) async {
+  final harness = AppHarness(signedIn: sessionA);
+  harness.repository.access = accessOf(SessionState.ready);
+  harness.home.result = Success(overview ?? overviewOf());
+  await harness.pump(tester);
+  return harness;
+}
+
+Future<void> _go(WidgetTester tester, String location) async {
+  AppHarness.router(tester).go(location);
+  await settle(tester);
+}
+
+Future<void> _tapTab(WidgetTester tester, String label) async {
+  await tester.tap(
+    find.descendant(
+      of: find.byType(KarineBottomNav),
+      matching: find.text(label),
+    ),
+  );
+  await settle(tester);
+}
+
+Future<void> _resume(WidgetTester tester) async {
+  for (final state in [
+    ...[AppLifecycleState.inactive, AppLifecycleState.hidden],
+    ...[AppLifecycleState.paused, AppLifecycleState.hidden],
+    ...[AppLifecycleState.inactive, AppLifecycleState.resumed],
+  ]) {
+    tester.binding.handleAppLifecycleStateChanged(state);
+  }
+  await settle(tester);
+}
 
 /// Opens each location and expects the page the decision allows.
 Future<void> _expectOnly(
@@ -40,8 +86,8 @@ Future<void> _expectOnly(
     expect(AppHarness.location(tester), expected, reason: location);
     expect(find.byType(allowed[expected]!), findsOneWidget, reason: location);
     expect(router.canPop(), isFalse, reason: location);
-    if (!allowed.containsValue(HomeEntryPage)) {
-      expect(find.byType(HomeEntryPage), findsNothing, reason: location);
+    if (!allowed.containsValue(HomePage)) {
+      expect(find.byType(HomePage), findsNothing, reason: location);
     }
   }
 }
@@ -49,22 +95,27 @@ Future<void> _expectOnly(
 void main() {
   testWidgets('has exactly the approved routes', (tester) async {
     await AppHarness().pump(tester);
-    expect(
-      [
-        for (final route in AppHarness.router(
-          tester,
-        ).configuration.routes.cast<GoRoute>())
-          (route.name, route.path, route.routes.length),
-      ],
-      [
-        ('ui-auth-001', '/launch', 0),
-        ('ui-auth-002', '/login', 0),
-        ('ui-auth-003', '/register', 0),
-        ('ui-auth-004', '/verify-email', 0),
-        ('ui-auth-005', '/forgot-password', 0),
-        ('home', '/home', 0),
-      ],
-    );
+    final routes = AppHarness.router(tester).configuration.routes;
+    List<(String?, String, int)> describe(Iterable<RouteBase> routes) => [
+      for (final route in routes.whereType<GoRoute>())
+        (route.name, route.path, route.routes.length),
+    ];
+    expect(describe(routes), [
+      ('ui-auth-001', '/launch', 0),
+      ('ui-auth-002', '/login', 0),
+      ('ui-auth-003', '/register', 0),
+      ('ui-auth-004', '/verify-email', 0),
+      ('ui-auth-005', '/forgot-password', 0),
+      ('ui-notif-001', '/notifications', 0),
+      ('ui-practice-002', '/practice/session/:id', 0),
+    ]);
+    expect(describe(routes.whereType<ShellRoute>().single.routes), [
+      ('ui-home-001', '/home', 0),
+      ('ui-practice-001', '/practice', 0),
+      ('ui-duel-001', '/duel', 0),
+      ('ui-league-001', '/league', 0),
+      ('ui-profile-001', '/profile', 0),
+    ]);
   });
 
   // UI-AUTH-TC-001
@@ -81,7 +132,7 @@ void main() {
     harness.repository.gate!.complete();
     await settle(tester);
     expect(AppHarness.location(tester), '/home');
-    expect(find.byType(HomeEntryPage), findsOneWidget);
+    expect(find.byType(HomePage), findsOneWidget);
     // Dark icons stay readable on the light page after the dark launch.
     expect(SystemChrome.latestStyle, SystemUiOverlayStyle.dark);
   });
@@ -125,26 +176,210 @@ void main() {
     }, fallback: '/launch');
   });
 
-  testWidgets('a ready account always lands on Home', (tester) async {
-    final harness = AppHarness(signedIn: sessionA);
-    harness.repository.access = accessOf(SessionState.ready);
-    await harness.pump(tester);
-    await _expectOnly(tester, {'/home': HomeEntryPage}, fallback: '/home');
+  testWidgets('a ready account reaches only the approved locations', (
+    tester,
+  ) async {
+    await _openReady(tester);
+    await _expectOnly(tester, {
+      '/home': HomePage,
+      for (final location in [
+        ...['/practice', '/duel', '/league', '/profile', '/notifications'],
+      ])
+        location: FeaturePreviewPage,
+    }, fallback: '/home');
   });
 
-  testWidgets('sign-out removes Home and its history', (tester) async {
-    final harness = AppHarness(signedIn: sessionA);
-    harness.repository.access = accessOf(SessionState.ready);
-    await harness.pump(tester);
+  testWidgets('no protected page or data without access', (tester) async {
+    for (final state in [
+      SessionState.profileRequired,
+      SessionState.emailVerificationRequired,
+      SessionState.accountSuspended,
+    ]) {
+      final harness = AppHarness(signedIn: sessionA);
+      harness.repository.access = accessOf(state);
+      await harness.pump(tester);
+      for (final location in _everyLocation) {
+        await _go(tester, location);
+        expect(find.byType(HomePage), findsNothing);
+        expect(find.byType(FeaturePreviewPage), findsNothing);
+        expect(find.byType(KarineBottomNav), findsNothing);
+      }
+      expect(harness.home.calls, 0);
+    }
+  });
+
+  // UI-HOME-TC-007/008
+  testWidgets('five tabs show their page and the selected tab', (tester) async {
+    final harness = await _openReady(tester);
+    expect(harness.home.calls, 1);
+    for (final (index, (label, title, path)) in [
+      ('Ana sayfa', null, '/home'),
+      ('Soru çöz', 'Soru çöz', '/practice'),
+      ('Düello', 'Düello lobisi', '/duel'),
+      ('Lig', 'Haftalık sıralama', '/league'),
+      ('Profil', 'Profil', '/profile'),
+    ].indexed) {
+      await _tapTab(tester, label);
+      expect(AppHarness.location(tester), path);
+      final nav = tester.widget<KarineBottomNav>(find.byType(KarineBottomNav));
+      expect(nav.selectedIndex, index);
+      expect(nav.dark, path == '/duel' || path == '/league');
+      if (title != null) {
+        final page = find.byType(FeaturePreviewPage);
+        expect(tester.widget<FeaturePreviewPage>(page).title, title);
+        expect(find.text('Bu bölüm henüz hazırlanıyor.'), findsOneWidget);
+        expect(
+          SystemChrome.latestStyle,
+          nav.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+        );
+      }
+    }
+    // Coming back to Home loads the summary again (UI-HOME-TC-015).
+    final calls = harness.home.calls;
+    await _tapTab(tester, 'Ana sayfa');
+    expect(harness.home.calls, calls + 1);
+  });
+
+  testWidgets('notifications have no tabs and lead back to Home', (
+    tester,
+  ) async {
+    await _openReady(tester);
+    await tester.tap(find.byIcon(Icons.notifications_none));
+    await settle(tester);
+    expect(AppHarness.location(tester), '/notifications');
+    expect(find.text('Bildirimler'), findsOneWidget);
+    expect(find.byType(KarineBottomNav), findsNothing);
+    await tester.tap(find.byTooltip('Geri'));
+    await settle(tester);
+    expect(find.byType(HomePage), findsOneWidget);
+
+    await _go(tester, '/notifications');
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.byType(HomePage), findsOneWidget);
+  });
+
+  testWidgets('a course is preselected only from the loaded list', (
+    tester,
+  ) async {
+    await _openReady(tester);
+    await tapText(tester, 'Medeni Hukuk');
+    expect(AppHarness.location(tester), '/practice?courseId=medeni+hukuk%261');
+    expect(find.text('Seçilen ders: Medeni Hukuk'), findsOneWidget);
+    final nav = tester.widget<KarineBottomNav>(find.byType(KarineBottomNav));
+    expect(nav.selectedIndex, 1);
+
+    for (final (location, expected) in [
+      ('/practice?courseId=missing', '/practice'),
+      ('/practice?courseId=', '/practice'),
+      ('/practice?courseId=anayasa-hukuku&courseId=x', '/practice'),
+      ('/practice?courseId=anayasa-hukuku&next=/duel', '/home'),
+      ('/practice?courseId=anayasa-hukuku#top', '/home'),
+      (
+        '/practice?courseId=anayasa-hukuku',
+        '/practice?courseId=anayasa-hukuku',
+      ),
+    ]) {
+      await _go(tester, location);
+      expect(AppHarness.location(tester), expected, reason: location);
+    }
+    expect(find.text('Seçilen ders: Anayasa Hukuku'), findsOneWidget);
+  });
+
+  testWidgets('only the own active session can be opened', (tester) async {
+    final harness = await _openReady(
+      tester,
+      overview: overviewOf(practice: practiceA),
+    );
+    await tapText(tester, 'Devam et');
+    expect(AppHarness.location(tester), '/practice/session/session-1');
+    expect(find.byType(FeaturePreviewPage), findsOneWidget);
+    expect(find.byType(KarineBottomNav), findsNothing);
+    await tester.tap(find.byTooltip('Geri'));
+    await settle(tester);
+    expect(AppHarness.location(tester), '/home');
+
+    for (final location in [
+      ...['/practice/session/other', '/practice/session/session-1?x=1'],
+      ...['/practice/session/', '/practice/session/session-1#x'],
+    ]) {
+      await _go(tester, location);
+      expect(AppHarness.location(tester), '/home', reason: location);
+    }
+
+    harness.home.result = Success(overviewOf());
+    await _tapTab(tester, 'Profil');
+    await _tapTab(tester, 'Ana sayfa');
+    await _go(tester, '/practice/session/session-1');
+    expect(AppHarness.location(tester), '/home');
+  });
+
+  testWidgets('sign-out from Profile removes Home and its history', (
+    tester,
+  ) async {
+    final harness = await _openReady(tester);
+    await _tapTab(tester, 'Profil');
     await tapText(tester, 'Oturumu kapat');
 
     expect(harness.repository.count('signOut'), 1);
     expect(AppHarness.location(tester), '/login');
     expect(AppHarness.router(tester).canPop(), isFalse);
+    for (final location in ['/home', '/profile', '/notifications']) {
+      await _go(tester, location);
+      expect(find.byType(LoginPage), findsOneWidget);
+      expect(find.byType(HomePage), findsNothing);
+      expect(find.text('Merhaba, Ada.'), findsNothing);
+    }
+  });
+
+  testWidgets('a refusal by Home is judged by the access check', (
+    tester,
+  ) async {
+    final harness = await _openReady(tester);
+    harness.home.result = Failure(AppFailure(AppErrorCode.accountSuspended));
+    harness.repository.access = accessOf(SessionState.accountSuspended);
+    await _tapTab(tester, 'Profil');
+    await _tapTab(tester, 'Ana sayfa');
+    expect(find.byType(AuthBlockedPage), findsOneWidget);
+    expect(find.text('Hesabına erişim şu anda kısıtlandı.'), findsOneWidget);
+  });
+
+  testWidgets('a disagreeing refusal shows an error without a loop', (
+    tester,
+  ) async {
+    final harness = await _openReady(tester);
+    harness.home.result = Failure(AppFailure(AppErrorCode.maintenance));
+    await _tapTab(tester, 'Profil');
+    await _tapTab(tester, 'Ana sayfa');
+    expect(find.text('Ana sayfa yüklenemedi.'), findsOneWidget);
+    expect(find.text('Merhaba, Ada.'), findsNothing);
+    expect(harness.home.calls, 2);
+    expect(harness.repository.count('getSessionState'), 2);
+  });
+
+  testWidgets('another account never sees the earlier summary', (tester) async {
+    final harness = await _openReady(tester);
+    await _tapTab(tester, 'Profil');
+    final late = harness.home.gate = Completer();
     AppHarness.router(tester).go('/home');
+    // The spinner of the running refresh never settles.
+    await tester.pump();
+    await tester.pump();
+    harness.home.gate = null;
+    harness.home.result = Success(overviewOf(firstName: 'Bora'));
+    const other = AuthSession(
+      uid: 'uid-b',
+      email: 'karine_test_002@example.test',
+      emailVerified: true,
+    );
+    harness.repository
+      ..current = other
+      ..emit(const Success(other));
     await settle(tester);
-    expect(find.byType(LoginPage), findsOneWidget);
-    expect(find.byType(HomeEntryPage), findsNothing);
+    late.complete(Success(overviewOf()));
+    await settle(tester);
+    expect(find.text('Merhaba, Bora.'), findsOneWidget);
+    expect(find.text('Merhaba, Ada.'), findsNothing);
   });
 
   testWidgets('an ended session closes Home from the auth stream', (
@@ -165,31 +400,25 @@ void main() {
     await harness.pump(tester);
     expect(harness.repository.count('getAppConfig'), 1);
 
-    Future<void> resume() async {
-      for (final state in [
-        ...[AppLifecycleState.inactive, AppLifecycleState.hidden],
-        ...[AppLifecycleState.paused, AppLifecycleState.hidden],
-        ...[AppLifecycleState.inactive, AppLifecycleState.resumed],
-      ]) {
-        tester.binding.handleAppLifecycleStateChanged(state);
-      }
-      await settle(tester);
-    }
+    await _resume(tester);
+    expect(harness.repository.count('getAppConfig'), 2);
+    expect(harness.home.calls, 2);
 
     harness.repository.config = configOf(maintenance: true);
-    await resume();
-    expect(harness.repository.count('getAppConfig'), 2);
+    await _resume(tester);
+    expect(harness.repository.count('getAppConfig'), 3);
+    expect(harness.home.calls, 2);
     expect(find.text('Bakım çalışması var.'), findsOneWidget);
-    expect(find.byType(HomeEntryPage), findsNothing);
+    expect(find.byType(HomePage), findsNothing);
 
     harness.repository.config = configOf();
-    await resume();
-    expect(find.byType(HomeEntryPage), findsOneWidget);
+    await _resume(tester);
+    expect(find.byType(HomePage), findsOneWidget);
 
     harness.repository.identityResult = failed(AppErrorCode.networkUnavailable);
-    await resume();
+    await _resume(tester);
     expect(find.text('İnternet bağlantısı yok.'), findsOneWidget);
-    expect(find.byType(HomeEntryPage), findsNothing);
+    expect(find.byType(HomePage), findsNothing);
   });
 
   testWidgets('an outside link to Home waits for a new decision', (
@@ -211,7 +440,7 @@ void main() {
     );
     await settle(tester);
     expect(find.byType(LaunchPage), findsOneWidget);
-    expect(find.byType(HomeEntryPage), findsNothing);
+    expect(find.byType(HomePage), findsNothing);
 
     harness.repository.gate!.complete();
     await settle(tester);

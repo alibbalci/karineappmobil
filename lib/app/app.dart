@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:karine_app/app/routing/app_router.dart';
+import 'package:karine_app/features/auth/domain/usecases/resolve_access.dart';
 import 'package:karine_app/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:karine_app/features/home/presentation/controllers/home_controller.dart';
 import 'package:karine_app/shared/theme/karine_theme.dart';
 
 final class KarineApp extends ConsumerStatefulWidget {
@@ -40,7 +42,17 @@ final class _KarineAppState extends ConsumerState<KarineApp>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      unawaited(_auth.recheck());
+      unawaited(_resume());
+    }
+  }
+
+  /// Home is refreshed only after its access has been confirmed again.
+  Future<void> _resume() async {
+    await _auth.recheck();
+    if (mounted &&
+        ref.read(authControllerProvider).status == AccessStatus.ready &&
+        ref.read(appRouterProvider).state.uri.path == '/home') {
+      await ref.read(homeControllerProvider.notifier).refresh();
     }
   }
 

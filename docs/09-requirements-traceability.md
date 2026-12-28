@@ -12,7 +12,7 @@ Her FR/BR, gelecekte PDD görev kimliği, kesin TC kimliği, test dosyası ve PR
 | Modül | Fonksiyonel gereksinim aralığı | İş kuralı aralığı | Aday test aralığı | Görev ve test durumu |
 |---|---|---|---|---|
 | [Authentication](modules/authentication.md) | FR-AUTH-001–FR-AUTH-009 | BR-AUTH-001–BR-AUTH-009 | TC-AUTH-001–TC-AUTH-023 | Taslak; uygulama ve test çalıştırması yok |
-| [Ana Sayfa](modules/home.md) | FR-HOME-001–FR-HOME-010 | BR-HOME-001–BR-HOME-016 | TC-HOME-001–TC-HOME-023 | Taslak; uygulama ve test çalıştırması yok |
+| [Ana Sayfa](modules/home.md) | FR-HOME-001–FR-HOME-010 | BR-HOME-001–BR-HOME-016 | TC-HOME-001–TC-HOME-023 | Kısmi uygulama; kanıt ve açık kalanlar PDD-HOME-001 bölümünde |
 | [Soru Çözümü](modules/practice.md) | FR-PRACTICE-001–FR-PRACTICE-009 | BR-PRACTICE-001–BR-PRACTICE-026 | TC-PRACTICE-001–TC-PRACTICE-034 | Taslak; uygulama ve test çalıştırması yok |
 | [Hukuk Düellosu](modules/duel.md) | FR-DUEL-001–FR-DUEL-012 | BR-DUEL-001–BR-DUEL-046 | TC-DUEL-001–TC-DUEL-046 | Taslak; uygulama ve test çalıştırması yok |
 | [Lig Sistemi](modules/league.md) | FR-LEAGUE-001–FR-LEAGUE-004 | BR-LEAGUE-001–BR-LEAGUE-018 | TC-LEAGUE-001–TC-LEAGUE-021 | Taslak; uygulama ve test çalıştırması yok |
@@ -199,3 +199,29 @@ Aşağıdakiler bu görevle kapanmaz ve NOT RUN / açık kalır:
 - App Check zorunluluğu, admin provisioning, gerçek dev/prod projesi ve cloud region seçimi.
 
 Test edilen SHA, komutlar, exit code, sayılar, coverage, CI bağlantısı ve simülatör görüntüleri görev PR'ının açıklamasındadır. `auth_preview_test.dart` kaldırıldı; TC-UI-FOUNDATION-001–006 denetimleri `auth_flow_test.dart` içinde sürer, 007 ve 008 güncel dosyalarındadır.
+
+## PDD-HOME-001 — Gerçek ana sayfa ve alt navigasyon
+
+[Görev promptu](prompts/home/01-home-overview.md) v1.0, proje sahibinin 28 Aralık 2026 tarihli yürütme talimatıyla `feature/home-overview` branch'inde uygulandı. Bütün kanıt yerel `demo-karine-test` emülatörlerine ve sentetik veriye aittir. Prompt tablosunda olmayan `scripts/check_toolchain.dart` (yeni görsellerin hash kontrolü) ve `functions/src/core/errors/app-error.ts` (Home ret kodları) proje sahibinin aynı günkü ek onayıyla değişti.
+
+| İlgili test ID | Test dosyası | Kapsam | Koşum |
+|---|---|---|---|
+| API-HOME-TC-001–006; TC-HOME-001–005/011–012/014 | `functions/test/unit/home_overview.test.ts` (23 test) | 50/200, geri çekilen soru, %100 ve boş havuz, ders sırası, bozuk kayıt, davet ve bildirim süresi, sıralama eşitliği, 5/6 kişilik grup, İstanbul haftası | PASS |
+| API-HOME-TC-001–006; TC-HOME-014 | `functions/test/integration/home.test.ts` (7 test) | Gerçek SDK ve callable: iki hesap yalnız kendi verisini alır, hiçbir belge değişmez; hazır olmayan hesap, sahte alan ve config önceliği | PASS (emülatör) |
+| TC-HOME-015; SEC-RULES ilgili satırlar | `functions/test/rules/home.rules.test.ts` (12 test) | Hiçbir kullanıcı Home verisini doğrudan okuyamaz, listeleyemez veya yazamaz | PASS (emülatör) |
+| API-HOME-TC-003/006 (istemci) | `test/features/home/data/home_dto_test.dart` (5 test) | Katı DTO, eksik/fazla/yanlış tipte alan reddi, güvenli hata eşlemesi | PASS |
+| UI-HOME-TC-001–006/008–011/014; TC-HOME-006/016–019/021 | `test/features/home/home_page_test.dart` (12 test) | Selamlama, badge, ilerleme, boş durum, devam kartı, lig metinleri, skeleton, hata, yenileme, 320 dp ve 2.0 yazı, beş sekme | PASS |
+| UI-HOME-TC-011/015 (kısmi); TC-HOME-017–018/021/023 (kısmi) | `test/features/home/home_controller_test.dart` (8 test) | Tek istek, geç gelen yanıtın atılması, hesap değişimi, bağlantısız durumda uydurma veri yok | PASS |
+| UI-HOME-TC-001/006–008 (yalnız rota) | `test/app/app_router_test.dart` (18 test) | Erişim olmadan sayfa ve veri yok, sekmeler, bilinmeyen ders/oturum reddi, Profil'den çıkış, Home reddinde yeniden kontrol | PASS |
+| UI-HOME-TC-001/003–008/010; TC-HOME-006/011/015 (kısmi) | `integration_test/home_overview_test.dart`: `home overview on the local emulators` | Yeni hesapta gerçek ad ve 0/5, 0/3, 0/0; veri yazılınca yenileme; bütün hedefler; ikinci hesaba sızıntı yok | sonuç görev PR'ında (iOS simülatörü ve CI Android emülatörü) |
+| E2E-TC-001 regresyonu | `integration_test/auth_flow_test.dart`: `account lifecycle on the local emulators` | Önceki hesap akışı; çıkış artık Profil sekmesinde | sonuç görev PR'ında |
+| NFR-028 (kısmi)/030–032/035/036 | `scripts/check_*.sh`, `scripts/check_*.dart`, `scripts/check_docs.py`, CI | Home katman kuralları, görsel hash'leri, yeni yollar, iki ayrı uçtan uca test | sonuç görev PR'ında |
+
+Aşağıdakiler bu görevle kapanmaz:
+
+- UI-HOME-TC-006/007/008/015 ve TC-HOME-007/008/009/010/013: yalnız kart, rota ve yeniden yükleme denendi. Çalışma başlatma, sürdürme ve düello lobisi henüz yok; hedef sayfalar geçicidir.
+- TC-HOME-020/022 ve UI-HOME-TC-012/013: şifreli çevrimdışı kayıt ve devam izni NOT RUN.
+- Lig kartı uçtan uca testte yalnız üyelik beklerken görülür; hazır lig birim, entegrasyon ve widget testlerindedir. Gerçek lig yaşam döngüsü NOT RUN.
+- Üretim p95 süresi, gerçek dev Firebase projesi, Firestore indekslerinin buluta kurulumu ve App Check NOT RUN.
+
+Test edilen SHA, komutlar, exit code, sayılar, coverage, CI bağlantısı ve simülatör görüntüleri görev PR'ının açıklamasındadır.

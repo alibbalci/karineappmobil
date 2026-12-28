@@ -1,6 +1,7 @@
 import 'package:flutter/painting.dart';
 
-/// Color tokens of PDD-05 3.1; the two glow colors come from 9.1 and 9.2.
+/// Color tokens of PDD-05 3.1; the two glow colors come from 9.1 and 9.2,
+/// the hero gradient from PDD-HOME-001 5.
 abstract final class KarineColors {
   static const primary = Color(0xFF1F3D2E);
   static const background = Color(0xFFFAF7EF);
@@ -31,4 +32,8 @@ abstract final class KarineColors {
 
   static const bannerGlow = Color(0xFF385E44);
   static const launchGlow = Color(0xFF2B5341);
+
+  static const heroTop = Color(0xFF3D654A);
+  static const heroMiddle = Color(0xFF224734);
+  static const heroBottom = Color(0xFF183324);
 }

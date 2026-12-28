@@ -17,7 +17,8 @@
     "test:unit": "vitest run --project unit --coverage",
     "test:rules": "vitest run --project rules",
     "test:integration": "vitest run --project integration",
-    "seed:local": "tsc -p tsconfig.test.json --noEmit false --outDir node_modules/.cache/seed-local && node node_modules/.cache/seed-local/scripts/seed_local.js"
+    "seed:local": "tsc -p tsconfig.test.json --noEmit false --outDir node_modules/.cache/seed-local && node node_modules/.cache/seed-local/scripts/seed_local.js",
+    "seed:home:local": "tsc -p tsconfig.test.json --noEmit false --outDir node_modules/.cache/seed-home-local && node node_modules/.cache/seed-home-local/scripts/seed_home_local.js"
   },
   "dependencies": {
     "firebase-admin": "14.7.0",

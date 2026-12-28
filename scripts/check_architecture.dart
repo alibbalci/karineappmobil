@@ -2,6 +2,7 @@ import 'dart:io';
 
 const _package = 'package:karine_app/';
 const _auth = 'lib/features/auth';
+const _home = 'lib/features/home';
 
 /// Every Dart file of the approved prompts; anything else is refused.
 const Set<String> _allowedFiles = {
@@ -9,16 +10,21 @@ const Set<String> _allowedFiles = {
   'lib/app/app.dart',
   'lib/app/bootstrap/firebase_bootstrap.dart',
   'lib/app/di/auth_providers.dart',
+  'lib/app/di/home_providers.dart',
   'lib/app/routing/app_router.dart',
+  'lib/app/routing/feature_preview_page.dart',
+  'lib/app/routing/main_shell.dart',
+  'lib/core/config/client_build.dart',
   'lib/core/errors/app_error_code.dart',
   'lib/core/errors/app_failure.dart',
   'lib/core/errors/result.dart',
+  'lib/core/firebase/callable_envelope.dart',
+  'lib/core/firebase/callable_failure.dart',
   '$_auth/data/datasources/auth_remote_data_source.dart',
   '$_auth/data/datasources/secure_verification_cooldown_store.dart',
   '$_auth/data/mappers/auth_failure_mapper.dart',
   '$_auth/data/mappers/auth_mapper.dart',
   '$_auth/data/models/auth_dto.dart',
-  '$_auth/data/models/callable_envelope.dart',
   '$_auth/data/repositories/auth_repository_impl.dart',
   '$_auth/domain/entities/app_config.dart',
   '$_auth/domain/entities/auth_session.dart',
@@ -38,9 +44,24 @@ const Set<String> _allowedFiles = {
   '$_auth/presentation/pages/verify_email_page.dart',
   '$_auth/presentation/widgets/auth_field.dart',
   '$_auth/presentation/widgets/auth_layout.dart',
-  'lib/features/home/presentation/pages/home_entry_page.dart',
+  '$_home/data/datasources/home_remote_data_source.dart',
+  '$_home/data/mappers/home_failure_mapper.dart',
+  '$_home/data/mappers/home_mapper.dart',
+  '$_home/data/models/home_overview_dto.dart',
+  '$_home/data/repositories/home_repository_impl.dart',
+  '$_home/domain/entities/home_overview.dart',
+  '$_home/domain/repositories/home_repository.dart',
+  '$_home/domain/usecases/get_home_overview.dart',
+  '$_home/presentation/controllers/home_controller.dart',
+  '$_home/presentation/pages/home_page.dart',
+  '$_home/presentation/widgets/continue_card.dart',
+  '$_home/presentation/widgets/course_row.dart',
+  '$_home/presentation/widgets/duel_hero.dart',
+  '$_home/presentation/widgets/home_skeleton.dart',
+  '$_home/presentation/widgets/practice_card.dart',
   'lib/shared/theme/karine_colors.dart',
   'lib/shared/theme/karine_theme.dart',
+  'lib/shared/widgets/karine_bottom_nav.dart',
   'lib/shared/widgets/karine_brand.dart',
 };
 
@@ -61,7 +82,12 @@ final List<_Layer> _layers = [
   ),
   (
     files: RegExp(r'^lib/app/di/'),
-    internal: ['core/', 'features/<any>/domain/', 'features/<any>/data/'],
+    internal: [
+      'app/di/',
+      'core/',
+      'features/<any>/domain/',
+      'features/<any>/data/',
+    ],
     external: [
       'package:flutter/foundation.dart',
       'package:flutter_riverpod/',
@@ -84,7 +110,16 @@ final List<_Layer> _layers = [
       'package:go_router/',
     ],
   ),
-  (files: RegExp(r'^lib/core/'), internal: ['core/'], external: []),
+  (
+    files: RegExp(r'^lib/core/firebase/'),
+    internal: ['core/'],
+    external: ['package:cloud_functions/'],
+  ),
+  (
+    files: RegExp(r'^lib/core/(?!firebase/)'),
+    internal: ['core/config/', 'core/errors/'],
+    external: [],
+  ),
   (
     files: RegExp(r'^lib/shared/'),
     internal: ['shared/'],
