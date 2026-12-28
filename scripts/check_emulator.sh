@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Rules and callable tests on the local Firebase emulators (PDD-AUTH-001).
-# With a device ID it runs the app's four end-to-end suites on that device.
+# With a device ID it runs the app's five end-to-end suites on that device, or
+# only the one named by --suite (PDD-LEAGUE-001, 10).
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -13,9 +14,17 @@ fail() {
   exit 1
 }
 
-(($# <= 1)) || fail 'usage: check_emulator.sh [device ID]'
+readonly USAGE='usage: check_emulator.sh [DEVICE_ID [--suite auth|home|practice|duel|ranked]]'
 readonly DEVICE="${1:-}"
-[[ "$DEVICE" =~ ^[A-Za-z0-9._:-]*$ ]] || fail 'invalid device ID'
+suites=(auth home practice duel ranked)
+if (($# > 0)); then
+  [[ "$DEVICE" =~ ^[A-Za-z0-9._:][A-Za-z0-9._:-]*$ ]] || fail "$USAGE"
+fi
+if (($# > 1)); then
+  [[ $# == 3 && "$2" == '--suite' && "$3" =~ ^(auth|home|practice|duel|ranked)$ ]] ||
+    fail "$USAGE"
+  suites=("$3")
+fi
 
 # Fail closed: nothing here may ever reach a real project.
 grep -q "\"default\": \"$PROJECT\"" .firebaserc || fail '.firebaserc changed'
@@ -34,13 +43,26 @@ with_emulators() {
     --only auth,firestore,functions,storage "$1"
 }
 
+run_suite() {
+  local file
+  local seeds='npm --prefix functions run seed:local && npm --prefix functions run seed:home:local'
+  case "$1" in
+    # Accounts need no courses.
+    auth) file=auth_flow_test.dart seeds='npm --prefix functions run seed:local' ;;
+    home) file=home_overview_test.dart ;;
+    practice) file=practice_flow_test.dart ;;
+    duel) file=duel_flow_test.dart ;;
+    ranked) file=ranked_flow_test.dart ;;
+  esac
+  echo "==> suite $1"
+  with_emulators "$seeds && flutter test integration_test/$file -d $DEVICE --dart-define=APP_ENV=local --dart-define=FIREBASE_PROJECT_ID=$PROJECT"
+}
+
 if [[ -z "$DEVICE" ]]; then
   with_emulators 'npm --prefix functions run test:rules && npm --prefix functions run test:integration'
 else
-  readonly DEFINES="--dart-define=APP_ENV=local --dart-define=FIREBASE_PROJECT_ID=$PROJECT"
-  with_emulators "npm --prefix functions run seed:local && flutter test integration_test/auth_flow_test.dart -d $DEVICE $DEFINES"
-  with_emulators "npm --prefix functions run seed:local && npm --prefix functions run seed:home:local && flutter test integration_test/home_overview_test.dart -d $DEVICE $DEFINES"
-  with_emulators "npm --prefix functions run seed:local && npm --prefix functions run seed:home:local && flutter test integration_test/practice_flow_test.dart -d $DEVICE $DEFINES"
-  with_emulators "npm --prefix functions run seed:local && npm --prefix functions run seed:home:local && flutter test integration_test/duel_flow_test.dart -d $DEVICE $DEFINES"
+  for suite in "${suites[@]}"; do
+    run_suite "$suite"
+  done
 fi
 echo 'EMULATOR CHECK OK'

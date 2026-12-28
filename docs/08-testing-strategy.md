@@ -3,8 +3,8 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | PDD-08 |
-| Sürüm | 1.0 |
-| Durum | APPROVED — 27 Aralık 2026; Bölüm 2–5 test stratejisi onaylandı. Gerçek test kodu, CI, ölçüm ve yayın kapıları açık. |
+| Sürüm | 1.1 |
+| Durum | APPROVED — 27 Aralık 2026; Bölüm 2–5 test stratejisi onaylandı. Gerçek test kodu, CI, ölçüm ve yayın kapıları açık. 28 Aralık 2026: Bölüm 4.5 seçmeli test yürütme standardı proje sahibinin isteğiyle eklendi (PDD-LEAGUE-001 Bölüm 10). |
 | Başlangıç commit'i | 855f97a (PR #8 sonrası main) |
 | Referanslar | PDD-00, PDD-02, PDD-03 v0.11, PDD-04 v0.22, PDD-05 v1.2, PDD-06 v0.12, PDD-07 v1.0, PDD-09 v0.7, PDD-10 v1.0, PDD-11 v0.15, MOD-*, prompt şablonu |
 
@@ -175,7 +175,7 @@ Aşağıdaki komutların çalışma dizini repo kökü `karineappmobil/`. Kurulu
 | Backend unit/coverage | `npm --prefix functions run test:unit` | Script, Vitest unit testlerini ve coverage raporunu çalıştırır; gerçek emulator/cloud erişimi yok. |
 | Backend build | `npm --prefix functions run build` | TypeScript derleme, emulator'ün kullanacağı fonksiyon entrypoint; gerçek deploy yok. |
 | Firebase emulator test | `./functions/node_modules/.bin/firebase emulators:exec --project demo-karine-test --only auth,firestore,functions,storage "npm --prefix functions run test:rules && npm --prefix functions run test:integration"` | Yerel kurallar, callable ve veri bütünlüğü; gerçek servis yok. |
-| Android/iOS E2E | `flutter test integration_test -d DEVICE_ID --dart-define=APP_ENV=local --dart-define=FIREBASE_PROJECT_ID=demo-karine-test` | DEVICE_ID, önceden başlatılmış test emulator'ü veya cihazın gerçek Flutter ID'si ile değiştirilir. Local emulator düzgün bağlı ve doğrulanmış olmalı; Android host mapping/iOS simulator ayarı kurulum promptunda. |
+| Android/iOS E2E | `./scripts/check_emulator.sh DEVICE_ID` (beş test) veya `./scripts/check_emulator.sh DEVICE_ID --suite auth\|home\|practice\|duel\|ranked` (tek test); ne zaman hangisi: 4.5 | DEVICE_ID, önceden başlatılmış test emulator'ü veya cihazın gerçek Flutter ID'si ile değiştirilir. Local emulator düzgün bağlı ve doğrulanmış olmalı; Android host mapping/iOS simulator ayarı kurulum promptunda. |
 | Doküman kontrolü | `git diff --check` ve kurulacak doküman doğrulama scripti | Markdown bağlantı yolu, benzersiz gereksinim/test ID, izlenebilirlik, aktif referans sürümleri. Doküman-only test actual app testi değildir. |
 
 functions/package.json script adları `typecheck`, `lint`, `build`, `test:unit`, `test:rules`, `test:integration` sabittir; Vitest test scope sırasıyla functions/test/unit, rules, integration. Rules ve integration ayrıdır; test runner her seferinde yalnız hedef suite'i çalıştırmalı, eksik testte başarı üretmez. Firebase CLI sürümü functions devDependency ve lockfile ile sabitlenir, global/latest sürüme bağımlı runner yok. Repo kökündeki firebase.json ve onaylı Rules/indeksler emulators:exec tarafından kullanılır. Gerçek Flutter SDK/CLI flags davranışı seçilen sürümün kurulum testinde doğrulanır; uyumsuzluk sessizce farklı komuta/map'e çevrilmez.
@@ -221,6 +221,24 @@ Resmî teknik referanslar:
 - [GitHub workflow atlama ve required check davranışı](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/skip-workflow-runs)
 
 Bölüm 4 onaylı komut/test/CI sözleşmesidir; gerçek paket/CI kurulumu veya test çalıştırması yoktur.
+
+### 4.5. Seçmeli test yürütme standardı — ONAYLANDI
+
+Proje sahibinin 28 Aralık 2026 tarihli kararıyla geliştirme boyunca bütün akışlar tekrar tekrar çalıştırılmaz. Bu bölüm, eski görev promptlarındaki "bütün cihaz testlerini yerelde yeniden çalıştır" talimatlarının yerine geçer ve sonraki promptlarda aynen kullanılır.
+
+| Aşama | Çalıştırılan | Çalıştırılmayan |
+|---|---|---|
+| Kod yazarken | Yalnız değişen koda ait unit/widget dosyaları ve ilgili Rules/integration dosyası (Vitest ve `flutter test` dosya seçimiyle) | Cihaz testlerinin tamamı, ilgisiz emülatör dosyaları |
+| Ortak kod değişince | Doğrudan etkilenen testler | Etkilenmeyen cihaz akışları |
+| Yalnız test veya doküman değişince | O test veya doküman kontrolü | Cihaz testleri |
+| PR'ın son kodu, yerel | `check_flutter.sh`, `check_backend.sh`, cihazsız `check_emulator.sh`, doküman kontrolleri; her biri bir kez | Tam Android E2E |
+| PR'ın son kodu, iOS (Mac) | Yeni veya davranışı değişen akış için `check_emulator.sh DEVICE_ID --suite AD`, bir kez | Değişmeyen akışlar; ancak giriş, native veya genel bir değişiklik ya da gerçek bir hata belirtisi varsa eklenir |
+| CI | Altı iş ve Android'de beş E2E testinin tamamı | Yok; hiçbir CI kapısı azaltılmaz |
+
+- `--suite` tek bir testi aynı `demo-karine-test` güvenlik kontrolleri, aynı hazırlık verisi ve boş emülatörlerle çalıştırır. Cihaz kimliği tek başına verilirse beş test sırayla, her biri kendi boş emülatörleriyle çalışır. Hatalı parametre hiçbir şey çalıştırmadan sıfırdan farklı kodla biter; bu, `scripts/test_check_docs.py` içinde sahte programlarla denenir.
+- Bir hata düzeltilince yalnız başarısız olan ve düzeltmeden etkilenen testler yeniden çalışır. Aynı dosyalarla geçmiş bir koşu tekrarlanmaz.
+- E2E testinin içindeki uygulama derlemesi, aynı SHA ve hedef için debug derleme kanıtıdır; ayrıca derlenmez.
+- Raporda her sonucun test edilen SHA'sı ve kapsamı yazılır. Bu PR'da çalıştırılmayan eski bir akış "bu PR'da çalıştırılmadı, son geçtiği PR" olarak belirtilir; PASS sayılmaz.
 
 ## 5. Gereksinim izlenebilirliği ve test kanıtı — ONAYLANDI
 

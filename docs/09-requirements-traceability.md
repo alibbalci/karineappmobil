@@ -3,9 +3,9 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | PDD-09 |
-| Sürüm | 0.8 |
+| Sürüm | 0.9 |
 | Durum | DRAFT — modül, API, UI, güvenlik, NFR ve E2E tasarım indeksi; uygulama kanıtları açık |
-| Referans | PDD-00, PDD-02, PDD-08 v1.0, PDD-10 v1.0 ve modül kaynakları |
+| Referans | PDD-00, PDD-02, PDD-08 v1.1, PDD-10 v1.0 ve modül kaynakları |
 
 Her FR/BR, gelecekte PDD görev kimliği, kesin TC kimliği, test dosyası ve PR ile eşleştirilecektir. Aşağıdaki tablo yalnızca mevcut doküman envanteridir; FR ve TC aralıklarının aynı satırda bulunması aralıktaki her testin her gereksinimi doğruladığı anlamına gelmez.
 
@@ -14,8 +14,8 @@ Her FR/BR, gelecekte PDD görev kimliği, kesin TC kimliği, test dosyası ve PR
 | [Authentication](modules/authentication.md) | FR-AUTH-001–FR-AUTH-009 | BR-AUTH-001–BR-AUTH-009 | TC-AUTH-001–TC-AUTH-023 | Taslak; uygulama ve test çalıştırması yok |
 | [Ana Sayfa](modules/home.md) | FR-HOME-001–FR-HOME-010 | BR-HOME-001–BR-HOME-016 | TC-HOME-001–TC-HOME-023 | Kısmi uygulama; kanıt ve açık kalanlar PDD-HOME-001 bölümünde |
 | [Soru Çözümü](modules/practice.md) | FR-PRACTICE-001–FR-PRACTICE-009 | BR-PRACTICE-001–BR-PRACTICE-026 | TC-PRACTICE-001–TC-PRACTICE-034 | Kısmi uygulama (çevrimiçi); kanıt ve açık kalanlar PDD-PRACTICE-001 bölümünde |
-| [Hukuk Düellosu](modules/duel.md) | FR-DUEL-001–FR-DUEL-012 | BR-DUEL-001–BR-DUEL-046 | TC-DUEL-001–TC-DUEL-046 | Kısmi uygulama (arkadaş düellosu); kanıt ve açık kalanlar PDD-DUEL-001 bölümünde |
-| [Lig Sistemi](modules/league.md) | FR-LEAGUE-001–FR-LEAGUE-004 | BR-LEAGUE-001–BR-LEAGUE-018 | TC-LEAGUE-001–TC-LEAGUE-021 | Taslak; uygulama ve test çalıştırması yok |
+| [Hukuk Düellosu](modules/duel.md) | FR-DUEL-001–FR-DUEL-012 | BR-DUEL-001–BR-DUEL-046 | TC-DUEL-001–TC-DUEL-046 | Kısmi uygulama (arkadaş ve lig düellosu); kanıt ve açık kalanlar PDD-DUEL-001 ve PDD-LEAGUE-001 bölümlerinde |
+| [Lig Sistemi](modules/league.md) | FR-LEAGUE-001–FR-LEAGUE-004 | BR-LEAGUE-001–BR-LEAGUE-018 | TC-LEAGUE-001–TC-LEAGUE-021 | Yerel uygulama; kanıt ve açık kalanlar PDD-LEAGUE-001 bölümünde |
 | [Profil ve İstatistikler](modules/profile.md) | FR-PROFILE-001–FR-PROFILE-010 | BR-PROFILE-001–BR-PROFILE-016 | TC-PROFILE-001–TC-PROFILE-016 | Taslak; uygulama ve test çalıştırması yok |
 | [Unvan ve Rozetler](modules/achievements.md) | FR-ACH-001–FR-ACH-003 | BR-ACH-001–BR-ACH-010 | TC-ACH-001–TC-ACH-017 | Taslak; uygulama ve test çalıştırması yok |
 | [AI Destekli Açıklama](modules/ai-explanation.md) | FR-AI-001–FR-AI-002 | BR-AI-001–BR-AI-019 | TC-AI-001–TC-AI-015 | Taslak; uygulama ve test çalıştırması yok |
@@ -111,7 +111,7 @@ Toplam 40 aday; PDD-08 v1.0 Bölüm 3–5 ortak fixture, doğrulama komutları, 
 | E2E-TC-002 | Eksik soru havuzu, çözüm, sonuç | MOD-PRACTICE, PDD-11 6 | DRAFT / NOT RUN |
 | E2E-TC-003 | Offline devam ve idempotent sync | MOD-PRACTICE, PDD-06 8 | DRAFT / NOT RUN |
 | E2E-TC-004 | FRIENDLY davet, kabul, çözüm | MOD-DUEL, PDD-11 7–8 | DRAFT / NOT RUN |
-| E2E-TC-005 | RANKED, puan ve tekil resolve | MOD-DUEL, MOD-LEAGUE, PDD-11 8–9 | DRAFT / NOT RUN |
+| E2E-TC-005 | RANKED, puan ve tekil resolve | MOD-DUEL, MOD-LEAGUE, PDD-11 8–9 | Uygulandı; sonuç PDD-LEAGUE-001 PR'ında |
 | E2E-TC-006 | AI erişimi, cache, kota | MOD-AI, PDD-11 10 | DRAFT / NOT RUN |
 | E2E-TC-007 | Bildirim, okunma ve sahiplik | MOD-NOTIF, PDD-11 11, PDD-06 | DRAFT / NOT RUN |
 | E2E-TC-008 | Avatar ve Storage erişimi | MOD-PROFILE, PDD-06 7 | DRAFT / NOT RUN |
@@ -284,5 +284,35 @@ Aşağıdakiler bu görevle kapanmaz:
 - Süre kapanışını bulutta tetikleyen zamanlanmış görev NOT RUN; yalnız yerel çalışan denendi.
 - Hesap silme çalışanı ve üretimde içerik geri çekme işlemi NOT RUN; düellonun bu durumlara tepkisi hazır veriyle test edildi.
 - Gerçek dev Firebase projesi, Firestore indekslerinin buluta kurulumu, üretim p95 süresi ve App Check NOT RUN.
+
+Test edilen SHA, komutlar, exit code, sayılar, coverage, CI bağlantısı ve simülatör görüntüleri görev PR'ının açıklamasındadır.
+
+## PDD-LEAGUE-001 — Lig düellosu, haftalık lig ve puan sistemi
+
+[Görev promptu](prompts/league/01-ranked-league.md) v1.0, proje sahibinin 28 Aralık 2026 tarihli yürütme talimatıyla `feature/ranked-league` branch'inde uygulandı. Bütün kanıt yerel `demo-karine-test` emülatörlerine ve sentetik veriye aittir. Bu bölüm PDD-DUEL-001 bölümünde açık bırakılan lig satırlarını kapsar.
+
+| İlgili test ID | Test dosyası | Kapsam | Koşum |
+|---|---|---|---|
+| TC-LEAGUE-001/003–007/009–013/018/021; API-LEAGUE-TC-001/002/006–009/011 | `functions/test/unit/league.test.ts` | Haftada tek üyelik, 9. üyeye yeni grup, 0 LP, grup içi sıra, 5/6/8 kişilik kapanış, puansız ilk üç, Sulh ve Genel Kurul sınırı, bildirim, çalışanın tekrarı, tutmayan puanda onarım yerine durma, geçmişte 20'lik sayfa | PASS |
+| TC-LEAGUE-002/014–017; API-LEAGUE-TC-004 | `functions/test/unit/home_overview.test.ts` | İstanbul haftası, LP, galibiyet, doğru sayısı, puana ulaşma zamanı ve kimlik sırası; Home ve Lig aynı hesabı kullanır | PASS |
+| TC-LEAGUE-008/019/020; API-DUEL-MATCH-TC-001–009; API-DUEL-PLAY-TC-012/013; API-LEAGUE-TC-005/010 | `functions/test/unit/league_ranked.test.ts` | 24 saatlik arama, aynı ders ve lig, son 24 saatin rakibinden kaçınma, soru seçimi, +3/+1/+0, hükmen sonuç, iptalde puan yok, hafta değişiminde bekleyen karar, bozuk puan kaydında kapalı kalma | PASS |
+| API-LEAGUE-TC-001–003/009/011; API-DUEL-MATCH-TC-001/005/008; API-DUEL-PLAY-TC-012 | `functions/test/integration/league.test.ts`, `functions/test/integration/ranked.test.ts` | Gerçek SDK ve Firestore: aynı anda 9 üyelik ve eşleşme, iptal ve eşleşme yarışı, tek puan kaydı çifti, kapanış ve yeni hafta, 22 haftalık geçmiş ve yabancı imleç, bakım ve eski sürüm reddi | PASS (emülatör) |
+| SEC-RULES ilgili satırlar | `functions/test/rules/league.rules.test.ts` | Hiçbir kullanıcı hafta, grup, üyelik, puan ve kuyruk kayıtlarına doğrudan erişemez | PASS (emülatör) |
+| API-LEAGUE sözleşmesi (istemci); UI-LEAGUE-TC-002/013/014 | `test/features/league/data/league_dto_test.dart` | Katı DTO; sıra, grup büyüklüğü ve kendi satırı çelişkisi reddedilir | PASS |
+| UI-LEAGUE-TC-001/002/012/013/019 | `test/features/league/league_controllers_test.dart` | Tek istek, yalnız eksik üyelikte kayıt, aynı işlem kimliği, hesap değişiminde geç yanıtın atılması, cihaz saatinden bağımsız kalan süre | PASS |
+| UI-LEAGUE-TC-001–014/017–019 | `test/features/league/league_pages_test.dart` | 1/5/6/8 kişilik gerçek satırlar ve çizgiler, bekleyen grup, haftanın bitişi, hata ve bağlantısız durum, geçmiş, 320 dp ve 2.0 yazı | PASS |
+| UI-DUEL-TC-002/003/009–012/022/028 (RANKED); API-DUEL sözleşmesi (RANKED) | `test/features/duel/` altındaki üç test dosyası | Lig modu, arama ekranı, 15 saniyelik yoklama ve arka planda durma, iptal yarışı, süre sonu, puanlı karar; lobinin sonu alt menünün altında kalmaz | PASS |
+| UI rotaları; bakım paneli; lig kaydı | `test/app/app_router_test.dart` | Yeni üç bağlantının kesin listesi, eksik üyelikte tek kayıt ve Home yenilemesi, bakımda süren arama ve lig düellosu, hesap değişimi | PASS |
+| E2E-TC-005 | `integration_test/ranked_flow_test.dart`: `ranked duel on the local emulators` | İki yeni hesap aynı grupta; gerçek arama ve eşleşme; 4'e 2; +3 ve +0; iki puan kaydı, tekrar açınca değişmez; Lig ve Home aynı sıra | sonuç görev PR'ında (iOS simülatörü ve CI Android emülatörü) |
+| E2E-TC-004 ve önceki akışlar | `integration_test/` altındaki diğer dört dosya | Arkadaş düellosu lig puanını değiştirmez; yeni hesap Home'da gerçek sırasını görür | sonuç görev PR'ında |
+| NFR-028 (kısmi)/030–032/035/036 | `scripts/check_*.sh`, `scripts/check_*.dart`, `scripts/check_docs.py`, `scripts/test_check_docs.py`, CI | Lig katman kuralları, yeni yollar, seçmeli `--suite` ve hatalı parametre, beş uçtan uca test | sonuç görev PR'ında |
+
+Aşağıdakiler bu görevle kapanmaz:
+
+- UI-LEAGUE-TC-015/016: bildirimden lige geçiş ve geçişin vurgulanması NOT RUN; bildirim ekranı yoktur. Terfi, düşme ve eşleşme bildirimlerinin kayıtları oluşur.
+- Haftayı kapatan, eşleştiren ve karar veren bulut görevi NOT RUN; yalnız yerel çalışan denendi.
+- Hesap silme çalışanının lig üyeliğini düzenlemesi NOT RUN; lig silinmiş hesabın kaydını hazır veriyle korur.
+- Gerçek dev Firebase projesi, Firestore indekslerinin buluta kurulumu, anlık bildirim, App Check ve üretim p95 süresi NOT RUN.
+- Unvan, rozet ve profil istatistik ekranı yoktur; yalnız sunucu sayaçları yazılır.
 
 Test edilen SHA, komutlar, exit code, sayılar, coverage, CI bağlantısı ve simülatör görüntüleri görev PR'ının açıklamasındadır.

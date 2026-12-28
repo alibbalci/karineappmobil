@@ -1,4 +1,5 @@
-"""Fixture tests for check_docs.py (TC-SETUP-009)."""
+"""Fixture tests for check_docs.py (TC-SETUP-009) and for the arguments of
+check_emulator.sh (PDD-LEAGUE-001, 10)."""
 
 import os
 import subprocess
@@ -8,6 +9,14 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent / "check_docs.py"
+EMULATOR_SCRIPT = SCRIPT.with_name("check_emulator.sh")
+SUITES = {
+    "auth": "auth_flow_test.dart",
+    "home": "home_overview_test.dart",
+    "practice": "practice_flow_test.dart",
+    "duel": "duel_flow_test.dart",
+    "ranked": "ranked_flow_test.dart",
+}
 
 
 class CheckDocsTest(unittest.TestCase):
@@ -90,6 +99,7 @@ class CheckDocsTest(unittest.TestCase):
                 "lib/features/home/presentation/pages/home_page.dart": "// x\n",
                 "lib/app/di/practice_providers.dart": "// x\n",
                 "lib/features/duel/presentation/pages/duel_play_page.dart": "// x\n",
+                "lib/features/league/domain/entities/league.dart": "// x\n",
                 "android/settings.gradle.kts": "// fixture\n",
             }
         )
@@ -104,8 +114,10 @@ class CheckDocsTest(unittest.TestCase):
                 "functions/src/features/auth/domain/profile-input.ts": "// x\n",
                 "functions/src/features/duel/domain/duel-moves.ts": "// x\n",
                 "functions/src/features/home/domain/course-progress.ts": "// x\n",
+                "functions/src/features/league/domain/league-closing.ts": "// x\n",
                 "functions/src/features/practice/domain/practice-session.ts": "// x\n",
                 "functions/scripts/duel_worker_local.ts": "// fixture\n",
+                "functions/scripts/league_worker_local.ts": "// fixture\n",
                 "functions/scripts/seed_home_local.ts": "// fixture\n",
                 "functions/test/integration/auth.test.ts": "// fixture\n",
             }
@@ -120,6 +132,7 @@ class CheckDocsTest(unittest.TestCase):
             ("integration_test/duel_flow_test.dart",),
             ("integration_test/home_overview_test.dart",),
             ("integration_test/practice_flow_test.dart",),
+            ("integration_test/ranked_flow_test.dart",),
             ("scripts/check_docs.py", "docs/guide.md"),
         ):
             with self.subTest(files=files):
@@ -154,7 +167,8 @@ class CheckDocsTest(unittest.TestCase):
             "functions/.env.local",
             "functions/lib/index.js",
             "functions/src/core/other/x.ts",
-            "functions/src/features/league/domain/x.ts",
+            "functions/src/features/other/domain/x.ts",
+            "lib/features/league/league_page.dart",
             "lib/features/duel/duel_page.dart",
             "functions/src/features/auth/domain/x.js",
             "functions/service.json",
@@ -219,6 +233,95 @@ class CheckDocsTest(unittest.TestCase):
                 result = self.run_check(value)
                 self.assertEqual(result.returncode, 2)
                 self.assertEqual(result.stdout, "")
+
+
+class CheckEmulatorTest(unittest.TestCase):
+    """Runs the real script on mock programs; no emulator starts."""
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.log = self.root / "commands.log"
+        self.script = self.write("scripts/check_emulator.sh", EMULATOR_SCRIPT.read_text())
+        self.write(".firebaserc", '{"projects": {"default": "demo-karine-test"}}\n')
+        self.write(
+            "functions/node_modules/.bin/firebase",
+            f'#!/bin/sh\nprintf "%s\\n" "$*" >> "{self.log}"\n',
+        )
+        self.write("bin/java", "#!/bin/sh\necho 'Temurin-25.0.5+8' >&2\n")
+        self.write("bin/npm", "#!/bin/sh\n")
+
+    def write(self, path, content):
+        target = self.root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content, encoding="utf-8")
+        target.chmod(0o755)
+        return target
+
+    def run_script(self, *arguments):
+        """Returns the result and the commands given to the emulators."""
+        self.log.write_text("", encoding="utf-8")
+        environment = {
+            key: value
+            for key, value in os.environ.items()
+            if key != "GOOGLE_APPLICATION_CREDENTIALS"
+        }
+        environment["PATH"] = f"{self.root / 'bin'}{os.pathsep}{environment['PATH']}"
+        result = subprocess.run(
+            ["bash", self.script, *arguments],
+            env=environment,
+            capture_output=True,
+            check=False,
+            text=True,
+        )
+        return result, self.log.read_text(encoding="utf-8").splitlines()
+
+    def test_without_device_runs_rules_and_integration(self):
+        result, commands = self.run_script()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(commands), 1)
+        self.assertIn("test:rules", commands[0])
+        self.assertIn("test:integration", commands[0])
+        self.assertNotIn("flutter", commands[0])
+
+    def test_device_runs_every_suite_on_its_own_emulators(self):
+        result, commands = self.run_script("emulator-5554")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(commands), len(SUITES))
+        for command, file in zip(commands, SUITES.values()):
+            self.assertIn(f"integration_test/{file} -d emulator-5554 ", command)
+            self.assertIn("--project demo-karine-test", command)
+            self.assertIn("run seed:local", command)
+
+    def test_suite_runs_alone(self):
+        for suite, file in SUITES.items():
+            with self.subTest(suite=suite):
+                result, commands = self.run_script("DEVICE", "--suite", suite)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(len(commands), 1)
+                self.assertIn(f"integration_test/{file} -d DEVICE ", commands[0])
+                self.assertEqual("seed:home:local" in commands[0], suite != "auth")
+
+    def test_wrong_arguments_run_nothing(self):
+        for arguments in (
+            ("",),
+            ("DEVICE", "--suite"),
+            ("DEVICE", "--suite", ""),
+            ("DEVICE", "--suite", "league"),
+            ("DEVICE", "--suite", "ranked", "duel"),
+            ("DEVICE", "ranked"),
+            ("DEVICE", "--only", "ranked"),
+            ("--suite", "ranked"),
+            ("--suite", "ranked", "DEVICE"),
+            ("--suite",),
+            ("DEVICE; echo x",),
+        ):
+            with self.subTest(arguments=arguments):
+                result, commands = self.run_script(*arguments)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("check_emulator:", result.stderr)
+                self.assertEqual(commands, [])
 
 
 if __name__ == "__main__":
