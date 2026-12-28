@@ -56,7 +56,7 @@ export function resolveAccountState(
   return 'READY';
 }
 
-function assertCurrentAuthTime(identity: VerifiedIdentity, minAuthTimeSec: unknown): void {
+export function assertCurrentAuthTime(identity: VerifiedIdentity, minAuthTimeSec: unknown): void {
   if (
     typeof minAuthTimeSec !== 'number' ||
     !Number.isSafeInteger(minAuthTimeSec) ||

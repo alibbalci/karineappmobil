@@ -17,6 +17,8 @@ import {
   readAccountHealth,
   readReadyAccount,
 } from './features/auth/data/firestore-account-store.js';
+import { createFirestoreAdminStore } from './features/auth/data/firestore-admin-store.js';
+import { buildAdminCallables } from './features/auth/presentation/admin-callables.js';
 import { buildAuthCallables } from './features/auth/presentation/auth-callables.js';
 import { resolveDuelTarget } from './features/duel/application/resolve-duel-target.js';
 import { createFirestoreDuelStore } from './features/duel/data/firestore-duel-store.js';
@@ -56,6 +58,11 @@ const accountChecks = {
 const authCallables = buildAuthCallables({
   ...callableDependencies,
   accountStore: () => createFirestoreAccountStore(getFirestore(adminApp()), now),
+});
+
+const adminCallables = buildAdminCallables({
+  ...callableDependencies,
+  adminStore: () => createFirestoreAdminStore(getFirestore(adminApp())),
 });
 
 const homeCallables = buildHomeCallables({
@@ -112,6 +119,7 @@ const notificationCallables = buildNotificationCallables({
 
 export const createUserProfile = authCallables.createUserProfile;
 export const getSessionState = authCallables.getSessionState;
+export const adminGetMobileConfig = adminCallables.adminGetMobileConfig;
 export const getHomeOverview = homeCallables.getHomeOverview;
 export const getPracticeCatalog = practiceCallables.getPracticeCatalog;
 export const startPracticeSession = practiceCallables.startPracticeSession;

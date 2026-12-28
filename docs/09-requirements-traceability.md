@@ -75,7 +75,7 @@ Ekran ve aday test sayısı: **26 bağımsız fonksiyonel ekran, 183 benzersiz U
 
 | Alan | SEC aday aralığı | Adet | Durum |
 |---|---|---:|---|
-| Rol/provisioning, FR-AUTH, FR-SYSTEM | SEC-ROLE-TC-001–010 | 10 | DRAFT / NOT RUN |
+| Rol/provisioning, FR-AUTH, FR-SYSTEM | SEC-ROLE-TC-001–010 | 10 | Yerel kapsam: [ADMIN-API-AUTH-001](#admin-api-auth-001--yönetici-yetkisi-ve-yerel-provisioning); TC-007 NOT RUN |
 | Auth, FR-AUTH | SEC-AUTH-TC-001–015 | 15 | DRAFT / NOT RUN |
 | Askı/restore, FR-SYSTEM, FR-PRACTICE, FR-DUEL | SEC-LIFE-TC-001–014 | 14 | DRAFT / NOT RUN |
 | Hesap silme, FR-AUTH, FR-PROFILE, FR-DUEL | SEC-DELETE-TC-001–015 | 15 | DRAFT / NOT RUN |
@@ -373,3 +373,25 @@ Aşağıdakiler bu görevle kapanmaz:
 - Gerçek dev Firebase projesi ve p95 süresi NOT RUN.
 
 Test edilen SHA, komutlar, exit code, sayılar, coverage, CI bağlantısı ve simülatör görüntüleri görev PR'ının açıklamasındadır.
+
+## ADMIN-API-AUTH-001 — Yönetici yetkisi ve yerel provisioning
+
+[Görev promptu](prompts/admin/01-admin-api-auth.md) v1.0, proje sahibinin 28 Aralık 2026 tarihli yürütme talimatıyla `feature/admin-api-auth` branch'inde uygulandı. Bütün kanıt yerel `demo-karine-test` emülatörlerine ve sentetik veriye aittir.
+
+| İlgili test ID | Test dosyası | Kapsam | Koşum |
+|---|---|---|---|
+| SEC-ROLE-TC-002/003/005/009 | `functions/test/unit/admin_access.test.ts` | WEB zarfının kesin alanları, mobil zarfın WEB'i reddetmesi, yönetici kontrolünün hata önceliği, bakım ve yüksek minimum sürümde okuma, fazla alanın dönmemesi | PASS |
+| Provisioning (PDD-06 2.2) | `functions/test/unit/admin_provision.test.ts` | Seçenekler, `.test` e-posta, şifre kuralı, yanlış ortamda hiçbir adım atılmaması, kapalı hesap, belge ve açma sırası, her adımdaki hatada güvenli çıkış | PASS |
+| SEC-ROLE-TC-002–005/008/009; SEC-AUTH-TC-008; API-ADMIN-TC-001 (yalnız `adminGetMobileConfig`) | `functions/test/integration/admin.test.ts` | Gerçek SDK, Auth ve Firestore: tam yanıt, sahte claim ve payload, açık oturumda rol ve durum kaybı, doğrulanmamış, iptal edilmiş, kapalı ve silinmiş hesap, yöneticinin mobil çağrılarda reddi, gerçek komut, yükseltme girişimi, aynı kullanıcı adı yarışı | PASS (emülatör) |
+| SEC-ROLE-TC-006 | `functions/test/rules/admin.rules.test.ts` | Yönetici ve kullanıcı ham belge okuyamaz, listeleyemez, yazamaz; yalnız `app_config/mobile` okunur | PASS (emülatör) |
+| SEC-ROLE-TC-001/008/010; API-ADMIN-TC-002 | `functions/test/integration/auth.test.ts` ile profil, soru çözme ve düello testleri | Standart kayıt `USER`/`FREE` dört belge üretir, rol alanı reddedilir, başkasının kaynağı açılmaz; davranış değişmedi | PASS (emülatör) |
+
+Aşağıdakiler bu görevle kapanmaz:
+
+- SEC-ROLE-TC-007 (stüdyo yayın ve geri çekme yetkisi) NOT RUN; bu çağrılar yoktur.
+- `adminGetMobileConfig` dışındaki yönetim callable'ları ve denetim kaydı yoktur.
+- Admin Web girişi ayrı repoda sonraki görevdir (ADMIN-AUTH-001).
+- App Check, gerçek Firebase projesi ve gerçek yönetici hesabı NOT RUN.
+- Flutter ve cihaz testleri kapsam gereği çalıştırılmadı; mobil istemci değişmedi.
+
+Test edilen SHA, komutlar, exit code, sayılar, coverage ve CI bağlantısı görev PR'ının açıklamasındadır.

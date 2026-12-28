@@ -85,16 +85,28 @@ function userShape(isTimestamp: IsTimestamp): Shape {
 
 const DUEL_COUNTERS = ['wins', 'draws', 'losses', 'forfeitWins', 'forfeitLosses'];
 
+/** True when the private profile is complete and owns its username. */
+export function isPrivateRecordConsistent(
+  uid: string,
+  { user, reservation }: Pick<AccountRecords, 'user' | 'reservation'>,
+  isTimestamp: IsTimestamp,
+): boolean {
+  return (
+    hasShape(userShape(isTimestamp))(user) &&
+    hasShape({ uid: (value) => value === uid, createdAt: isTimestamp })(reservation)
+  );
+}
+
 /** True when the four related documents are complete and agree. */
 export function areRecordsConsistent(
   uid: string,
   records: AccountRecords,
   isTimestamp: IsTimestamp,
 ): boolean {
-  const { user, publicProfile, reservation, statistics } = records;
+  const { user, publicProfile, statistics } = records;
   const duels = hasCounters(...DUEL_COUNTERS);
   return (
-    hasShape(userShape(isTimestamp))(user) &&
+    isPrivateRecordConsistent(uid, records, isTimestamp) &&
     hasShape({
       username: (value) => value === user?.['username'],
       avatarPath: isNullOr(isText),
@@ -102,7 +114,6 @@ export function areRecordsConsistent(
       title: isOneOf(...TITLES),
       updatedAt: isTimestamp,
     })(publicProfile) &&
-    hasShape({ uid: (value) => value === uid, createdAt: isTimestamp })(reservation) &&
     hasShape({
       practice: hasCounters(
         'correctCount',

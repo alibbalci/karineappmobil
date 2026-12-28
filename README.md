@@ -106,6 +106,25 @@ npm --prefix functions run backfill:achievements:local
 
 Logo SVG'leri `docs/design-reference/` kaynaklarıyla, Inter ve Playfair Display fontları sabitlenmiş Google Fonts commit'iyle bayt düzeyinde aynıdır; `check_toolchain.dart` hash'lerini doğrular. Font lisansları (SIL OFL) `assets/fonts/` altındadır.
 
+### Yerel yönetici hesabı
+
+Admin Web'in çağıracağı ilk yönetim fonksiyonu `adminGetMobileConfig`, yalnız `APP_ADMIN` rolündeki doğrulanmış hesaba yanıt verir (ADMIN-API-AUTH-001). Uygulamada yönetici kaydı yoktur; yapay yönetici hesabı emülatörler açıkken şu komutla oluşturulur:
+
+```sh
+GCLOUD_PROJECT=demo-karine-test \
+FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 \
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 \
+npm --prefix functions run seed:local -- --admin \
+  --email yonetici@example.test --username karine_yonetici \
+  --first-name Ada --last-name Yönetici --verified-fixture
+```
+
+- Şifre komuta yazılmaz: komut onu terminalde gizli olarak sorar. CI'da standart girdiden tek satır verilir. Kural kayıt ekranıyla aynıdır: en az 8 karakter, büyük harf, küçük harf ve rakam.
+- E-posta yalnız `.test` ile bitebilir. `--verified-fixture` e-postayı doğrulanmış sayar ve yalnız yapay test hesabı içindir; onsuz hesap, e-postası doğrulanana kadar `EMAIL_NOT_VERIFIED` alır.
+- Komut her zaman yeni hesap açar. E-posta veya kullanıcı adı kullanılıyorsa hatayla çıkar ve hiçbir hesabı değiştirmez ya da yükseltmez.
+- "provisioning did not finish" hatasında yarım hesap kullanılmaz ve kendiliğinden silinmez. Hesap <http://127.0.0.1:4000/auth> adresinden elle silinir veya emülatörler yeniden başlatılır.
+- Yönetici hesabı mobil uygulamada çalışmaz; soru çözme, düello ve lig çağrıları `ROLE_NOT_ALLOWED` döner.
+
 ## Doğrulama
 
 ```sh
