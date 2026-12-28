@@ -121,6 +121,15 @@ final class NotificationController extends Notifier<NotificationsState> {
     state = const NotificationsState();
   }
 
+  /// Whether [uid] has this announcement in its loaded list right now.
+  bool hasAnnouncement(String? uid, String notificationId) =>
+      state.uid == uid &&
+      state.announcementAt(
+            notificationId,
+            ref.read(notificationClockProvider)(),
+          ) !=
+          null;
+
   /// Loads the first page of [uid] again; a running load is shared.
   Future<void> load(String uid) {
     if (state.uid != uid) {

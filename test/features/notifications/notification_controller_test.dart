@@ -341,13 +341,18 @@ void main() {
     });
 
     test('is found only among the loaded announcements', () async {
-      expect(state().announcementAt(id, now), isNotNull);
-      expect(state().announcementAt(noticeId(2), now), isNull);
+      expect(controller().hasAnnouncement('uid-a', id), isTrue);
+      expect(controller().hasAnnouncement('uid-a', noticeId(2)), isFalse);
+      expect(controller().hasAnnouncement('uid-b', id), isFalse);
+      expect(controller().hasAnnouncement(null, id), isFalse);
+      now = const Duration(days: 90);
+      expect(controller().hasAnnouncement('uid-a', id), isFalse);
+      now = Duration.zero;
       repository.pages = [
         Success(pageOf([noticeOf(1)])),
       ];
       await controller().load('uid-a');
-      expect(state().announcementAt(id, now), isNull);
+      expect(controller().hasAnnouncement('uid-a', id), isFalse);
     });
   });
 }
