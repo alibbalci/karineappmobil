@@ -1,5 +1,5 @@
 import type { CallableEnvelope } from '../contract/callable-contract.js';
-import type { StoredFields } from '../contract/stored-record.js';
+import type { Instant, StoredFields } from '../contract/stored-record.js';
 import { isInstant, isInteger, isText } from '../contract/stored-record.js';
 import { AppError } from '../errors/app-error.js';
 
@@ -9,6 +9,16 @@ import { AppError } from '../errors/app-error.js';
  * endpoint decides, never a request field.
  */
 export type MaintenanceMode = 'BLOCK_NEW' | 'ALLOW_EXISTING';
+
+/** The usable `app_config/mobile` fields (PDD-04 10.4). */
+export interface MobileConfig {
+  readonly androidMinBuild: number;
+  readonly iosMinBuild: number;
+  readonly maintenanceEnabled: boolean;
+  readonly maintenanceMessage: string | null;
+  readonly configVersion: number;
+  readonly updatedAt: Instant;
+}
 
 /**
  * Applies `app_config/mobile` to this request (PDD-04 10.4). An unusable
@@ -39,7 +49,7 @@ export const isUnderMaintenance = (config: StoredFields | null): boolean =>
 export const acceptsNewWork = (config: StoredFields | null): boolean =>
   config !== null && isValidConfig(config) && !isUnderMaintenance(config);
 
-function isValidConfig(config: StoredFields): boolean {
+export function isValidConfig(config: StoredFields): config is StoredFields & MobileConfig {
   const { androidMinBuild, iosMinBuild, maintenanceEnabled, maintenanceMessage } = config;
   return (
     [androidMinBuild, iosMinBuild, config['configVersion']].every(

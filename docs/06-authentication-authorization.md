@@ -39,6 +39,31 @@ Proje sahibinin onayladığı karar (27 Aralık 2026):
 5. Normal mobil profil oluşturma işlemi rolü daima `USER`, üyelik planını `FREE` olarak sunucuda belirler. Kayıt veya profil güncellemede `role`, `membershipPlan` ve `status` keyfi istemci alanı değildir.
 6. İlave yöneticiler de yalnız aynı yetkili provisioning süreciyle oluşturulabilir. Normal kullanıcıların yöneticiye yükseltilmesi için uygulama ekranı/API'si yoktur. Provisioning'in tam komut, kimlik, alan ve kayıt sırası ayrı uygulama promptunda tanımlanacaktır; burada gerçek hesap açılmaz.
 
+#### Yerel provisioning (ADMIN-API-AUTH-001)
+
+Yalnız `demo-karine-test` emülatörleri için uygulandı; gerçek yönetici hesabı ve canlı proje ayrı onay ister. Komut ve seçenekleri [README](../README.md) "Yerel yönetici hesabı" bölümündedir. Sıra:
+
+1. Proje ve iki emülatör adresi doğrulanır, sonra seçenekler ve standart girdiden gelen şifre denetlenir. Biri uymazsa hiçbir servise bağlanılmaz.
+2. Kullanıcı adı boşsa Auth hesabı kapalı (`disabled`) oluşturulur. Var olan e-posta reddedilir; hesap güncellenmez.
+3. Tek transaction `users/{uid}` (rol `APP_ADMIN`, plan `FREE`, durum `ACTIVE`) ve `usernames/{username}` belgelerini birlikte yazar. İlgili belgelerden biri varsa hiçbirini yazmaz. `public_profiles` ve `user_statistics` oluşmaz.
+4. Hesap ancak bundan sonra açılır. 3. veya 4. adım kesinleşmezse komut hata verir; hesabı silmez ve yeniden kullanmaz.
+
+#### Yönetici erişim kontrolü (ADMIN-API-AUTH-001)
+
+`requireReadyAdmin`, mobil hesap kontrolünden ayrıdır ve her yönetim callable'ında iş verisinden önce, aynı transaction içinde çalışır. Kimlik ve iptal kontrolü (`AUTH_REQUIRED`, `SESSION_INVALID`) geçtikten sonra ilk uyan satır döner:
+
+| Sıra | Durum | Sonuç |
+|---|---|---|
+| 1 | Silme kaydı var veya `DELETING` | `ACCOUNT_DELETING` |
+| 2 | `users/{uid}` yok | `PROFILE_REQUIRED` |
+| 3 | `SUSPENDED` | `ACCOUNT_SUSPENDED` |
+| 4 | Rol `USER` | `ROLE_NOT_ALLOWED` |
+| 5 | Bilinmeyen rol veya durum, bozuk profil ya da kullanıcı adı kaydı | `INTERNAL_ERROR` |
+| 6 | E-posta token'da veya Auth kaydında doğrulanmamış | `EMAIL_NOT_VERIFIED` |
+| 7 | Oturum zamanı geçersiz veya `minAuthTimeSec` değerinden eski | `SESSION_INVALID` |
+
+Rol custom claim'i ve `client.platform=WEB` hiçbir satırda dikkate alınmaz.
+
 ### 2.3. Yetki kaynağı ve istemci/sunucu sınırı
 
 - Sunucu, yalnız doğrulanmış Firebase kimliğinden UID alır. `payload` alanından gelen `role`, `uid`, `status` veya `client.platform=WEB` bir yetki kanıtı değildir.

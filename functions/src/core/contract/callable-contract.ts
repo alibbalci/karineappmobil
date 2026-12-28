@@ -50,8 +50,14 @@ export function readOperationId(data: unknown): string | null {
     : null;
 }
 
-/** Validates the PDD-11 2.2 envelope; payload fields stay unchecked. */
-export function parseEnvelope(data: unknown, kind: OperationKind): CallableEnvelope {
+interface CommonEnvelope {
+  readonly operationId: string | null;
+  readonly client: Readonly<Record<string, unknown>>;
+  readonly payload: Readonly<Record<string, unknown>>;
+}
+
+/** What every envelope shares; the caller still has to judge the client values. */
+export function parseCommonEnvelope(data: unknown, kind: OperationKind): CommonEnvelope {
   if (!isRecord(data) || !Object.hasOwn(data, 'contractVersion')) {
     throw new AppError('INVALID_INPUT');
   }
@@ -71,6 +77,15 @@ export function parseEnvelope(data: unknown, kind: OperationKind): CallableEnvel
   ) {
     throw new AppError('INVALID_INPUT');
   }
+  if (kind === 'mutation' ? !isUuidV4(operationId) : operationId !== null) {
+    throw new AppError('INVALID_INPUT');
+  }
+  return { operationId: isUuidV4(operationId) ? operationId : null, client, payload };
+}
+
+/** Validates the PDD-11 2.2 envelope; payload fields stay unchecked. */
+export function parseEnvelope(data: unknown, kind: OperationKind): CallableEnvelope {
+  const { operationId, client, payload } = parseCommonEnvelope(data, kind);
   const { platform, buildNumber } = client;
   if (
     (platform !== 'ANDROID' && platform !== 'IOS') ||
@@ -80,12 +95,5 @@ export function parseEnvelope(data: unknown, kind: OperationKind): CallableEnvel
   ) {
     throw new AppError('INVALID_INPUT');
   }
-  if (kind === 'mutation' ? !isUuidV4(operationId) : operationId !== null) {
-    throw new AppError('INVALID_INPUT');
-  }
-  return {
-    operationId: isUuidV4(operationId) ? operationId : null,
-    client: { platform, buildNumber },
-    payload,
-  };
+  return { operationId, client: { platform, buildNumber }, payload };
 }

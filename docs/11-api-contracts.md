@@ -1646,6 +1646,26 @@ Tüm çağrılar Bölüm 2 ortak zarfı; role=APP_ADMIN, ACTIVE, doğrulanmış 
 
 Listelerde cursor null veya opak string; 20 kayıt, sıralama createdAt DESC ve ID DESC (audit için performedAt DESC, içerik için ID ASC), filtre+aktör ile bağlanmış. Mevcut PDD-04 indeks planında yeni admin kullanıcı/filtre ve yayın sayfalama sorgularının fiziksel indeksleri henüz yoktur; onay sonrası indeks ve sorgu planına eklenir. Ham Auth, Firestore veya sağlayıcı yanıtı UI'ya geçirilmez.
 
+#### WEB zarfı ve adminGetMobileConfig (ADMIN-API-AUTH-001, uygulandı)
+
+Envanterden yalnız `adminGetMobileConfig` uygulandı; diğer satırlar hâlâ tasarımdır. Yönetim çağrıları mobil zarftan yalnız `client` değerinde ayrılır ve iki zarf birbirinin yerine kabul edilmez:
+
+```json
+{
+  "contractVersion": 1,
+  "operationId": null,
+  "client": { "platform": "WEB", "buildNumber": null },
+  "payload": {}
+}
+```
+
+- Alan listesi kesindir; fazla, eksik veya farklı türde alan `INVALID_INPUT`, başka bir tam sayı sürüm `INVALID_CONTRACT_VERSION` döner. Okumada `operationId` null, mutasyonda UUID v4'tür.
+- Bölge `us-central1`. Yerel adres: `http://127.0.0.1:5001/demo-karine-test/us-central1/adminGetMobileConfig`. Firebase callable protokolü kullanılır: `POST`, gövde `{"data": <zarf>}`, `Authorization: Bearer <ID token>`.
+- Kontrol sırası: kimlik, yönetici kontrolü ([PDD-06 2.2](06-authentication-authorization.md)), sonra zarf ve payload. Yetkisiz çağıran isteğinin geçerli olup olmadığını öğrenmez.
+- Başarıda `data`, 11.6'daki altı alanın tam kendisidir; belgede bulunan başka alan dönmez. `updatedAt` UTC ISO metnidir.
+- Bakım ve minimum sürüm bu okumayı engellemez. Ayar belgesi eksik veya bozuksa `TEMPORARILY_UNAVAILABLE` döner, değer varsayılmaz.
+- Admin Web, giriş sonrası yetkiyi bu çağrının başarısıyla anlar; sonraki her yönetim callable'ı aynı kontrolü yeniden yapar.
+
 ### 12.3. Kullanıcı yönetimi
 
 adminGetUsers data={items,nextCursor}; öğe {userId,username,firstName,lastName,email,role,membershipPlan,status,createdAt,updatedAt}. APP_ADMIN yetkili kullanıcı yönetimi ekranlarında ad, soyad ve e-posta görüntüleme onaylandı. firstName/lastName mevcut private users belgesinden, email Firebase Auth yetkili sunucu okumasından birleştirilir; e-posta Firestore'da tekrar saklanmaz. email string/null. PDD-06 5.3 DELETING hesapta yalnız gerekli UID, durum ve süreç özeti döner; firstName,lastName,email,username ve avatar dönmez (sabit nullable kimlik alanları için null); ham kişisel veri açılmaz. Geçici Auth servis hatasında yanlış/sahte e-posta üretilmez, güvenli TEMPORARILY_UNAVAILABLE dönüşü yapılır. Liste 20 kayıtla sınırlandırılır; isim/e-posta diğer mobil kullanıcılara, toplu export'a, audit changes alanına, bildirim push'ına veya stüdyo rapor aktarımına açılmaz. İlk sürüm kullanıcı adını/hesap alanlarını düzenleme, kullanıcı şifresini görme, rol/plan değiştirme, başkasını silme, otomatik premium veya toplu ban içermez. adminGetUser aynı yetkili DTO alanları ve gerekli durum bilgilerini döndürür; özel soru cevapları, kişisel AI talepleri, FCM tokenı ve Auth tokenı dönmez. Admin liste ve detay erişimi backend rol/hesap/oturum kontrolü ile korunur; personal DTO loglanmaz.
