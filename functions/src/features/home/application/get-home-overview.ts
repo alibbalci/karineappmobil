@@ -1,13 +1,19 @@
+import { assertClientAccess } from '../../../core/auth/client-access.js';
 import type { VerifiedIdentity } from '../../../core/auth/verified-identity.js';
 import type { CallableEnvelope } from '../../../core/contract/callable-contract.js';
+import { requireActivePractice } from '../../../core/contract/practice-session-record.js';
+import type { StoredRecord } from '../../../core/contract/stored-record.js';
+import {
+  activeInDisplayOrder,
+  isText,
+  requireValue,
+} from '../../../core/contract/stored-record.js';
 import { key } from '../../../core/keys/key.js';
-import { assertWithdrawalsReconciled, ownedActivePractice } from '../domain/active-practice.js';
-import { assertClientAccess } from '../domain/client-access.js';
+import { assertWithdrawalsReconciled, toActivePracticeData } from '../domain/active-practice.js';
 import {
   courseProgress,
   eligibleQuestionIds,
   questionsInActiveTopics,
-  sortCourses,
 } from '../domain/course-progress.js';
 import type {
   ActivePracticeData,
@@ -22,8 +28,6 @@ import {
   seasonWeekAt,
 } from '../domain/league-standing.js';
 import { countIncomingInvites, countUnread } from '../domain/own-counters.js';
-import type { StoredRecord } from '../domain/stored-record.js';
-import { isText, requireValue } from '../domain/stored-record.js';
 import type { HomeReader, HomeStore } from './home-store.js';
 
 /**
@@ -68,14 +72,14 @@ async function readActivePractice(
     return null;
   }
   const sessionId = requireValue(pointer, isText);
-  const practice = ownedActivePractice(uid, sessionId, await reader.practiceSession(sessionId));
-  const versionIds = practice.questionRefs.map(({ versionId }) => versionId);
-  assertWithdrawalsReconciled(practice, await reader.questionVersions(versionIds));
-  return practice.summary;
+  const session = requireActivePractice(uid, sessionId, await reader.practiceSession(sessionId));
+  const versionIds = session.questionRefs.map(({ versionId }) => versionId);
+  assertWithdrawalsReconciled(session, await reader.questionVersions(versionIds));
+  return toActivePracticeData(session);
 }
 
 async function readCourses(reader: HomeReader, uid: string): Promise<readonly CourseData[]> {
-  const courses = sortCourses(await reader.activeCourses());
+  const courses = activeInDisplayOrder(await reader.activeCourses());
   return Promise.all(courses.map((course) => readCourse(reader, uid, course)));
 }
 

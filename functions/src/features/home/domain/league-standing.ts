@@ -1,6 +1,4 @@
-import type { LeagueStanding, LeagueTier, PromotionZone } from './home-overview.js';
-import { LEAGUE_TIERS } from './home-overview.js';
-import type { Instant, StoredFields, StoredRecord } from './stored-record.js';
+import type { Instant, StoredFields, StoredRecord } from '../../../core/contract/stored-record.js';
 import {
   compareInstants,
   compareUtf8,
@@ -11,12 +9,14 @@ import {
   isText,
   requireThat,
   requireValue,
-} from './stored-record.js';
+} from '../../../core/contract/stored-record.js';
+import { APP_TIME_ZONE, dayKeyAt } from '../../../core/keys/day-key.js';
+import type { LeagueStanding, LeagueTier, PromotionZone } from './home-overview.js';
+import { LEAGUE_TIERS } from './home-overview.js';
 
 export const GROUP_CAPACITY = 8;
 const MIN_GROUP_FOR_PROMOTION = 6;
 const PROMOTED_RANKS = 3;
-const SEASON_TIME_ZONE = 'Europe/Istanbul';
 const DAY_MS = 86_400_000;
 
 export interface SeasonWeek {
@@ -27,7 +27,7 @@ export interface SeasonWeek {
 
 /** The Istanbul week, Monday 00:00 inclusive to next Monday exclusive. */
 export function seasonWeekAt(now: Date): SeasonWeek {
-  const localDay = istanbulDayStart(now);
+  const localDay = new Date(`${dayKeyAt(now)}T00:00:00.000Z`);
   const daysSinceMonday = (localDay.getUTCDay() + 6) % 7;
   const monday = new Date(localDay.getTime() - daysSinceMonday * DAY_MS);
   return {
@@ -53,7 +53,7 @@ export function currentMembership(
   const { startsAt, endsAt, timeZone, status } = season;
   requireThat(compareInstants(requireValue(startsAt, isInstant), instantOf(week.startsAt)) === 0);
   requireThat(compareInstants(requireValue(endsAt, isInstant), instantOf(week.endsAt)) === 0);
-  requireThat(timeZone === SEASON_TIME_ZONE);
+  requireThat(timeZone === APP_TIME_ZONE);
   requireThat(status === 'OPEN' || status === 'CLOSING' || status === 'CLOSED');
   return status === 'OPEN' ? membership : null;
 }
@@ -166,21 +166,10 @@ function isLeagueTier(value: unknown): value is LeagueTier {
   return LEAGUE_TIERS.some((tier) => tier === value);
 }
 
-/** The Istanbul calendar day of `now`, written as a UTC midnight. */
-function istanbulDayStart(now: Date): Date {
-  const day = new Intl.DateTimeFormat('en-CA', {
-    timeZone: SEASON_TIME_ZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(now);
-  return new Date(`${day}T00:00:00.000Z`);
-}
-
 /** The real moment of 00:00 in Istanbul on the day that `utcDay` names. */
 function istanbulMidnight(utcDay: Date): Date {
   const offset = new Intl.DateTimeFormat('en-US', {
-    timeZone: SEASON_TIME_ZONE,
+    timeZone: APP_TIME_ZONE,
     timeZoneName: 'longOffset',
   })
     .formatToParts(utcDay)

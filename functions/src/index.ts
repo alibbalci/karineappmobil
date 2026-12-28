@@ -1,3 +1,5 @@
+import { randomInt, randomUUID } from 'node:crypto';
+
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
@@ -13,6 +15,8 @@ import {
 import { buildAuthCallables } from './features/auth/presentation/auth-callables.js';
 import { createFirestoreHomeStore } from './features/home/data/firestore-home-store.js';
 import { buildHomeCallables } from './features/home/presentation/home-callables.js';
+import { createFirestorePracticeStore } from './features/practice/data/firestore-practice-store.js';
+import { buildPracticeCallables } from './features/practice/presentation/practice-callables.js';
 
 const adminApp = () => getApps()[0] ?? initializeApp();
 const now = () => new Date();
@@ -38,6 +42,24 @@ const homeCallables = buildHomeCallables({
   homeStore: () => createFirestoreHomeStore(getFirestore(adminApp()), readReadyAccount),
 });
 
+const practiceCallables = buildPracticeCallables({
+  ...callableDependencies,
+  practiceStore: () => createFirestorePracticeStore(getFirestore(adminApp()), readReadyAccount),
+  randomInt: (limit) => randomInt(limit),
+  newSessionId: () => randomUUID(),
+  reportEvent: (eventCode) => {
+    logger.warn('integrity', { eventCode });
+  },
+});
+
 export const createUserProfile = authCallables.createUserProfile;
 export const getSessionState = authCallables.getSessionState;
 export const getHomeOverview = homeCallables.getHomeOverview;
+export const getPracticeCatalog = practiceCallables.getPracticeCatalog;
+export const startPracticeSession = practiceCallables.startPracticeSession;
+export const getPracticeSession = practiceCallables.getPracticeSession;
+export const submitPracticeAnswer = practiceCallables.submitPracticeAnswer;
+export const advancePracticeQuestion = practiceCallables.advancePracticeQuestion;
+export const abandonPracticeSession = practiceCallables.abandonPracticeSession;
+export const getPracticeHistory = practiceCallables.getPracticeHistory;
+export const getPracticeReview = practiceCallables.getPracticeReview;

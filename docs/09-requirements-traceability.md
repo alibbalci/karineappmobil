@@ -13,7 +13,7 @@ Her FR/BR, gelecekte PDD görev kimliği, kesin TC kimliği, test dosyası ve PR
 |---|---|---|---|---|
 | [Authentication](modules/authentication.md) | FR-AUTH-001–FR-AUTH-009 | BR-AUTH-001–BR-AUTH-009 | TC-AUTH-001–TC-AUTH-023 | Taslak; uygulama ve test çalıştırması yok |
 | [Ana Sayfa](modules/home.md) | FR-HOME-001–FR-HOME-010 | BR-HOME-001–BR-HOME-016 | TC-HOME-001–TC-HOME-023 | Kısmi uygulama; kanıt ve açık kalanlar PDD-HOME-001 bölümünde |
-| [Soru Çözümü](modules/practice.md) | FR-PRACTICE-001–FR-PRACTICE-009 | BR-PRACTICE-001–BR-PRACTICE-026 | TC-PRACTICE-001–TC-PRACTICE-034 | Taslak; uygulama ve test çalıştırması yok |
+| [Soru Çözümü](modules/practice.md) | FR-PRACTICE-001–FR-PRACTICE-009 | BR-PRACTICE-001–BR-PRACTICE-026 | TC-PRACTICE-001–TC-PRACTICE-034 | Kısmi uygulama (çevrimiçi); kanıt ve açık kalanlar PDD-PRACTICE-001 bölümünde |
 | [Hukuk Düellosu](modules/duel.md) | FR-DUEL-001–FR-DUEL-012 | BR-DUEL-001–BR-DUEL-046 | TC-DUEL-001–TC-DUEL-046 | Taslak; uygulama ve test çalıştırması yok |
 | [Lig Sistemi](modules/league.md) | FR-LEAGUE-001–FR-LEAGUE-004 | BR-LEAGUE-001–BR-LEAGUE-018 | TC-LEAGUE-001–TC-LEAGUE-021 | Taslak; uygulama ve test çalıştırması yok |
 | [Profil ve İstatistikler](modules/profile.md) | FR-PROFILE-001–FR-PROFILE-010 | BR-PROFILE-001–BR-PROFILE-016 | TC-PROFILE-001–TC-PROFILE-016 | Taslak; uygulama ve test çalıştırması yok |
@@ -223,5 +223,33 @@ Aşağıdakiler bu görevle kapanmaz:
 - TC-HOME-020/022 ve UI-HOME-TC-012/013: şifreli çevrimdışı kayıt ve devam izni NOT RUN.
 - Lig kartı uçtan uca testte yalnız üyelik beklerken görülür; hazır lig birim, entegrasyon ve widget testlerindedir. Gerçek lig yaşam döngüsü NOT RUN.
 - Üretim p95 süresi, gerçek dev Firebase projesi, Firestore indekslerinin buluta kurulumu ve App Check NOT RUN.
+
+Test edilen SHA, komutlar, exit code, sayılar, coverage, CI bağlantısı ve simülatör görüntüleri görev PR'ının açıklamasındadır.
+
+## PDD-PRACTICE-001 — Çevrimiçi bireysel soru çözme
+
+[Görev promptu](prompts/practice/01-online-practice.md) v1.0, proje sahibinin 28 Aralık 2026 tarihli yürütme talimatıyla `feature/practice-online` branch'inde uygulandı. Bütün kanıt yerel `demo-karine-test` emülatörlerine ve sentetik veriye aittir.
+
+| İlgili test ID | Test dosyası | Kapsam | Koşum |
+|---|---|---|---|
+| TC-PRACTICE-001–013/028 | `functions/test/unit/practice.test.ts` | Az ve boş havuz, 5/10 hedef, dört öncelik grubu, eşitlik ve karıştırma, bozuk aday, durum, sayaç, başarı yüzdesi ve seri sınırları | PASS |
+| API-PRACTICE-TC-001–016/019–022 (çevrimiçi) | `functions/test/integration/practice.test.ts` | Gerçek SDK ve callable: tek aktif oturum, aynı işlem kimliğiyle tekrar, açık soruda cevap sızıntısı yok, yarışan kilitler, ilerleme, sonlandırma, geçmiş, inceleme, geri çekilen içerik, sayaçlar | PASS (emülatör) |
+| SEC-RULES ilgili satırlar | `functions/test/rules/practice.rules.test.ts` | Hiçbir kullanıcı oturum, cevap, soru, çözüm ve sayaçlara doğrudan erişemez | PASS (emülatör) |
+| API-PRACTICE sözleşmesi (istemci) | `test/features/practice/data/practice_dto_test.dart` | Katı DTO, çelişkili alan reddi, yalnız kendi isteğinin yanıtı, güvenli hata eşlemesi | PASS |
+| UI-PRACTICE-TC-001/004/006/007/011/020/025; TC-PRACTICE-033 (çevrimiçi) | `test/features/practice/practice_controllers_test.dart` | Geç gelen yanıt, tek istek, belirsiz sonuçta aynı işlem kimliği, başka cihazda kilit, erişim kaybında silme | PASS |
+| UI-PRACTICE-TC-001–010/012–018/021/025 (çevrimiçi) | `test/features/practice/practice_pages_test.dart` | Dört ekran, seçili/doğru/yanlış/boş, iptal ve değerlendirme dışı görünüm, güvenli hata, 320 dp ve 2.0 yazı | PASS |
+| UI-PRACTICE rotaları; UI-HOME-TC-006/007 | `test/app/app_router_test.dart` | Erişim olmadan sayfa ve istek yok, bozuk bağlantı reddi, hesap değişiminde içerik kapanır | PASS |
+| E2E-TC-002; UI-PRACTICE-TC-001/002/004–011/015/016/025 | `integration_test/practice_flow_test.dart`: `individual practice on the local emulators` | Medeni Hukuk hedef 10, gerçek 3; doğru, yanlış, boş; Home'dan sürdürme; %33 sonuç, 3 inceleme, Home 2/3; sonlandırma; ikinci hesaba sızıntı yok | sonuç görev PR'ında (iOS simülatörü ve CI Android emülatörü) |
+| Home ve hesap regresyonu | `integration_test/home_overview_test.dart`, `integration_test/auth_flow_test.dart` | Önceki akışlar; Home artık gerçek soru ekranlarını açar | sonuç görev PR'ında |
+| NFR-028 (kısmi)/030–032/035/036 | `scripts/check_*.sh`, `scripts/check_*.dart`, `scripts/check_docs.py`, CI | Practice katman kuralları, yeni yollar, üç ayrı uçtan uca test | sonuç görev PR'ında |
+
+Aşağıdakiler bu görevle kapanmaz:
+
+- API-PRACTICE-TC-017/018, TC-PRACTICE-031/032 ve E2E-TC-003: çevrimdışı çözme ve eşitleme NOT RUN. API-PRACTICE-TC-019 ve TC-PRACTICE-033 yalnız çevrimiçi tekrar ve yarış için geçti.
+- UI-PRACTICE-TC-019 (çevrimdışı) ve 022–024 (yapay zekâ), ayrıca TC-008'in yetkili yapay zekâ kısmı ve soru bildirme NOT RUN; yapay zekâ kartı yalnız kapalı durumunu gösterir.
+- UI-PRACTICE-TC-013/014: geri çekilen ve iptal edilen oturum hazır veriyle gösterildi. Gerçek geri çekme işlemi ve onun sonuçları yeniden hesaplaması NOT RUN.
+- TC-PRACTICE-026: geçmiş listesi sunucuda ve istemci sözleşmesinde test edildi; profil geçmişi ekranı yoktur.
+- Rozet ve unvan üretimi, gerçek içerik stüdyosu, gerçek dev Firebase projesi, Firestore indekslerinin buluta kurulumu, üretim p95 süresi ve App Check NOT RUN.
+- Her cevap kilidinde dersin güncel soru havuzu sunucuda yeniden okunur. Bunun büyük havuzdaki maliyeti ve süresi ölçülmedi.
 
 Test edilen SHA, komutlar, exit code, sayılar, coverage, CI bağlantısı ve simülatör görüntüleri görev PR'ının açıklamasındadır.

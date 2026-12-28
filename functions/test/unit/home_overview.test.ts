@@ -7,8 +7,8 @@ import { getHomeOverview } from '../../src/features/home/application/get-home-ov
 import type { HomeReader } from '../../src/features/home/application/home-store.js';
 import type { HomeOverviewData } from '../../src/features/home/domain/home-overview.js';
 import { seasonWeekAt } from '../../src/features/home/domain/league-standing.js';
-import type { Instant, StoredRecord } from '../../src/features/home/domain/stored-record.js';
-import { instantOf } from '../../src/features/home/domain/stored-record.js';
+import type { Instant, StoredRecord } from '../../src/core/contract/stored-record.js';
+import { instantOf } from '../../src/core/contract/stored-record.js';
 import { parseGetHomeOverview } from '../../src/features/home/presentation/home-requests.js';
 import { completeRecords, T0_SEC } from '../fixtures/accounts.js';
 import type { Documents, Fields, Standing } from '../fixtures/home.js';

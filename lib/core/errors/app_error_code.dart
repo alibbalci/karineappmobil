@@ -20,6 +20,10 @@ enum AppErrorCode {
   resourceNotFound('RESOURCE_NOT_FOUND'),
   rateLimited('RATE_LIMITED'),
   operationConflict('OPERATION_CONFLICT'),
+  noEligibleQuestions('NO_ELIGIBLE_QUESTIONS'),
+  activePracticeExists('ACTIVE_PRACTICE_EXISTS'),
+  answerAlreadyLocked('ANSWER_ALREADY_LOCKED'),
+  contentWithdrawn('CONTENT_WITHDRAWN'),
   temporarilyUnavailable('TEMPORARILY_UNAVAILABLE'),
   internalError('INTERNAL_ERROR'),
 
@@ -38,4 +42,25 @@ enum AppErrorCode {
 
   /// Whether the server could not be asked, so its answer is unknown.
   bool get isConnectionProblem => this == networkUnavailable || this == timeout;
+
+  /// Whether a mutation may have been applied although it was reported as
+  /// failed. Only the same operation ID may ask again.
+  bool get isOutcomeUnknown =>
+      wireCode == null ||
+      this == temporarilyUnavailable ||
+      this == internalError;
+
+  /// Whether the server withdrew access, so no private data may stay.
+  bool get isAccessRefusal => switch (this) {
+    authRequired ||
+    sessionInvalid ||
+    emailNotVerified ||
+    accountSuspended ||
+    accountDeleting ||
+    roleNotAllowed ||
+    profileRequired ||
+    updateRequired ||
+    maintenance => true,
+    _ => false,
+  };
 }

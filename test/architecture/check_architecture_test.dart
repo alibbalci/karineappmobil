@@ -12,6 +12,8 @@ const _validation = '$_auth/domain/usecases/auth_validation.dart';
 const _repository = '$_auth/data/repositories/auth_repository_impl.dart';
 const _controller = '$_auth/presentation/controllers/auth_controller.dart';
 const _loginPage = '$_auth/presentation/pages/login_page.dart';
+const _practicePage =
+    'lib/features/practice/presentation/pages/practice_setup_page.dart';
 const _homePage = 'lib/features/home/presentation/pages/home_page.dart';
 
 /// The real sources, so the accepted graph is the one that ships.
@@ -127,6 +129,10 @@ void main() {
       'data in the shell': refused(
         'lib/app/routing/main_shell.dart',
         '$app/features/home/data/models/home_overview_dto.dart',
+      ),
+      'another feature in practice': refused(
+        _practicePage,
+        '$app/features/home/presentation/controllers/home_controller.dart',
       ),
       'feature in shared': refused(
         _brand,

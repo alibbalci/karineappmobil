@@ -19,10 +19,16 @@ import 'package:karine_app/features/auth/presentation/pages/register_page.dart';
 import 'package:karine_app/features/auth/presentation/pages/verify_email_page.dart';
 import 'package:karine_app/features/home/domain/entities/home_overview.dart';
 import 'package:karine_app/features/home/presentation/pages/home_page.dart';
+import 'package:karine_app/features/practice/presentation/pages/practice_result_page.dart';
+import 'package:karine_app/features/practice/presentation/pages/practice_review_page.dart';
+import 'package:karine_app/features/practice/presentation/pages/practice_session_page.dart';
+import 'package:karine_app/features/practice/presentation/pages/practice_setup_page.dart';
 import 'package:karine_app/shared/widgets/karine_bottom_nav.dart';
 
 import '../features/auth/auth_fakes.dart';
 import '../features/home/home_fakes.dart';
+
+const _session = '/practice/session/$practiceIdA';
 
 const _everyLocation = [
   ...['/', '/launch', '/login', '/register', '/verify-email'],
@@ -31,6 +37,9 @@ const _everyLocation = [
   ...['/practice', '/duel', '/league', '/notifications', '/unknown'],
   ...['/practice?x=1', '/practice?courseId=a&x=1', '/practice?courseId=a#x'],
   ...['/duel?courseId=a', '/profile/settings', '/practice/session/1/result'],
+  ...[_session, '$_session/result', '$_session/review/0', '$_session/review'],
+  ...['$_session?x=1', '$_session#x', '$_session/review/10'],
+  ...['$_session/result?a=B', '$_session/review/-1', '$_session/other'],
 ];
 
 Future<AppHarness> _openReady(
@@ -108,6 +117,8 @@ void main() {
       ('ui-auth-005', '/forgot-password', 0),
       ('ui-notif-001', '/notifications', 0),
       ('ui-practice-002', '/practice/session/:id', 0),
+      ('ui-practice-003', '/practice/session/:id/result', 0),
+      ('ui-practice-004', '/practice/session/:id/review/:questionIndex', 0),
     ]);
     expect(describe(routes.whereType<ShellRoute>().single.routes), [
       ('ui-home-001', '/home', 0),
@@ -183,9 +194,13 @@ void main() {
     await _expectOnly(tester, {
       '/home': HomePage,
       for (final location in [
-        ...['/practice', '/duel', '/league', '/profile', '/notifications'],
+        ...['/duel', '/league', '/profile', '/notifications'],
       ])
         location: FeaturePreviewPage,
+      '/practice': PracticeSetupPage,
+      _session: PracticeSessionPage,
+      '$_session/result': PracticeResultPage,
+      '$_session/review/0': PracticeReviewPage,
     }, fallback: '/home');
   });
 
@@ -205,6 +220,7 @@ void main() {
         expect(find.byType(KarineBottomNav), findsNothing);
       }
       expect(harness.home.calls, 0);
+      expect(harness.practice.calls, isEmpty);
     }
   });
 
@@ -214,7 +230,7 @@ void main() {
     expect(harness.home.calls, 1);
     for (final (index, (label, title, path)) in [
       ('Ana sayfa', null, '/home'),
-      ('Soru çöz', 'Soru çöz', '/practice'),
+      ('Soru çöz', null, '/practice'),
       ('Düello', 'Düello lobisi', '/duel'),
       ('Lig', 'Haftalık sıralama', '/league'),
       ('Profil', 'Profil', '/profile'),
@@ -265,7 +281,9 @@ void main() {
     await _openReady(tester);
     await tapText(tester, 'Medeni Hukuk');
     expect(AppHarness.location(tester), '/practice?courseId=medeni+hukuk%261');
-    expect(find.text('Seçilen ders: Medeni Hukuk'), findsOneWidget);
+    PracticeSetupPage page() =>
+        tester.widget<PracticeSetupPage>(find.byType(PracticeSetupPage));
+    expect(page().courseId, courseB.courseId);
     final nav = tester.widget<KarineBottomNav>(find.byType(KarineBottomNav));
     expect(nav.selectedIndex, 1);
 
@@ -283,35 +301,50 @@ void main() {
       await _go(tester, location);
       expect(AppHarness.location(tester), expected, reason: location);
     }
-    expect(find.text('Seçilen ders: Anayasa Hukuku'), findsOneWidget);
+    expect(page().courseId, courseA.courseId);
   });
 
-  testWidgets('only the own active session can be opened', (tester) async {
+  // The server, not the overview, decides whose session it is.
+  testWidgets('a session opens from Home and by its own link', (tester) async {
     final harness = await _openReady(
       tester,
       overview: overviewOf(practice: practiceA),
     );
     await tapText(tester, 'Devam et');
-    expect(AppHarness.location(tester), '/practice/session/session-1');
-    expect(find.byType(FeaturePreviewPage), findsOneWidget);
+    expect(AppHarness.location(tester), _session);
+    expect(find.byType(PracticeSessionPage), findsOneWidget);
     expect(find.byType(KarineBottomNav), findsNothing);
+    final calls = harness.home.calls;
+    harness.home.result = Success(overviewOf());
     await tester.tap(find.byTooltip('Geri'));
     await settle(tester);
     expect(AppHarness.location(tester), '/home');
+    expect(harness.home.calls, calls + 1);
+    expect(find.text('Devam et'), findsNothing);
 
-    for (final location in [
-      ...['/practice/session/other', '/practice/session/session-1?x=1'],
-      ...['/practice/session/', '/practice/session/session-1#x'],
-    ]) {
-      await _go(tester, location);
-      expect(AppHarness.location(tester), '/home', reason: location);
-    }
+    await _go(tester, _session);
+    expect(find.byType(PracticeSessionPage), findsOneWidget);
+    expect(harness.practice.count('session'), 2);
+  });
 
-    harness.home.result = Success(overviewOf());
-    await _tapTab(tester, 'Profil');
-    await _tapTab(tester, 'Ana sayfa');
-    await _go(tester, '/practice/session/session-1');
-    expect(AppHarness.location(tester), '/home');
+  testWidgets('another account never sees the open session', (tester) async {
+    final harness = await _openReady(tester);
+    await _go(tester, _session);
+    expect(find.text('Soru kökü 1'), findsOneWidget);
+    harness.practice.session = failed(AppErrorCode.accessDenied);
+    const other = AuthSession(
+      uid: 'uid-b',
+      email: 'karine_test_002@example.test',
+      emailVerified: true,
+    );
+    harness.repository
+      ..current = other
+      ..emit(const Success(other));
+    await settle(tester);
+    expect(find.text('Soru kökü 1'), findsNothing);
+    await _go(tester, _session);
+    expect(find.text('Soru kökü 1'), findsNothing);
+    expect(find.text('Bu içeriğe artık ulaşılamıyor.'), findsOneWidget);
   });
 
   testWidgets('sign-out from Profile removes Home and its history', (

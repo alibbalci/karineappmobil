@@ -28,6 +28,10 @@ const _transportCodes = {
     AppErrorCode.invalidState,
     AppErrorCode.reauthRequired,
     AppErrorCode.operationIdReused,
+    AppErrorCode.noEligibleQuestions,
+    AppErrorCode.activePracticeExists,
+    AppErrorCode.answerAlreadyLocked,
+    AppErrorCode.contentWithdrawn,
   },
   'not-found': {AppErrorCode.resourceNotFound},
   'resource-exhausted': {AppErrorCode.rateLimited},
@@ -44,14 +48,22 @@ AppFailure mapCallableFailure(
   Set<String> fieldNames = const {},
 }) {
   try {
-    final details = parseWireMap(error.details, const {
+    final appCode = parseWireMap(error.details, null)['appCode'];
+    // Only this code names a resource (PDD-11 6.3).
+    final namesSession = appCode == AppErrorCode.activePracticeExists.wireCode;
+    final details = parseWireMap(error.details, {
       'appCode',
       'operationId',
       'fieldErrors',
       'retryAfterSeconds',
+      if (namesSession) 'sessionId',
     });
+    final activeSessionId = details['sessionId'];
+    if (namesSession && !isWireUuid(activeSessionId)) {
+      throw const FormatException('active session');
+    }
     final code = _transportCodes[error.code]?.where(
-      (code) => code.wireCode == details['appCode'],
+      (code) => code.wireCode == appCode,
     );
     final detailsOperationId = details['operationId'];
     final retryAfterSeconds = details['retryAfterSeconds'];
@@ -65,6 +77,7 @@ AppFailure mapCallableFailure(
         retryAfterSeconds: retryAfterSeconds is int && retryAfterSeconds >= 0
             ? retryAfterSeconds
             : null,
+        activeSessionId: namesSession ? activeSessionId! as String : null,
       );
     }
   } on FormatException {

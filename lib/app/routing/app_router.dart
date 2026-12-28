@@ -17,6 +17,11 @@ import 'package:karine_app/features/auth/presentation/pages/verify_email_page.da
 import 'package:karine_app/features/home/domain/entities/home_overview.dart';
 import 'package:karine_app/features/home/presentation/controllers/home_controller.dart';
 import 'package:karine_app/features/home/presentation/pages/home_page.dart';
+import 'package:karine_app/features/practice/presentation/controllers/practice_session_controller.dart';
+import 'package:karine_app/features/practice/presentation/pages/practice_result_page.dart';
+import 'package:karine_app/features/practice/presentation/pages/practice_review_page.dart';
+import 'package:karine_app/features/practice/presentation/pages/practice_session_page.dart';
+import 'package:karine_app/features/practice/presentation/pages/practice_setup_page.dart';
 
 /// The locations each decision allows; the first one is its entry page.
 List<String> _allowedLocations(AccessStatus status) => switch (status) {
@@ -42,20 +47,29 @@ List<String> _allowedLocations(AccessStatus status) => switch (status) {
   AccessStatus.unavailable => const ['/launch'],
 };
 
-/// The two locations that carry an ID. Only an ID of the loaded overview is
-/// accepted, so a link can never name foreign or unknown data.
 String _practiceLocation(String courseId) =>
     '/practice?courseId=${Uri.encodeQueryComponent(courseId)}';
 
-String _sessionLocation(String sessionId) =>
-    '/practice/session/${Uri.encodeComponent(sessionId)}';
+String _sessionLocation(String sessionId) => '/practice/session/$sessionId';
 
-/// The replacement of a location outside the fixed list, or null when the
-/// overview allows it.
+String _resultLocation(String sessionId) =>
+    '${_sessionLocation(sessionId)}/result';
+
+String _reviewLocation(String sessionId, int questionIndex) =>
+    '${_sessionLocation(sessionId)}/review/$questionIndex';
+
+/// A session page with a UUID v4. Whose session it is, only the server says.
+final _sessionPages = RegExp(
+  r'^/practice/session/'
+  '[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}'
+  r'(?:/result|/review/[0-9])?$',
+);
+
+/// The replacement of a location outside the fixed list, or null when it is
+/// allowed. A preselected course must be one of the loaded overview.
 String? _redirectReady(Uri uri, HomeOverview? overview) {
   final location = uri.toString();
-  final sessionId = overview?.activePractice?.sessionId;
-  if (sessionId != null && location == _sessionLocation(sessionId)) {
+  if (_sessionPages.hasMatch(location)) {
     return null;
   }
   final isCourseSelection =
@@ -160,10 +174,49 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/practice/session/:id',
         name: 'ui-practice-002',
-        builder: (context, state) => _ReadyOnly(
-          builder: (context, _) => FeaturePreviewPage(
-            title: 'Soru çöz',
+        builder: (context, state) => _SessionSurface(
+          sessionId: state.pathParameters['id']!,
+          builder: (context, ref, key) => PracticeSessionPage(
+            key: ValueKey(key),
+            sessionKey: key,
+            courseNameOf: _courseNames(ref),
             onBack: () => context.go('/home'),
+            onFinished: () => context.go(_resultLocation(key.sessionId)),
+            onAccessLost: () => _recheck(ref),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/practice/session/:id/result',
+        name: 'ui-practice-003',
+        builder: (context, state) => _SessionSurface(
+          sessionId: state.pathParameters['id']!,
+          builder: (context, ref, key) => PracticeResultPage(
+            key: ValueKey(key),
+            sessionKey: key,
+            courseNameOf: _courseNames(ref),
+            onHome: () => context.go('/home'),
+            onNewSession: () => context.go('/practice'),
+            onOpenAnswer: (questionIndex) =>
+                context.go(_reviewLocation(key.sessionId, questionIndex)),
+            onStillActive: () => context.go(_sessionLocation(key.sessionId)),
+            onAccessLost: () => _recheck(ref),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/practice/session/:id/review/:questionIndex',
+        name: 'ui-practice-004',
+        builder: (context, state) => _SessionSurface(
+          sessionId: state.pathParameters['id']!,
+          builder: (context, ref, key) => PracticeReviewPage(
+            key: ValueKey(key),
+            sessionKey: key,
+            questionIndex: int.parse(state.pathParameters['questionIndex']!),
+            courseNameOf: _courseNames(ref),
+            onBack: () => context.go(_resultLocation(key.sessionId)),
+            onStillActive: () => context.go(_sessionLocation(key.sessionId)),
+            onAccessLost: () => _recheck(ref),
           ),
         ),
       ),
@@ -256,19 +309,47 @@ final class _PracticeSurface extends ConsumerWidget {
   final String? courseId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final overview = ref.watch(
-      homeControllerProvider.select((state) => state.overview),
-    );
-    final courseId = this.courseId;
-    return FeaturePreviewPage(
-      title: 'Soru çöz',
-      courseName: courseId == null
-          ? null
-          : overview?.courseById(courseId)?.name,
-    );
-  }
+  Widget build(BuildContext context, WidgetRef ref) => _ReadyOnly(
+    builder: (context, uid) => PracticeSetupPage(
+      uid: uid,
+      courseId: courseId,
+      onBack: () => context.go('/home'),
+      onOpenSession: (sessionId) => context.go(_sessionLocation(sessionId)),
+      onAccessLost: () => _recheck(ref),
+    ),
+  );
 }
+
+/// Binds a session page to the account that may see it now.
+final class _SessionSurface extends ConsumerWidget {
+  const _SessionSurface({required this.sessionId, required this.builder});
+
+  final String sessionId;
+  final Widget Function(
+    BuildContext context,
+    WidgetRef ref,
+    PracticeSessionKey key,
+  )
+  builder;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => _ReadyOnly(
+    builder: (context, uid) =>
+        builder(context, ref, (uid: uid, sessionId: sessionId)),
+  );
+}
+
+/// The course names of the overview; a session only carries the ID.
+String? Function(String courseId) _courseNames(WidgetRef ref) {
+  final overview = ref.watch(
+    homeControllerProvider.select((state) => state.overview),
+  );
+  return (courseId) => overview?.courseById(courseId)?.name;
+}
+
+/// A refusal by the server is judged again at the one central place.
+void _recheck(WidgetRef ref) =>
+    unawaited(ref.read(authControllerProvider.notifier).recheck());
 
 final class _ProfileSurface extends ConsumerWidget {
   const _ProfileSurface();

@@ -1,5 +1,11 @@
-import type { StoredRecord } from './stored-record.js';
-import { compareInstants, instantOf, isInstant, isList, requireValue } from './stored-record.js';
+import type { StoredRecord } from '../../../core/contract/stored-record.js';
+import {
+  compareInstants,
+  instantOf,
+  isInstant,
+  isList,
+  requireValue,
+} from '../../../core/contract/stored-record.js';
 
 /** Unread notifications of the owner; the exact expiry moment is expired. */
 export function countUnread(

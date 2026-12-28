@@ -7,10 +7,14 @@ final class AppFailure {
     this.operationId,
     Map<String, String> fieldErrors = const {},
     this.retryAfterSeconds,
+    this.activeSessionId,
   }) : fieldErrors = Map.unmodifiable(fieldErrors);
 
   final AppErrorCode code;
   final String? operationId;
   final Map<String, String> fieldErrors;
   final int? retryAfterSeconds;
+
+  /// The own running session; only with [AppErrorCode.activePracticeExists].
+  final String? activeSessionId;
 }

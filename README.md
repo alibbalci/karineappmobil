@@ -8,7 +8,9 @@ Geliştirme Prompt Driven Development (PDD) yaklaşımıyla yürütülür. Gerek
 
 E-posta ve şifreyle kayıt, profil oluşturma, e-posta doğrulama, giriş, oturumun korunması, şifre sıfırlama ve çıkış çalışır (PDD-AUTH-001). Uygulama gerçek Firebase SDK'larını kullanır, ancak yalnız bilgisayardaki Firebase Emulator Suite'e bağlanır; canlı bir Firebase projesi yoktur ve gerçek e-posta gönderilmez.
 
-Girişten sonra gerçek ana sayfa açılır (PDD-HOME-001): ad, ders ilerlemesi, yarım kalan çalışma, lig durumu, davet ve bildirim sayısı `getHomeOverview` fonksiyonundan gelir. Soru çözme, düello, lig, profil ve bildirim ekranları henüz yoktur; bu sekmeler geçici bir sayfa gösterir. Çıkış, Profil sekmesindedir.
+Girişten sonra gerçek ana sayfa açılır (PDD-HOME-001): ad, ders ilerlemesi, yarım kalan çalışma, lig durumu, davet ve bildirim sayısı `getHomeOverview` fonksiyonundan gelir. Düello, lig, profil ve bildirim ekranları henüz yoktur; bu sekmeler geçici bir sayfa gösterir. Çıkış, Profil sekmesindedir.
+
+Soru çöz sekmesi çevrimiçi bireysel çalışmayı açar (PDD-PRACTICE-001): ders, konu ve 5 ya da 10 soruluk hedef seçilir, cevap kilitlenince doğru şık ve onaylı açıklama görünür, oturum yarıda kalırsa ana sayfadan sürdürülür ve sonunda sonuç özetiyle salt okunur inceleme açılır. Soru seçimini, doğruluğu ve sayaçları yalnız sunucu belirler. Çevrimdışı çözme ve yapay zekâ açıklaması henüz yoktur.
 
 Uygulama yalnız debug modunda ve aşağıdaki iki `--dart-define` değeriyle açılır. Değerler eksik veya farklıysa Firebase'e bağlanmadan `StateError` verir. Fiziksel cihaz desteklenmez.
 
@@ -39,7 +41,7 @@ FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 \
 npm --prefix functions run seed:local
 ```
 
-Ana sayfada ders görmek için aynı değişkenlerle yapay ders listesi de eklenir: 5, 3 ve 0 test sorulu üç ders. Bu komut isteğe bağlıdır, yalnız eksik belgeleri oluşturur ve hesaplara dokunmaz.
+Ana sayfada ders görmek ve soru çözmek için aynı değişkenlerle yapay ders listesi de eklenir: 5, 3 ve 0 test sorulu üç ders. Bu komut isteğe bağlıdır, yalnız eksik belgeleri oluşturur ve hesaplara dokunmaz.
 
 ```sh
 GCLOUD_PROJECT=demo-karine-test \
@@ -73,7 +75,7 @@ flutter build ios --simulator --debug --no-pub --dart-define=APP_ENV=local --dar
 
 - `check_flutter.sh`: sürüm ve lock kontrolü, format, analiz, mimari kontrolü, Flutter testleri ve domain/core için %80 coverage sınırı.
 - `check_backend.sh`: temiz `npm ci`, tip kontrolü, lint, birim testleri (%80 sınırı) ve derleme.
-- `check_emulator.sh`: kural ve callable testleri; cihaz kimliği verilirse hesap ve ana sayfa uçtan uca testleri, her biri boş emülatörlerle, o cihazda çalışır.
+- `check_emulator.sh`: kural ve callable testleri; cihaz kimliği verilirse hesap, ana sayfa ve soru çözme uçtan uca testleri, her biri boş emülatörlerle, o cihazda çalışır.
 
 CI aynı scriptleri kullanır. Android uçtan uca testleri CI'da gerçek bir Android emülatöründe, iOS testleri yerelde macOS üzerinde çalışır.
 

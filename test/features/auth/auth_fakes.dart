@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:karine_app/app/app.dart';
 import 'package:karine_app/app/di/auth_providers.dart';
 import 'package:karine_app/app/di/home_providers.dart';
+import 'package:karine_app/app/di/practice_providers.dart';
 import 'package:karine_app/app/routing/app_router.dart';
 import 'package:karine_app/core/errors/app_error_code.dart';
 import 'package:karine_app/core/errors/app_failure.dart';
@@ -20,6 +21,7 @@ import 'package:karine_app/features/auth/domain/repositories/auth_repository.dar
 import 'package:karine_app/features/auth/domain/usecases/verification_cooldown.dart';
 
 import '../home/home_fakes.dart';
+import '../practice/practice_fakes.dart';
 
 /// The fixed test time T0 of PDD-08 3.1.
 final t0 = DateTime.utc(2026, 1, 15, 9);
@@ -214,6 +216,7 @@ final class AppHarness {
   final FakeAuthRepository repository;
   final FakeCooldownStore store;
   final home = FakeHomeRepository();
+  final practice = FakePracticeRepository();
   DateTime now = t0;
   int _operations = 0;
 
@@ -237,6 +240,7 @@ final class AppHarness {
         overrides: [
           authRepositoryProvider.overrideWithValue(repository),
           homeRepositoryProvider.overrideWithValue(home),
+          practiceRepositoryProvider.overrideWithValue(practice),
           verificationCooldownStoreProvider.overrideWithValue(store),
           clockProvider.overrideWithValue(() => now),
           operationIdProvider.overrideWithValue(
