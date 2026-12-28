@@ -20,6 +20,14 @@ final class HomeOverview {
   final List<HomeCourse> courses;
   final LeagueCard leagueCard;
 
+  HomeOverview withUnreadCount(int unreadNotificationCount) => HomeOverview(
+    firstName: firstName,
+    unreadNotificationCount: unreadNotificationCount,
+    activePractice: activePractice,
+    courses: courses,
+    leagueCard: leagueCard,
+  );
+
   HomeCourse? courseById(String courseId) {
     for (final course in courses) {
       if (course.courseId == courseId) {

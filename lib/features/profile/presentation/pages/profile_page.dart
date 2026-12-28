@@ -12,6 +12,10 @@ import 'package:karine_app/features/profile/presentation/widgets/profile_parts.d
 import 'package:karine_app/features/profile/presentation/widgets/title_path.dart';
 import 'package:karine_app/shared/theme/karine_colors.dart';
 import 'package:karine_app/shared/widgets/light_surfaces.dart';
+import 'package:karine_app/shared/widgets/scroll_into_view.dart';
+
+/// The parts of the page that a notification may lead to.
+enum ProfileSection { titles, badges }
 
 /// UI-PROFILE-001. The router supplies the verified [uid], the navigation and
 /// the way to sign out.
@@ -26,6 +30,7 @@ final class ProfilePage extends ConsumerWidget {
     required this.onOpenStatistics,
     required this.onOpenPracticeHistory,
     required this.onOpenDuelHistory,
+    this.focus,
   });
 
   final String uid;
@@ -36,6 +41,9 @@ final class ProfilePage extends ConsumerWidget {
   final VoidCallback onOpenStatistics;
   final VoidCallback onOpenPracticeHistory;
   final VoidCallback onOpenDuelHistory;
+
+  /// Brought into view once its content is there; null keeps the top.
+  final ProfileSection? focus;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => ProfileFrame(
@@ -87,9 +95,17 @@ final class ProfilePage extends ConsumerWidget {
           ),
         ),
         _StreakCard(overview: overview),
-        const LightHeading('Unvan yolculuğu'),
+        ScrollIntoView(
+          isTarget: focus == ProfileSection.titles,
+          child: const LightHeading('Unvan yolculuğu'),
+        ),
         TitlePath(progress: overview.titleProgress),
-        const LightHeading('Rozetler'),
+        ScrollIntoView(
+          isTarget:
+              focus == ProfileSection.badges &&
+              state.achievements.value != null,
+          child: const LightHeading('Rozetler'),
+        ),
         BadgeShowcase(
           achievements: state.achievements,
           onRetry: () => unawaited(

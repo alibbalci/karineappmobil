@@ -74,6 +74,26 @@ void main() {
     expect(state().failure, isNull);
   });
 
+  test('takes over a newer unread count of the same account', () async {
+    await controller().load('uid-a');
+    controller().applyUnreadCount('uid-a', 7);
+    expect(state().overview?.unreadNotificationCount, 7);
+    controller().applyUnreadCount('uid-b', 1);
+    expect(state().overview?.unreadNotificationCount, 7);
+
+    // A summary that was asked for before the change must not undo it.
+    final gate = repository.gate = Completer();
+    final refresh = controller().refresh();
+    controller().applyUnreadCount('uid-a', 6);
+    gate.complete(Success(overviewOf(unread: 7)));
+    await refresh;
+    expect(state().overview?.unreadNotificationCount, 6);
+    repository.gate = null;
+    repository.result = Success(overviewOf(unread: 2));
+    await controller().refresh();
+    expect(state().overview?.unreadNotificationCount, 2);
+  });
+
   // UI-HOME-TC-012, TC-HOME-021/023
   test('invents nothing without a connection', () async {
     repository.result = _failed(AppErrorCode.networkUnavailable);

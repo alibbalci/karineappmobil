@@ -10,6 +10,7 @@ import 'package:karine_app/shared/theme/karine_colors.dart';
 import 'package:karine_app/shared/widgets/dark_feedback.dart';
 import 'package:karine_app/shared/widgets/dark_frame.dart';
 import 'package:karine_app/shared/widgets/dark_surfaces.dart';
+import 'package:karine_app/shared/widgets/scroll_into_view.dart';
 
 /// UI-LEAGUE-002. The router gives every [uid] its own widget key.
 final class LeagueHistoryPage extends ConsumerStatefulWidget {
@@ -18,11 +19,18 @@ final class LeagueHistoryPage extends ConsumerStatefulWidget {
     required this.uid,
     required this.onBack,
     required this.onAccessLost,
+    this.focusedSeasonId,
+    this.onFocusMissing,
   });
 
   final String uid;
   final VoidCallback onBack;
   final VoidCallback onAccessLost;
+
+  /// The week a notification is about, or null. It is shown marked, or
+  /// [onFocusMissing] is called when the newest weeks do not have it.
+  final String? focusedSeasonId;
+  final VoidCallback? onFocusMissing;
 
   @override
   ConsumerState<LeagueHistoryPage> createState() => _LeagueHistoryPageState();
@@ -48,6 +56,14 @@ final class _LeagueHistoryPageState extends ConsumerState<LeagueHistoryPage> {
     ref.listen(provider.select((state) => state.isAccessLost), (_, isLost) {
       if (isLost) {
         widget.onAccessLost();
+      }
+    });
+    ref.listen(provider.select((state) => state.history), (_, history) {
+      final focused = widget.focusedSeasonId;
+      if (history != null &&
+          focused != null &&
+          history.items.every((item) => item.season.seasonId != focused)) {
+        widget.onFocusMissing?.call();
       }
     });
     final state = ref.watch(provider);
@@ -85,7 +101,10 @@ final class _LeagueHistoryPageState extends ConsumerState<LeagueHistoryPage> {
           ),
         ),
       for (final item in history.items) ...[
-        _SeasonCard(item: item),
+        if (item.season.seasonId == widget.focusedSeasonId)
+          ScrollIntoView(child: _SeasonCard(item: item, isFocused: true))
+        else
+          _SeasonCard(item: item),
         const SizedBox(height: 12),
       ],
       if (state.failure != null) ...[
@@ -108,9 +127,10 @@ final class _LeagueHistoryPageState extends ConsumerState<LeagueHistoryPage> {
 }
 
 final class _SeasonCard extends StatelessWidget {
-  const _SeasonCard({required this.item});
+  const _SeasonCard({required this.item, this.isFocused = false});
 
   final LeagueHistoryItem item;
+  final bool isFocused;
 
   @override
   Widget build(BuildContext context) {
@@ -124,6 +144,7 @@ final class _SeasonCard extends StatelessWidget {
     return DarkCard(
       radius: 19,
       padding: const EdgeInsets.all(14),
+      isHighlighted: isFocused,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

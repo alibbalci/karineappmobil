@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:karine_app/app/routing/feature_preview_page.dart';
+import 'package:karine_app/app/di/notification_providers.dart';
 import 'package:karine_app/app/routing/main_shell.dart';
 import 'package:karine_app/app/routing/running_work_panel.dart';
 import 'package:karine_app/features/auth/domain/usecases/resolve_access.dart';
@@ -32,6 +32,10 @@ import 'package:karine_app/features/home/presentation/pages/home_page.dart';
 import 'package:karine_app/features/league/presentation/controllers/league_controller.dart';
 import 'package:karine_app/features/league/presentation/pages/league_history_page.dart';
 import 'package:karine_app/features/league/presentation/pages/league_page.dart';
+import 'package:karine_app/features/notifications/domain/entities/app_notification.dart';
+import 'package:karine_app/features/notifications/presentation/controllers/notification_controller.dart';
+import 'package:karine_app/features/notifications/presentation/pages/announcement_page.dart';
+import 'package:karine_app/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:karine_app/features/practice/presentation/controllers/practice_session_controller.dart';
 import 'package:karine_app/features/practice/presentation/pages/practice_history_page.dart';
 import 'package:karine_app/features/practice/presentation/pages/practice_result_page.dart';
@@ -63,7 +67,7 @@ List<String> _allowedLocations(AccessStatus status) => switch (status) {
     _duelHistoryLocation,
     _settingsLocation,
     _editProfileLocation,
-    '/notifications',
+    _notificationsLocation,
   ],
   AccessStatus.loading ||
   AccessStatus.accountSuspended ||
@@ -84,6 +88,14 @@ const _practiceHistoryLocation = '/profile/practice-history';
 const _duelHistoryLocation = '/profile/duel-history';
 const _settingsLocation = '/profile/settings';
 const _editProfileLocation = '/profile/edit';
+const _notificationsLocation = '/notifications';
+
+/// What a page opened from a notification points at. Nothing else that a
+/// location carries as its extra is ever used.
+const _titlesFocus = 'titles';
+const _badgesFocus = 'badges';
+const _expiredInviteNotice = 'expired-invite';
+final _weekFocus = RegExp(r'^\d{4}-\d{2}-\d{2}$');
 
 String _practiceLocation(String courseId) =>
     '/practice?courseId=${Uri.encodeQueryComponent(courseId)}';
@@ -95,6 +107,11 @@ String _resultLocation(String sessionId) =>
 
 String _reviewLocation(String sessionId, int questionIndex) =>
     '${_sessionLocation(sessionId)}/review/$questionIndex';
+
+String _announcementLocation(String notificationId) =>
+    '$_notificationsLocation/$notificationId';
+
+final _announcementPage = RegExp('^$_notificationsLocation/([0-9a-f]{64})\$');
 
 String _duelLocation(String duelId) => '/duel/$duelId';
 
@@ -145,6 +162,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           (_allowsRunningWork(access.status) &&
               _workPages.hasMatch(location))) {
         return null;
+      }
+      if (access.status == AccessStatus.ready) {
+        // Only an announcement of the loaded own list has a page.
+        if (_announcementPage.firstMatch(location) case final match?) {
+          final list = ref.read(notificationControllerProvider);
+          final now = ref.read(notificationClockProvider)();
+          return list.uid == access.session?.uid &&
+                  list.announcementAt(match[1]!, now) != null
+              ? null
+              : _notificationsLocation;
+        }
       }
       final home = ref.read(homeControllerProvider);
       return access.status == AccessStatus.ready
@@ -199,29 +227,60 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             '/duel',
             'ui-duel-001',
             (state) => _DuelLobbySurface(
+              notice: state.extra == _expiredInviteNotice
+                  ? 'Bu davetin süresi doldu.'
+                  : null,
               mode: state.uri.queryParameters['mode'] == 'ranked'
                   ? DuelType.ranked
                   : DuelType.friendly,
             ),
           ),
           _tab('/league', 'ui-league-001', (_) => const _LeagueSurface()),
-          _tab('/profile', 'ui-profile-001', (_) => const _ProfileSurface()),
+          _tab('/profile', 'ui-profile-001', (state) {
+            return _ProfileSurface(
+              focus: switch (state.extra) {
+                _titlesFocus => ProfileSection.titles,
+                _badgesFocus => ProfileSection.badges,
+                _ => null,
+              },
+            );
+          }),
         ],
       ),
       GoRoute(
-        path: '/notifications',
+        path: _notificationsLocation,
         name: 'ui-notif-001',
         builder: (context, state) => _ReadyOnly(
-          builder: (context, _) => FeaturePreviewPage(
-            title: 'Bildirimler',
+          builder: (context, uid) => NotificationsPage(
+            key: ValueKey(uid),
+            uid: uid,
             onBack: () => context.go('/home'),
+            onOpen: (notification, target) =>
+                _openTarget(context, notification, target),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: _announcementLocation(':id'),
+        name: 'ui-notif-002',
+        builder: (context, state) => _ReadyOnly(
+          builder: (context, uid) => AnnouncementPage(
+            key: ValueKey((uid, state.pathParameters['id'])),
+            uid: uid,
+            notificationId: state.pathParameters['id']!,
+            onBack: () => context.go(_notificationsLocation),
           ),
         ),
       ),
       GoRoute(
         path: _leagueHistoryLocation,
         name: 'ui-league-002',
-        builder: (context, state) => const _LeagueHistorySurface(),
+        builder: (context, state) => _LeagueHistorySurface(
+          focusedSeasonId: switch (state.extra) {
+            final String week when _weekFocus.hasMatch(week) => week,
+            _ => null,
+          },
+        ),
       ),
       _profilePage(_statisticsLocation, 'ui-profile-002', (context, _, uid, _) {
         return StatisticsPage(
@@ -450,7 +509,21 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ref.read(homeControllerProvider.notifier).clear();
     ref.read(leagueControllerProvider.notifier).clear();
     ref.read(profileControllerProvider.notifier).clear();
+    ref.read(notificationControllerProvider.notifier).clear();
   });
+  // Home shows the count that the server gave with the last change.
+  ref.listen(
+    notificationControllerProvider.select(
+      (state) => (state.uid, state.page?.unreadCount),
+    ),
+    (_, next) {
+      if (next case (final uid?, final unreadCount?)) {
+        ref
+            .read(homeControllerProvider.notifier)
+            .applyUnreadCount(uid, unreadCount);
+      }
+    },
+  );
   // Home only reads. When the server says there that this week's membership
   // is missing, it is asked for once, and a new one refreshes Home.
   ref.listen(homeControllerProvider, (previous, home) {
@@ -494,6 +567,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ..listen(
       profileControllerProvider.select((state) => state.isAccessLost),
       recheck,
+    )
+    ..listen(
+      notificationControllerProvider.select((state) => state.isAccessLost),
+      recheck,
     );
   ref.onDispose(router.dispose);
   return router;
@@ -501,6 +578,36 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
 bool _isMembershipMissing(HomeState home) =>
     home.overview?.leagueCard.state == LeagueCardState.pendingMembership;
+
+/// Opens the fixed page of a target that the server has just allowed. That
+/// page asks for its own access again.
+void _openTarget(
+  BuildContext context,
+  AppNotification notification,
+  NotificationTarget target,
+) {
+  switch (target) {
+    case DuelTarget(:final duelId):
+      context.go(
+        notification.kind == NotificationKind.duelResult
+            ? _duelResultLocation(duelId)
+            : _duelLocation(duelId),
+        extra: _notificationsLocation,
+      );
+    case ExpiredInviteTarget():
+      context.go('/duel', extra: _expiredInviteNotice);
+    case LeagueWeekTarget(:final seasonId):
+      context.go(_leagueHistoryLocation, extra: seasonId);
+    case TitlesTarget():
+      context.go('/profile', extra: _titlesFocus);
+    case BadgesTarget():
+      context.go('/profile', extra: _badgesFocus);
+    case AnnouncementTarget():
+      context.go(_announcementLocation(notification.notificationId));
+    case UnavailableTarget():
+      break;
+  }
+}
 
 /// The launch frame while access is resolved, or the reason it is blocked.
 final class _LaunchSurface extends ConsumerWidget {
@@ -569,7 +676,7 @@ final class _HomeSurface extends StatelessWidget {
   Widget build(BuildContext context) => _ReadyOnly(
     builder: (context, uid) => HomePage(
       uid: uid,
-      onOpenNotifications: () => context.go('/notifications'),
+      onOpenNotifications: () => context.go(_notificationsLocation),
       onOpenDuel: () => context.go('/duel'),
       onOpenPractice: () => context.go('/practice'),
       onOpenCourse: (courseId) => context.go(_practiceLocation(courseId)),
@@ -597,9 +704,10 @@ final class _PracticeSurface extends ConsumerWidget {
 }
 
 final class _DuelLobbySurface extends ConsumerWidget {
-  const _DuelLobbySurface({required this.mode});
+  const _DuelLobbySurface({required this.mode, required this.notice});
 
   final DuelType mode;
+  final String? notice;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => _ReadyOnly(
@@ -607,6 +715,7 @@ final class _DuelLobbySurface extends ConsumerWidget {
       key: ValueKey(uid),
       uid: uid,
       initialMode: mode,
+      notice: notice,
       onOpenDuel: (duelId) => context.go(_duelLocation(duelId)),
       onOpenQueue: () => context.go(_queueLocation),
       onOpenResult: (duelId) => context.go(_duelResultLocation(duelId)),
@@ -633,14 +742,21 @@ final class _LeagueSurface extends ConsumerWidget {
 }
 
 final class _LeagueHistorySurface extends ConsumerWidget {
-  const _LeagueHistorySurface();
+  const _LeagueHistorySurface({required this.focusedSeasonId});
+
+  /// The week that a notification has led to, or null.
+  final String? focusedSeasonId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => _ReadyOnly(
     builder: (context, uid) => LeagueHistoryPage(
       key: ValueKey(uid),
       uid: uid,
-      onBack: () => context.go('/league'),
+      focusedSeasonId: focusedSeasonId,
+      onFocusMissing: () => context.go('/league'),
+      onBack: () => context.go(
+        focusedSeasonId == null ? '/league' : _notificationsLocation,
+      ),
       onAccessLost: () => _recheck(ref),
     ),
   );
@@ -656,7 +772,7 @@ final class _WorkScope {
 
   final bool isMaintenance;
 
-  /// The history page this work was opened from, or null.
+  /// The history or the notifications this work was opened from, or null.
   final String? history;
 
   /// The course names of the overview; a record only carries the ID.
@@ -671,6 +787,8 @@ final class _WorkScope {
       ? 'Geri dön'
       : history == null
       ? usual
+      : history == _notificationsLocation
+      ? 'Bildirimlere dön'
       : 'Geçmişe dön';
 
   /// Opens another page of the same work, which still leads back there.
@@ -694,7 +812,7 @@ GoRoute _practicePage(
   path: '/practice/session/:id$path',
   name: name,
   builder: (context, state) => _WorkOnly(
-    history: _historyOf(state, _practiceHistoryLocation),
+    history: _originOf(state, const [_practiceHistoryLocation]),
     builder: (context, ref, uid, work) => builder(
       context,
       ref,
@@ -710,7 +828,10 @@ GoRoute _duelPage(String path, String name, _WorkBuilder<DuelKey> builder) =>
       path: '/duel/:id$path',
       name: name,
       builder: (context, state) => _WorkOnly(
-        history: _historyOf(state, _duelHistoryLocation),
+        history: _originOf(state, const [
+          _duelHistoryLocation,
+          _notificationsLocation,
+        ]),
         builder: (context, ref, uid, work) => builder(
           context,
           ref,
@@ -763,9 +884,9 @@ final class _WorkOnly extends ConsumerWidget {
 void _recheck(WidgetRef ref) =>
     unawaited(ref.read(authControllerProvider.notifier).recheck());
 
-/// [history] when this page was opened from there.
-String? _historyOf(GoRouterState state, String history) =>
-    state.extra == history ? history : null;
+/// The one of [origins] that this page was opened from, or null.
+String? _originOf(GoRouterState state, List<String> origins) =>
+    origins.where((origin) => origin == state.extra).firstOrNull;
 
 /// The course names of the account's own overviews; a record only carries the
 /// ID. The profile also knows archived courses.
@@ -823,7 +944,9 @@ SignOutButton _signOutButton(WidgetRef ref) {
 }
 
 final class _ProfileSurface extends ConsumerWidget {
-  const _ProfileSurface();
+  const _ProfileSurface({required this.focus});
+
+  final ProfileSection? focus;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -832,6 +955,7 @@ final class _ProfileSurface extends ConsumerWidget {
       builder: (context, uid) => ProfilePage(
         key: ValueKey(uid),
         uid: uid,
+        focus: focus,
         signOut: signOut,
         onOpenSettings: () => context.go(_settingsLocation),
         onEdit: () => context.go(_editProfileLocation, extra: '/profile'),

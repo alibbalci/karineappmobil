@@ -12,12 +12,16 @@ final class DarkCard extends StatelessWidget {
     this.onTap,
     this.radius = 20,
     this.padding = const EdgeInsets.all(16),
+    this.isHighlighted = false,
   });
 
   final Widget child;
   final VoidCallback? onTap;
   final double radius;
   final EdgeInsets padding;
+
+  /// Marks the one card that the viewer was led to.
+  final bool isHighlighted;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -27,7 +31,9 @@ final class DarkCard extends StatelessWidget {
       color: KarineColors.darkSurface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(radius),
-        side: const BorderSide(color: KarineColors.darkOutline),
+        side: isHighlighted
+            ? const BorderSide(color: KarineColors.peach, width: 2)
+            : const BorderSide(color: KarineColors.darkOutline),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

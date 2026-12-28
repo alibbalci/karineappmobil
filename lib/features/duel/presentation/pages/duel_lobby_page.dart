@@ -28,6 +28,7 @@ final class DuelLobbyPage extends ConsumerStatefulWidget {
     required this.onOpenResult,
     required this.onMembershipPending,
     required this.onAccessLost,
+    this.notice,
   });
 
   final String uid;
@@ -41,6 +42,9 @@ final class DuelLobbyPage extends ConsumerStatefulWidget {
   /// Called when this week's league group does not exist yet.
   final VoidCallback onMembershipPending;
   final VoidCallback onAccessLost;
+
+  /// Why the viewer was brought here instead of to one duel, or null.
+  final String? notice;
 
   @override
   ConsumerState<DuelLobbyPage> createState() => _DuelLobbyPageState();
@@ -100,6 +104,20 @@ final class _DuelLobbyPageState extends ConsumerState<DuelLobbyPage> {
   }
 
   Widget _content(BuildContext context, DuelLobbyState state) {
+    final notice = widget.notice;
+    return notice == null
+        ? _lobby(context, state)
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DarkNotice(text: notice),
+              const SizedBox(height: 16),
+              _lobby(context, state),
+            ],
+          );
+  }
+
+  Widget _lobby(BuildContext context, DuelLobbyState state) {
     final lobby = state.lobby;
     if (lobby == null) {
       return state.failure == null || state.isLoading
