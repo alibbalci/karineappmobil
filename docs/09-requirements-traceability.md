@@ -16,8 +16,8 @@ Her FR/BR, gelecekte PDD görev kimliği, kesin TC kimliği, test dosyası ve PR
 | [Soru Çözümü](modules/practice.md) | FR-PRACTICE-001–FR-PRACTICE-009 | BR-PRACTICE-001–BR-PRACTICE-026 | TC-PRACTICE-001–TC-PRACTICE-034 | Kısmi uygulama (çevrimiçi); kanıt ve açık kalanlar PDD-PRACTICE-001 bölümünde |
 | [Hukuk Düellosu](modules/duel.md) | FR-DUEL-001–FR-DUEL-012 | BR-DUEL-001–BR-DUEL-046 | TC-DUEL-001–TC-DUEL-046 | Kısmi uygulama (arkadaş ve lig düellosu); kanıt ve açık kalanlar PDD-DUEL-001 ve PDD-LEAGUE-001 bölümlerinde |
 | [Lig Sistemi](modules/league.md) | FR-LEAGUE-001–FR-LEAGUE-004 | BR-LEAGUE-001–BR-LEAGUE-018 | TC-LEAGUE-001–TC-LEAGUE-021 | Yerel uygulama; kanıt ve açık kalanlar PDD-LEAGUE-001 bölümünde |
-| [Profil ve İstatistikler](modules/profile.md) | FR-PROFILE-001–FR-PROFILE-010 | BR-PROFILE-001–BR-PROFILE-016 | TC-PROFILE-001–TC-PROFILE-016 | Taslak; uygulama ve test çalıştırması yok |
-| [Unvan ve Rozetler](modules/achievements.md) | FR-ACH-001–FR-ACH-003 | BR-ACH-001–BR-ACH-010 | TC-ACH-001–TC-ACH-017 | Taslak; uygulama ve test çalıştırması yok |
+| [Profil ve İstatistikler](modules/profile.md) | FR-PROFILE-001–FR-PROFILE-010 | BR-PROFILE-001–BR-PROFILE-016 | TC-PROFILE-001–TC-PROFILE-016 | Kısmi uygulama (avatar ve hesap silme yok); kanıt ve açık kalanlar PDD-PROFILE-001 bölümünde |
+| [Unvan ve Rozetler](modules/achievements.md) | FR-ACH-001–FR-ACH-003 | BR-ACH-001–BR-ACH-010 | TC-ACH-001–TC-ACH-017 | Yerel uygulama; kanıt ve açık kalanlar PDD-PROFILE-001 bölümünde |
 | [AI Destekli Açıklama](modules/ai-explanation.md) | FR-AI-001–FR-AI-002 | BR-AI-001–BR-AI-019 | TC-AI-001–TC-AI-015 | Taslak; uygulama ve test çalıştırması yok |
 | [Bildirimler](modules/notifications.md) | FR-NOTIF-001–FR-NOTIF-006 | BR-NOTIF-001–BR-NOTIF-009 | TC-NOTIF-001–TC-NOTIF-019 | Taslak; uygulama ve test çalıştırması yok |
 | [Sistem Durumları ve İçerik Bildirimi](modules/system-states.md) | FR-SYSTEM-001–FR-SYSTEM-010 | BR-SYSTEM-001–BR-SYSTEM-011 | TC-SYSTEM-001–TC-SYSTEM-014 | Taslak; uygulama ve test çalıştırması yok |
@@ -314,5 +314,35 @@ Aşağıdakiler bu görevle kapanmaz:
 - Hesap silme çalışanının lig üyeliğini düzenlemesi NOT RUN; lig silinmiş hesabın kaydını hazır veriyle korur.
 - Gerçek dev Firebase projesi, Firestore indekslerinin buluta kurulumu, anlık bildirim, App Check ve üretim p95 süresi NOT RUN.
 - Unvan, rozet ve profil istatistik ekranı yoktur; yalnız sunucu sayaçları yazılır.
+
+Test edilen SHA, komutlar, exit code, sayılar, coverage, CI bağlantısı ve simülatör görüntüleri görev PR'ının açıklamasındadır.
+
+## PDD-PROFILE-001 — Profil, istatistikler, unvan ve rozetler
+
+[Görev promptu](prompts/profile/01-profile-achievements.md) v1.0, proje sahibinin 28 Aralık 2026 tarihli yürütme talimatıyla `feature/profile-achievements` branch'inde uygulandı. Bütün kanıt yerel `demo-karine-test` emülatörlerine ve sentetik veriye aittir. Bu bölüm PDD-LEAGUE-001 bölümünde açık bırakılan unvan, rozet ve istatistik satırını kapsar.
+
+| İlgili test ID | Test dosyası | Kapsam | Koşum |
+|---|---|---|---|
+| TC-ACH-001–017; API-ACH ilgili satırlar | `functions/test/unit/achievements.test.ts` | Altı rozetin koşulu ve ilerlemesi, 100/500/1000 unvan sınırları, geri alınmayan unvan ve rozet, tekrar eden olayda tek ödül ve tek bildirim, eski sonuçlardan ekleme ve tekrarı | PASS |
+| TC-PROFILE-001–016 (avatar dışı); API-PROFILE ilgili satırlar | `functions/test/unit/profile.test.ts` | Yalnız kendi hesabı, ayrı bireysel, arkadaş ve lig sayıları, sıfır paydada boş oran, arşivlenen ders, İstanbul gününe göre seri, ad kuralları, yasak alanların reddi, aynı işlem kimliğinin tekrarı | PASS |
+| Aynı ID'lerin puan ve sonuç bağları | `functions/test/unit/practice.test.ts`, `duel.test.ts`, `league_ranked.test.ts`, `league.test.ts` | Ödülün cevap, karar ve hafta kapanışıyla aynı işlemde yazılması; süren düellonun doğrularının erken görünmemesi | PASS |
+| API-PROFILE, API-ACH; eşzamanlı ödül | `functions/test/integration/profile.test.ts`, `functions/test/integration/duel.test.ts` | Gerçek SDK ve Firestore: hesaplar arası gizlilik, ad değişikliği ve tekrarı, aynı anda biten işlemde tek rozet ve bildirim | PASS (emülatör) |
+| SEC-RULES ilgili satırlar | `functions/test/rules/profile.rules.test.ts` | Özel profil, istatistik ve rozet kayıtları istemciden yazılamaz; başkasınınki okunamaz | PASS (emülatör) |
+| API-PROFILE, API-ACH sözleşmesi (istemci) | `test/features/profile/data/profile_dto_test.dart` | Eksik, fazla veya çelişkili alan reddedilir; hiçbir değer varsayılmaz | PASS |
+| UI-PROFILE-TC-002/010/015 | `test/features/profile/profile_controller_test.dart` | Tek istek, rozetlerin ayrı hatası, hesap değişiminde geç yanıtın atılması, sonucu bilinmeyen kaydın aynı işlem kimliğiyle tekrarı, eski yanıtın yeni adı ezmemesi | PASS |
+| UI-PROFILE-TC-001/003/004/010/015/016/019/020 | `test/features/profile/profile_pages_test.dart` | Gerçek sayılar, sahte %0 olmaması, üç ayrı bölüm, rozet ayrıntısı, çıkış ve kaydedilmemiş değişiklik onayı, 320 dp ve 2.0 yazı, dokunma alanı ve kontrast | PASS |
+| UI-PROFILE-TC-012–014 | `test/features/practice/practice_history_test.dart`, `test/features/duel/duel_history_test.dart` | Tamamlanan, yarım kalan ve iptal edilen kayıtlar, hükmen sonuç, silinmiş rakip, sayfalama ve yineleme, sonuçtan geçmişe dönüş | PASS |
+| UI rotaları | `test/app/app_router_test.dart` | Altı profil rotasının kesin listesi, yetkisiz ve bozuk bağlantı, hesap değişimi, uygulamaya dönüşte yenileme | PASS |
+| FR-PROFILE-001–009, FR-ACH-001–003 | `integration_test/profile_flow_test.dart`: `profile and achievements on the local emulators` | İki yeni hesap; sıfırdan başlama, gerçek soru çözümü, İlk Dosya, geçmişten sonuç, ad değişikliği, ikinci hesapta yalıtım | sonuç görev PR'ında (iOS simülatörü ve CI Android emülatörü) |
+| Önceki akışlar | `integration_test/` altındaki diğer beş dosya | Çıkış artık onay ister; beklentiler gevşetilmedi | sonuç görev PR'ında (CI Android emülatörü) |
+| NFR-028 (kısmi)/030–032/035/036 | `scripts/check_*.sh`, `scripts/check_*.dart`, `scripts/check_docs.py`, `scripts/test_check_docs.py`, CI | Yeni yollar, katman kuralları, `--suite profile`, altı uçtan uca test | sonuç görev PR'ında |
+
+Aşağıdakiler bu görevle kapanmaz:
+
+- Avatar yükleme ve hesap silme NOT RUN; ekranda yalnız "Yakında" yazar.
+- UI-PROFILE bildirimden dönüş ve FCM NOT RUN; bildirim ekranı yoktur. Unvan ve rozet bildirimlerinin kayıtları oluşur.
+- PDD-11 12.7: geri çekilen sorunun kazanılmış sayaçlarını düzelten yayın akışı bu repoda yoktur; yalnız verilmiş unvan ve rozetin geri alınmadığı denendi.
+- Çevrimdışı ad değişikliği ve kalıcı çevrimdışı kayıt yoktur; yalnız aynı hesabın bellekteki son verisi uyarıyla gösterilir.
+- Gerçek dev Firebase projesi, indekslerin buluta kurulumu, üretim verisinde geçmişten ödül ekleme ve p95 süresi NOT RUN.
 
 Test edilen SHA, komutlar, exit code, sayılar, coverage, CI bağlantısı ve simülatör görüntüleri görev PR'ının açıklamasındadır.
