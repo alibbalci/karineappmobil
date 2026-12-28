@@ -115,6 +115,7 @@ void main() {
     await waitFor(tester, find.byType(DuelWaitPage));
     expect(find.textContaining('doğru'), findsNothing);
     expect(await emulator.list('league_point_events'), isEmpty);
+    await goBack(tester, DuelLobbyPage);
 
     // Ada finds the running duel in the lobby and wins it.
     await switchTo(tester, ada);
