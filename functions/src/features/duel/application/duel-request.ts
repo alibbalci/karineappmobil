@@ -1,7 +1,7 @@
 import type { MaintenanceMode } from '../../../core/auth/client-access.js';
 import { assertClientAccess, isUnderMaintenance } from '../../../core/auth/client-access.js';
 import type { VerifiedIdentity } from '../../../core/auth/verified-identity.js';
-import type { DocumentWrite } from '../../../core/contract/operation-record.js';
+import type { DocumentWrite, ResultMeta } from '../../../core/contract/operation-record.js';
 import {
   replayedResource,
   requestedOperation,
@@ -81,29 +81,31 @@ export function runCountedRead<TInput, TData>(
 
 export interface DuelOperation<TInput> {
   readonly functionName: string;
+  readonly resourceType?: 'DUEL' | 'RANKED_REQUEST';
   readonly maintenanceOf: MaintenanceRule<TInput>;
 }
 
 export interface DuelEffect<TData> {
-  readonly duelId: string;
+  /** The duel, or the ranked request, that the operation is about. */
+  readonly resourceId: string;
   /** False when the move was refused; a refusal is not a finished operation. */
   readonly isAccepted: boolean;
   /** Fixed safe values only; never an answer or its key. */
-  readonly resultMeta: Readonly<Record<string, number>>;
+  readonly resultMeta: ResultMeta;
   readonly writes: readonly DocumentWrite[];
   readonly respond: () => TData;
 }
 
 /**
  * Runs a mutation once per operation ID (PDD-04 10.8). A repeated request
- * only reads the current duel through `replay`, with every guard again.
+ * only reads the current state through `replay`, with every guard again.
  */
 export function runMutation<TInput extends JsonObject, TData>(
   { store, identity, clock }: DuelContext,
-  { functionName, maintenanceOf }: DuelOperation<TInput>,
+  { functionName, maintenanceOf, resourceType = 'DUEL' }: DuelOperation<TInput>,
   parse: () => DuelRequest<TInput>,
-  perform: (scope: DuelScope<TInput>) => Promise<DuelEffect<TData>>,
-  replay: (scope: DuelScope<TInput>, duelId: string) => Promise<TData>,
+  perform: (scope: DuelScope<TInput>, operationId: string) => Promise<DuelEffect<TData>>,
+  replay: (scope: DuelScope<TInput>, resourceId: string) => Promise<TData>,
 ): Promise<TData> {
   return store.write(async (reader): Promise<Commit<TData>> => {
     const { scope, operationId } = await openScope(reader, identity, parse, maintenanceOf);
@@ -113,8 +115,9 @@ export function runMutation<TInput extends JsonObject, TData>(
       const result = await replay(scope, replayedId);
       return { writes: [], respond: () => result };
     }
-    const { duelId, isAccepted, resultMeta, writes, respond } = await perform(scope);
-    const resource = { type: 'DUEL', id: duelId, meta: resultMeta } as const;
+    const effect = await perform(scope, operation.operationId);
+    const { resourceId, isAccepted, resultMeta, writes, respond } = effect;
+    const resource = { type: resourceType, id: resourceId, meta: resultMeta };
     return {
       writes: isAccepted ? [...writes, succeededOperation(operation, resource, clock())] : writes,
       respond,

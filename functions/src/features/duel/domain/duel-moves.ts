@@ -7,6 +7,7 @@ import {
   COMPLETION_MS,
   contentAt,
   deadlineOf,
+  isOverdue,
   lockSeat,
   recipientOf,
   seatOf,
@@ -30,6 +31,13 @@ function refusalOf({ cancellationReason }: DuelRecord): AppError {
       return new AppError('CONTENT_WITHDRAWN');
     default:
       return new AppError('INVALID_STATE');
+  }
+}
+
+/** A ranked duel can never be accepted, rejected or withdrawn. */
+export function requireInvitation(duel: DuelRecord): void {
+  if (duel.type !== 'FRIENDLY') {
+    throw new AppError('INVALID_STATE');
   }
 }
 
@@ -86,6 +94,10 @@ export function openQuestion(
 ): DuelBoard {
   const seat = seatOf(board, uid);
   const { participant } = seat;
+  // A ranked verdict can still be on its way after the deadline.
+  if (isOverdue(board.duel, now)) {
+    throw new AppError('INVALID_STATE');
+  }
   if (participant.status === 'COMPLETED' || participant.currentIndex !== expectedQuestionIndex) {
     throw new AppError('INVALID_STATE');
   }

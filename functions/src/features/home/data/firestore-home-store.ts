@@ -2,9 +2,9 @@ import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { FieldPath, Timestamp } from 'firebase-admin/firestore';
 
 import type { ReadReadyAccount } from '../../../core/auth/ready-account.js';
-import { createDocumentReader, toRecord } from '../../../core/contract/document-reader.js';
+import { createDocumentReader } from '../../../core/contract/document-reader.js';
+import { readGroupMembers } from '../../../core/contract/league-queries.js';
 import type { HomeReader, HomeStore } from '../application/home-store.js';
-import { GROUP_CAPACITY } from '../domain/league-standing.js';
 
 export function createFirestoreHomeStore(
   database: Firestore,
@@ -95,15 +95,6 @@ function createReader(
     leagueSeason: (seasonId) => read.document(`league_seasons/${seasonId}`),
     leagueMembership: (membershipId) => read.document(`league_memberships/${membershipId}`),
     leagueGroup: (groupId) => read.document(`league_groups/${groupId}`),
-    // QRY-15; one more than allowed, so that an oversized group is noticed.
-    leagueGroupMembers: async (groupId) => {
-      const { docs } = await transaction.get(
-        database
-          .collection('league_memberships')
-          .where('groupId', '==', groupId)
-          .limit(GROUP_CAPACITY + 1),
-      );
-      return docs.map(toRecord);
-    },
+    leagueGroupMembers: (groupId) => readGroupMembers(database, transaction, groupId),
   };
 }

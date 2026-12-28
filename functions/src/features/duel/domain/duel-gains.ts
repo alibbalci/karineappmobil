@@ -56,8 +56,8 @@ const COUNTERS = {
 
 /**
  * The changed `user_statistics` fields. The study day counts when an answer is
- * accepted and stays even if the duel is cancelled later (PDD-11 9.6); a
- * friendly duel never touches ranked counters or league points.
+ * accepted and stays even if the duel is cancelled later (PDD-11 9.6). Each
+ * type of duel has its own counters.
  */
 export function statisticsGain(
   stored: StoredFields | null,
@@ -77,9 +77,10 @@ export function statisticsGain(
   const outcome = outcomeOf(duel, uid);
   const names: readonly string[] =
     outcome === null || duel.resolutionType === null ? [] : COUNTERS[duel.resolutionType][outcome];
+  const mode = duel.type === 'RANKED' ? 'ranked' : 'friendly';
   return {
     ...streak,
-    friendly: names.reduce(increment, statistics.friendly),
+    [mode]: names.reduce(increment, statistics[mode]),
     distinctCorrectCount: statistics.distinctCorrectCount + gain.firstCorrectCount,
     updatedAt: now,
   };

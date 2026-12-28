@@ -2,30 +2,40 @@ import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 
+import type { ReadAccountHealth } from '../src/core/auth/account-health.js';
 import { assertLocalEnvironment, LOCAL_PROJECT_ID } from '../src/core/auth/local-environment.js';
+import { runPolling } from '../src/core/contract/polling-loop.js';
 import {
   readAccountHealth,
   readReadyAccount,
 } from '../src/features/auth/data/firestore-account-store.js';
 import { settleOverdueDuels } from '../src/features/duel/application/settle-overdue-duels.js';
 import { createFirestoreDuelStore } from '../src/features/duel/data/firestore-duel-store.js';
+import { enrollInternally } from '../src/features/league/application/enroll-member.js';
+import { createFirestoreLeagueStore } from '../src/features/league/data/firestore-league-store.js';
 
 const POLL_MS = 15_000;
 
 /**
- * Settles overdue duels in the local emulator, every 15 seconds or only once
- * with `--once`. A round never overlaps the next one. No cloud schedule exists
- * for it yet; without it every request still checks the deadlines itself.
+ * Settles overdue friendly and ranked duels in the local emulator, every 15
+ * seconds or only once with `--once`. No cloud schedule exists for it yet;
+ * without it every request still checks the deadlines itself. The league
+ * worker does the same and more, so running that one alone is enough.
  */
 async function runWorker(isOnce: boolean): Promise<void> {
   assertLocalEnvironment(process.env);
   const app = initializeApp({ projectId: LOCAL_PROJECT_ID });
+  const accounts = {
+    readReadyAccount,
+    readAccountHealth: (...target: Parameters<ReadAccountHealth>) =>
+      readAccountHealth(getAuth(app), ...target),
+  };
+  const clock = () => new Date();
+  const league = { store: createFirestoreLeagueStore(getFirestore(app), accounts), clock };
   const services = {
-    store: createFirestoreDuelStore(getFirestore(app), {
-      readReadyAccount,
-      readAccountHealth: (...target) => readAccountHealth(getAuth(app), ...target),
-    }),
-    clock: () => new Date(),
+    store: createFirestoreDuelStore(getFirestore(app), accounts),
+    clock,
+    enrollMember: (uid: string) => enrollInternally(league, uid),
   };
   const stop = new AbortController();
   for (const signal of ['SIGINT', 'SIGTERM'] as const) {
@@ -33,37 +43,22 @@ async function runWorker(isOnce: boolean): Promise<void> {
       stop.abort();
     });
   }
-  do {
-    const { settledCount, failedCount } = await settleOverdueDuels(services);
-    process.stdout.write(
-      `duel_worker_local: settled ${String(settledCount)}, failed ${String(failedCount)}\n`,
-    );
-    if (isOnce && failedCount > 0) {
-      process.exitCode = 1;
-    }
-  } while (!isOnce && (await pause(stop.signal)));
-}
-
-/** False when the worker should stop instead of polling again. */
-function pause(signal: AbortSignal): Promise<boolean> {
-  return new Promise((resolve) => {
-    if (signal.aborted) {
-      resolve(false);
-      return;
-    }
-    const finish = (isDue: boolean) => {
-      clearTimeout(timer);
-      signal.removeEventListener('abort', cancel);
-      resolve(isDue);
-    };
-    const cancel = () => {
-      finish(false);
-    };
-    const timer = setTimeout(() => {
-      finish(true);
-    }, POLL_MS);
-    signal.addEventListener('abort', cancel);
-  });
+  if (isOnce) {
+    stop.abort();
+  }
+  await runPolling(
+    async () => {
+      const { settledCount, failedCount } = await settleOverdueDuels(services);
+      process.stdout.write(
+        `duel_worker_local: settled ${String(settledCount)}, failed ${String(failedCount)}\n`,
+      );
+      if (isOnce && failedCount > 0) {
+        process.exitCode = 1;
+      }
+    },
+    POLL_MS,
+    stop.signal,
+  );
 }
 
 runWorker(process.argv.includes('--once')).catch((error: unknown) => {

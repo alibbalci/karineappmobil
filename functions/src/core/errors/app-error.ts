@@ -30,6 +30,10 @@ export type AppCode =
   | 'INVITATION_EXPIRED'
   | 'QUESTION_TIME_EXPIRED'
   | 'RESULT_NOT_READY'
+  | 'LEAGUE_MEMBERSHIP_PENDING'
+  | 'ACTIVE_RANKED_EXISTS'
+  | 'QUEUE_ALREADY_WAITING'
+  | 'QUEUE_ALREADY_MATCHED'
   | 'RATE_LIMITED'
   | 'TEMPORARILY_UNAVAILABLE'
   | 'INTERNAL_ERROR';
@@ -63,6 +67,10 @@ export const TRANSPORT_CODES: Readonly<Record<AppCode, FunctionsErrorCode>> = {
   INVITATION_EXPIRED: 'failed-precondition',
   QUESTION_TIME_EXPIRED: 'failed-precondition',
   RESULT_NOT_READY: 'failed-precondition',
+  LEAGUE_MEMBERSHIP_PENDING: 'failed-precondition',
+  ACTIVE_RANKED_EXISTS: 'failed-precondition',
+  QUEUE_ALREADY_WAITING: 'failed-precondition',
+  QUEUE_ALREADY_MATCHED: 'failed-precondition',
   RATE_LIMITED: 'resource-exhausted',
   TEMPORARILY_UNAVAILABLE: 'unavailable',
   INTERNAL_ERROR: 'internal',
@@ -75,6 +83,8 @@ export interface AppErrorDetails {
   readonly retryAfterSeconds: number | null;
   /** Only with ACTIVE_PRACTICE_EXISTS: the caller's own session (PDD-11 6.3). */
   readonly sessionId?: string;
+  /** Only with ACTIVE_RANKED_EXISTS and QUEUE_ALREADY_MATCHED: the own duel. */
+  readonly duelId?: string;
 }
 
 /** An expected refusal. It carries only fixed codes, never user input. */
@@ -110,6 +120,20 @@ export class ActivePracticeError extends AppError {
 
   override toDetails(operationId: string | null): AppErrorDetails {
     return { ...super.toDetails(operationId), sessionId: this.sessionId };
+  }
+}
+
+/** Refuses ranked work and names the caller's own ranked duel (PDD-11 7.5). */
+export class OwnRankedDuelError extends AppError {
+  readonly duelId: string;
+
+  constructor(code: 'ACTIVE_RANKED_EXISTS' | 'QUEUE_ALREADY_MATCHED', duelId: string) {
+    super(code);
+    this.duelId = duelId;
+  }
+
+  override toDetails(operationId: string | null): AppErrorDetails {
+    return { ...super.toDetails(operationId), duelId: this.duelId };
   }
 }
 

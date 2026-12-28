@@ -8,7 +8,11 @@ import type { DuelRecord } from './duel-record.js';
 const RETENTION_MS = 90 * 24 * 3_600_000;
 
 type DuelNotificationType =
-  'DUEL_INVITE' | 'DUEL_INVITE_ACCEPTED' | 'DUEL_INVITE_REJECTED' | 'DUEL_RESULT';
+  | 'DUEL_INVITE'
+  | 'DUEL_INVITE_ACCEPTED'
+  | 'DUEL_INVITE_REJECTED'
+  | 'RANKED_MATCH_FOUND'
+  | 'DUEL_RESULT';
 
 export interface DuelNotice {
   readonly type: DuelNotificationType;
@@ -29,6 +33,13 @@ export function noticesOf(
   if (after.status === 'PENDING_ACCEPTANCE') {
     const userId = recipientOf(after);
     return [{ type: 'DUEL_INVITE', userId, aboutUserId: after.initiatorId }];
+  }
+  if (after.status === 'ACTIVE' && after.type === 'RANKED') {
+    return after.participantIds.map((userId) => ({
+      type: 'RANKED_MATCH_FOUND',
+      userId,
+      aboutUserId: null,
+    }));
   }
   if (after.status === 'ACTIVE') {
     return toSender(after, 'DUEL_INVITE_ACCEPTED');
@@ -80,6 +91,7 @@ export function notificationWrite(
 
 function textOf(type: DuelNotificationType, duel: DuelRecord, username: string | null) {
   const name = username ?? 'Rakibin';
+  const isRanked = duel.type === 'RANKED';
   switch (type) {
     case 'DUEL_INVITE':
       return {
@@ -90,14 +102,19 @@ function textOf(type: DuelNotificationType, duel: DuelRecord, username: string |
       return { title: 'Düello daveti kabul edildi', body: `${name} davetini kabul etti.` };
     case 'DUEL_INVITE_REJECTED':
       return { title: 'Düello daveti reddedildi', body: `${name} davetini reddetti.` };
+    case 'RANKED_MATCH_FOUND':
+      return { title: 'Lig rakibin bulundu', body: 'Lig düellonu 24 saat içinde tamamla.' };
     case 'DUEL_RESULT':
       return duel.status === 'RESOLVED'
-        ? { title: 'Düello kararı hazır', body: 'Arkadaş düellonun kararını inceleyebilirsin.' }
+        ? {
+            title: 'Düello kararı hazır',
+            body: `${isRanked ? 'Lig' : 'Arkadaş'} düellonun kararını inceleyebilirsin.`,
+          }
         : { title: 'Düello iptal edildi', body: cancellationText(duel) };
   }
 }
 
-const cancellationText = ({ cancellationReason }: DuelRecord): string =>
+const cancellationText = ({ type, cancellationReason }: DuelRecord): string =>
   cancellationReason === 'CONTENT_WITHDRAWN'
     ? 'İçerik güncellendiği için düello iptal edildi.'
-    : 'Arkadaş düellon sonuçlanmadan iptal edildi.';
+    : `${type === 'RANKED' ? 'Lig' : 'Arkadaş'} düellon sonuçlanmadan iptal edildi.`;

@@ -10,6 +10,7 @@ import type {
   ResponseInput,
 } from '../application/duel-invitations.js';
 import type { OpenInput, SubmitInput } from '../application/play-duel.js';
+import type { CancelQueueInput, JoinInput } from '../application/ranked-requests.js';
 import { QUESTION_COUNT } from '../domain/duel-record.js';
 
 /** The stored form of PDD-06 4; a search never normalizes what it gets. */
@@ -60,3 +61,8 @@ export const parseGetDuelHistory = parserOf<{ readonly cursor: string | null }>(
   cursor: orNull(isUuidV4),
 });
 export const parseGetDuelReview = parserOf<DuelInput>('read', duelOnly);
+export const parseJoinRankedQueue = parserOf<JoinInput>('mutation', { courseId: isCourseId });
+export const parseGetRankedQueueStatus = parserOf<Readonly<Record<string, never>>>('read', {});
+export const parseCancelRankedQueue = parserOf<CancelQueueInput>('mutation', {
+  requestId: isUuidV4,
+});

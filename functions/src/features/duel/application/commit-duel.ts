@@ -6,20 +6,23 @@ import { nextActivity } from '../../../core/contract/study-progress.js';
 import { AppError } from '../../../core/errors/app-error.js';
 import { dayKeyAt } from '../../../core/keys/day-key.js';
 import type { DuelBoard, DuelSeat } from '../domain/duel-board.js';
-import { recipientOf, settle } from '../domain/duel-board.js';
+import { awaitsVerdict, giveVerdict, recipientOf, settle } from '../domain/duel-board.js';
 import { progressGain, statisticsGain } from '../domain/duel-gains.js';
 import { noticesOf, notificationWrite } from '../domain/duel-notification.js';
+import { pointWrites } from '../domain/duel-points.js';
 import type { DuelAnswer, DuelRecord } from '../domain/duel-record.js';
 import {
   answerIdOf,
   duelPath,
   isTerminal,
   participantIdOf,
-  toFriendlyDuel,
+  toDuel,
 } from '../domain/duel-record.js';
 import type { DuelScope, DuelServices } from './duel-request.js';
 import type { DuelReader } from './duel-store.js';
 import { readBoard, readHealths, readOwnDuel, slotsOf } from './load-duel.js';
+import type { WeekMemberships } from './week-memberships.js';
+import { readWeekMemberships } from './week-memberships.js';
 
 export interface DuelMove {
   /** The duel after this move, or after what time decided when refused. */
@@ -27,6 +30,29 @@ export interface DuelMove {
   readonly refusal: AppError | null;
   readonly now: Date;
   readonly writes: readonly DocumentWrite[];
+}
+
+interface Decision {
+  readonly board: DuelBoard;
+  /** Where the points of a ranked verdict go; null without one. */
+  readonly memberships: WeekMemberships | null;
+}
+
+/**
+ * Settles the board. A due ranked verdict is given only when both players
+ * have a place in this week's league; until then the duel stays active.
+ */
+async function decide(
+  reader: DuelReader,
+  board: DuelBoard,
+  healthOf: ReadonlyMap<string, AccountHealth>,
+  now: Date,
+): Promise<Decision> {
+  const settled = settle(board, now, healthOf);
+  const memberships = awaitsVerdict(settled, now)
+    ? await readWeekMemberships(reader, settled.duel.participantIds, now)
+    : null;
+  return { board: memberships === null ? settled : giveVerdict(settled, now), memberships };
 }
 
 /**
@@ -44,34 +70,45 @@ export async function moveDuel(
   const before = await readBoard(reader, duel);
   const healthOf = await readHealths(reader, duel, uid);
   const now = clock();
-  const settled = settle(before, now, healthOf);
-  let board = settled;
+  const settled = await decide(reader, before, healthOf, now);
+  let decision = settled;
   let refusal: AppError | null = null;
   try {
-    board = settle(await move(settled, now), now, healthOf);
+    const moved = await decide(reader, await move(settled.board, now), healthOf, now);
+    decision = { ...moved, memberships: moved.memberships ?? settled.memberships };
   } catch (error) {
     if (!(error instanceof AppError) || error.code === 'INTERNAL_ERROR') {
       throw error;
     }
     refusal = error;
   }
-  return { board, refusal, now, writes: await writesOf(reader, before, board, healthOf, now) };
+  const writes = await writesOf(reader, before, decision, healthOf, now);
+  return { board: decision.board, refusal, now, writes };
 }
 
-/** Lets time decide about one duel without a caller; repeating it is safe. */
-export function settleDuel({ store, clock }: DuelServices, duelId: string): Promise<void> {
+/**
+ * Lets time decide about one duel without a caller; repeating it is safe.
+ * Gives the players whose ranked verdict still waits for the league.
+ */
+export function settleDuel(
+  { store, clock }: DuelServices,
+  duelId: string,
+): Promise<readonly string[]> {
   return store.write(async (reader) => {
-    const respond = () => undefined;
     const fields = await reader.document(duelPath(duelId));
-    const duel = fields === null ? null : toFriendlyDuel(duelId, fields);
+    const duel = fields === null ? null : toDuel(duelId, fields);
     if (duel === null || isTerminal(duel)) {
-      return { writes: [], respond };
+      return { writes: [], respond: () => [] };
     }
     const before = await readBoard(reader, duel);
     const healthOf = await readHealths(reader, duel, null);
     const now = clock();
-    const after = settle(before, now, healthOf);
-    return { writes: await writesOf(reader, before, after, healthOf, now), respond };
+    const decision = await decide(reader, before, healthOf, now);
+    const waiting = awaitsVerdict(decision.board, now) ? duel.participantIds : [];
+    return {
+      writes: await writesOf(reader, before, decision, healthOf, now),
+      respond: () => waiting,
+    };
   });
 }
 
@@ -79,7 +116,7 @@ export function settleDuel({ store, clock }: DuelServices, duelId: string): Prom
 async function writesOf(
   reader: DuelReader,
   before: DuelBoard,
-  after: DuelBoard,
+  { board: after, memberships }: Decision,
   healthOf: ReadonlyMap<string, AccountHealth>,
   now: Date,
 ): Promise<readonly DocumentWrite[]> {
@@ -92,6 +129,9 @@ async function writesOf(
         ...(seat === previous ? [] : [participantWrite(duel, seat, now)]),
         ...added.map((answer) => answerWrite(duel, seat.participant.userId, answer)),
         ...(await gainWrites(reader, before.duel, duel, seat, added, now)),
+        ...(memberships === null
+          ? []
+          : pointWrites(duel, seat.participant, memberships.get(seat.participant.userId), now)),
         ...(await slotWrites(reader, before.duel, duel, seat.participant.userId, now)),
       ];
     }),
@@ -221,6 +261,11 @@ async function slotWrites(
   const user = await reader.document(`users/${uid}`);
   if (user === null) {
     return [];
+  }
+  if (after.type === 'RANKED') {
+    return user['activeRankedDuelId'] === after.duelId
+      ? [slotWrite(uid, { activeRankedDuelId: null }, now)]
+      : [];
   }
   const others = slotsOf(user).filter((id) => id !== after.duelId);
   const slots = isEnd ? others : [...others, after.duelId];

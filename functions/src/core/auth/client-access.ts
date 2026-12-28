@@ -35,6 +35,10 @@ export function assertClientAccess(
 export const isUnderMaintenance = (config: StoredFields | null): boolean =>
   config?.['maintenanceEnabled'] === true;
 
+/** Whether internal work may start something new for the users. */
+export const acceptsNewWork = (config: StoredFields | null): boolean =>
+  config !== null && isValidConfig(config) && !isUnderMaintenance(config);
+
 function isValidConfig(config: StoredFields): boolean {
   const { androidMinBuild, iosMinBuild, maintenanceEnabled, maintenanceMessage } = config;
   return (

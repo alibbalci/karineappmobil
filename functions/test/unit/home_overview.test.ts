@@ -6,7 +6,7 @@ import { AppError } from '../../src/core/errors/app-error.js';
 import { getHomeOverview } from '../../src/features/home/application/get-home-overview.js';
 import type { HomeReader } from '../../src/features/home/application/home-store.js';
 import type { HomeOverviewData } from '../../src/features/home/domain/home-overview.js';
-import { seasonWeekAt } from '../../src/features/home/domain/league-standing.js';
+import { seasonWeekAt } from '../../src/core/keys/season-week.js';
 import type { Instant, StoredRecord } from '../../src/core/contract/stored-record.js';
 import { instantOf } from '../../src/core/contract/stored-record.js';
 import { parseGetHomeOverview } from '../../src/features/home/presentation/home-requests.js';

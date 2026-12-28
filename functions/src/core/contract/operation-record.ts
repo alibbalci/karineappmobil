@@ -12,6 +12,9 @@ export interface DocumentWrite {
   readonly fields: StoredFields;
 }
 
+/** Small safe values that describe what the operation did. */
+export type ResultMeta = Readonly<Record<string, number | string>>;
+
 /** One logical mutation of one user (PDD-04 10.8). */
 export interface RequestedOperation {
   readonly path: string;
@@ -66,10 +69,10 @@ export function replayedResource(
 export function succeededOperation(
   { path, uid, operationId, identity }: RequestedOperation,
   resource: {
-    readonly type: 'PRACTICE_SESSION' | 'DUEL';
+    readonly type: 'PRACTICE_SESSION' | 'DUEL' | 'RANKED_REQUEST' | 'LEAGUE_MEMBERSHIP';
     readonly id: string;
     /** Fixed safe values only; never an answer or its key. */
-    readonly meta: Readonly<Record<string, number>>;
+    readonly meta: ResultMeta;
   },
   at: unknown,
 ): DocumentWrite {

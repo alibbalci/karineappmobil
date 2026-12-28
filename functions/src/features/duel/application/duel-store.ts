@@ -2,6 +2,7 @@ import type { AccountHealth } from '../../../core/auth/account-health.js';
 import type { ReadyAccount } from '../../../core/auth/ready-account.js';
 import type { VerifiedIdentity } from '../../../core/auth/verified-identity.js';
 import type { CatalogReader } from '../../../core/contract/course-pool.js';
+import type { LeagueTier } from '../../../core/contract/league-records.js';
 import type { DocumentWrite } from '../../../core/contract/operation-record.js';
 import type { StoredRecord } from '../../../core/contract/stored-record.js';
 import type { DuelStatus } from '../domain/duel-record.js';
@@ -15,6 +16,15 @@ export interface DuelReader extends CatalogReader {
   duelsAfter(
     uid: string,
     statuses: readonly DuelStatus[],
+    previous: StoredRecord | null,
+    limit: number,
+  ): Promise<readonly StoredRecord[]>;
+  /** Every ranked duel of the user that was created after `since`. */
+  rankedDuelsSince(uid: string, since: Date): Promise<readonly StoredRecord[]>;
+  /** Requests for one tier and course, longest waiting first, after `previous`. */
+  waitingAfter(
+    courseId: string,
+    tier: LeagueTier,
     previous: StoredRecord | null,
     limit: number,
   ): Promise<readonly StoredRecord[]>;
@@ -36,4 +46,10 @@ export interface DuelStore {
   write<TResult>(work: (reader: DuelReader) => Promise<Commit<TResult>>): Promise<TResult>;
   /** Duels with a passed deadline, at most `limit` for each kind of deadline. */
   overdueDuelIds(now: Date, limit: number): Promise<readonly string[]>;
+  /** Running ranked duels, oldest first, after `previous`. */
+  activeRankedAfter(previous: StoredRecord | null, limit: number): Promise<readonly StoredRecord[]>;
+  /** Users whose waiting time is over. */
+  expiredQueueUids(now: Date, limit: number): Promise<readonly string[]>;
+  /** All waiting requests, longest waiting first, after `previous`. */
+  queueAfter(previous: StoredRecord | null, limit: number): Promise<readonly StoredRecord[]>;
 }

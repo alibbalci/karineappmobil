@@ -6,6 +6,7 @@ import type { ReadReadyAccount } from '../../../core/auth/ready-account.js';
 import { createCatalogReader } from '../../../core/contract/catalog-queries.js';
 import { createDocumentReader, toRecord } from '../../../core/contract/document-reader.js';
 import { applyWrites } from '../../../core/contract/document-writer.js';
+import type { StoredRecord } from '../../../core/contract/stored-record.js';
 import { isText, requireValue } from '../../../core/contract/stored-record.js';
 import type { DuelReader, DuelStore } from '../application/duel-store.js';
 
@@ -53,7 +54,39 @@ export function createFirestoreDuelStore(database: Firestore, accounts: DuelAcco
       );
       return [...new Set([...duelIds, ...openDuelIds])];
     },
+
+    activeRankedAfter: async (previous, limit) => {
+      const running = database
+        .collection('duels')
+        .where('type', '==', 'RANKED')
+        .where('status', '==', 'ACTIVE');
+      return recordsOf(inOrder(running, 'createdAt', previous).limit(limit));
+    },
+
+    // QRY-13
+    expiredQueueUids: async (now, limit) => {
+      const expired = database
+        .collection('match_queue')
+        .where('status', '==', 'WAITING')
+        .where('expiresAt', '<=', Timestamp.fromDate(now));
+      const records = await recordsOf(inOrder(expired, 'expiresAt', null).limit(limit));
+      return records.map(({ id }) => id);
+    },
+
+    queueAfter: async (previous, limit) => {
+      const waiting = database.collection('match_queue').where('status', '==', 'WAITING');
+      return recordsOf(inOrder(waiting, 'requestedAt', previous).limit(limit));
+    },
   };
+}
+
+const recordsOf = async (query: Query): Promise<readonly StoredRecord[]> =>
+  (await query.get()).docs.map(toRecord);
+
+/** By `field`, then ID, after the record that was read last. */
+function inOrder(query: Query, field: string, previous: StoredRecord | null): Query {
+  const ordered = query.orderBy(field).orderBy(FieldPath.documentId());
+  return previous === null ? ordered : ordered.startAfter(previous.fields[field], previous.id);
 }
 
 function createReader(
@@ -77,6 +110,26 @@ function createReader(
       const page =
         previous === null ? own : own.startAfter(previous.fields['createdAt'], previous.id);
       return (await transaction.get(page.limit(limit))).docs.map(toRecord);
+    },
+    rankedDuelsSince: (uid, since) =>
+      read.all(
+        database
+          .collection('duels')
+          .where('participantIds', 'array-contains', uid)
+          .where('type', '==', 'RANKED')
+          .where('createdAt', '>', Timestamp.fromDate(since))
+          .orderBy('createdAt', 'desc')
+          .orderBy(FieldPath.documentId(), 'desc'),
+      ),
+    // QRY-12
+    waitingAfter: async (courseId, tier, previous, limit) => {
+      const waiting = database
+        .collection('match_queue')
+        .where('courseId', '==', courseId)
+        .where('leagueTier', '==', tier)
+        .where('status', '==', 'WAITING');
+      const page = inOrder(waiting, 'requestedAt', previous).limit(limit);
+      return (await transaction.get(page)).docs.map(toRecord);
     },
   };
 }

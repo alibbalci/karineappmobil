@@ -1,7 +1,13 @@
 import type { AccountHealth } from '../../src/core/auth/account-health.js';
 import type { VerifiedIdentity } from '../../src/core/auth/verified-identity.js';
-import type { StoredRecord } from '../../src/core/contract/stored-record.js';
-import { compareInstants, instantOf, isInstant } from '../../src/core/contract/stored-record.js';
+import type { DocumentWrite } from '../../src/core/contract/operation-record.js';
+import type { Instant, StoredRecord } from '../../src/core/contract/stored-record.js';
+import {
+  compareInstants,
+  compareUtf8,
+  instantOf,
+  isInstant,
+} from '../../src/core/contract/stored-record.js';
 import { AppError } from '../../src/core/errors/app-error.js';
 import type { DuelReader, DuelStore } from '../../src/features/duel/application/duel-store.js';
 import { participantIdOf } from '../../src/features/duel/domain/duel-record.js';
@@ -145,21 +151,25 @@ export class MemoryDuelStore implements DuelStore {
 
   write: DuelStore['write'] = async (work) => {
     const { writes, respond } = await work(this.#reader());
+    this.apply(writes);
+    return respond();
+  };
+
+  /** All writes of one transaction, or an error before the first one. */
+  apply(writes: readonly DocumentWrite[]): void {
     const paths = writes.map(({ path }) => path);
     // The Admin SDK would apply two writes of one document in order; one
     // merged write per document keeps every effect visible in review.
     if (new Set(paths).size !== paths.length) {
       throw new Error('a document was written twice');
     }
-    for (const { kind, path, fields } of writes) {
-      const before = this.documents[path];
-      if ((kind === 'create') !== (before === undefined)) {
-        throw new AppError('INTERNAL_ERROR');
-      }
-      this.documents[path] = { ...before, ...(toStored(fields) as Fields) };
+    if (writes.some(({ kind, path }) => (kind === 'create') === path in this.documents)) {
+      throw new AppError('INTERNAL_ERROR');
     }
-    return respond();
-  };
+    for (const { path, fields } of writes) {
+      this.documents[path] = { ...this.documents[path], ...(toStored(fields) as Fields) };
+    }
+  }
 
   overdueDuelIds: DuelStore['overdueDuelIds'] = (now, limit) => {
     const isDue = (value: unknown) =>
@@ -178,6 +188,45 @@ export class MemoryDuelStore implements DuelStore {
       ]),
     ]);
   };
+
+  activeRankedAfter: DuelStore['activeRankedAfter'] = (previous, limit) =>
+    Promise.resolve(
+      this.page('duels', { type: 'RANKED', status: 'ACTIVE' }, 'createdAt', previous, limit),
+    );
+
+  expiredQueueUids: DuelStore['expiredQueueUids'] = (now, limit) =>
+    Promise.resolve(
+      this.page('match_queue', { status: 'WAITING' }, 'expiresAt', null, limit)
+        .filter(
+          ({ fields }) => compareInstants(fields['expiresAt'] as Instant, instantOf(now)) <= 0,
+        )
+        .map(({ id }) => id),
+    );
+
+  queueAfter: DuelStore['queueAfter'] = (previous, limit) =>
+    Promise.resolve(
+      this.page('match_queue', { status: 'WAITING' }, 'requestedAt', previous, limit),
+    );
+
+  /** Records with these exact values by `field`, then ID, after `previous`. */
+  page(
+    collection: string,
+    values: Fields,
+    field: string,
+    previous: StoredRecord | null,
+    limit: number,
+  ): StoredRecord[] {
+    const compare = (left: StoredRecord, right: StoredRecord) =>
+      compareInstants(left.fields[field] as Instant, right.fields[field] as Instant) ||
+      compareUtf8(left.id, right.id);
+    return this.list(collection)
+      .filter(({ fields }) =>
+        Object.entries(values).every(([name, value]) => fields[name] === value),
+      )
+      .sort(compare)
+      .filter((record) => previous === null || compare(record, previous) > 0)
+      .slice(0, limit);
+  }
 
   list(collection: string): StoredRecord[] {
     return Object.entries(this.documents)
@@ -220,6 +269,19 @@ export class MemoryDuelStore implements DuelStore {
         const start =
           previous === null ? 0 : own.findIndex((record) => newestFirst(record, previous) > 0);
         return Promise.resolve(start < 0 ? [] : own.slice(start, start + limit));
+      },
+      rankedDuelsSince: (uid, since) =>
+        Promise.resolve(
+          this.list('duels').filter(
+            ({ fields }) =>
+              fields['type'] === 'RANKED' &&
+              (fields['participantIds'] as string[]).includes(uid) &&
+              compareInstants(fields['createdAt'] as Instant, instantOf(since)) > 0,
+          ),
+        ),
+      waitingAfter: (courseId, leagueTier, previous, limit) => {
+        const values = { courseId, leagueTier, status: 'WAITING' };
+        return Promise.resolve(this.page('match_queue', values, 'requestedAt', previous, limit));
       },
     };
   }
