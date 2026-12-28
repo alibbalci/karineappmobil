@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:karine_app/features/duel/presentation/controllers/duel_play_controller.dart';
-import 'package:karine_app/features/duel/presentation/widgets/duel_surfaces.dart';
+import 'package:karine_app/shared/widgets/dark_surfaces.dart';
 import 'package:karine_app/features/duel/presentation/widgets/duel_timer.dart';
 
 /// Both players around the timer. Nothing here depends on how either of them
@@ -25,7 +25,7 @@ final class DuelArena extends StatelessWidget {
       ),
       // Keeps the turned picture off the time warning above it.
       const SizedBox(height: 10),
-      const DuelGavel(width: 76),
+      const Gavel(width: 76),
     ],
   );
 }
@@ -41,7 +41,7 @@ final class _Player extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
     child: Column(
       children: [
-        DuelAvatar(size: 56, isOwn: isOwn),
+        DarkAvatar(size: 56, isOwn: isOwn),
         const SizedBox(height: 6),
         Text(
           name,

@@ -13,27 +13,30 @@ import type {
 } from '../domain/duel-data.js';
 import {
   FRIENDLY_LIMIT,
-  NO_RANKED_QUEUE,
   toHistoryItem,
   toLobbyItem,
   toOpponent,
   toResultData,
   toReviewData,
 } from '../domain/duel-data.js';
+import type { DuelPoints } from '../domain/duel-points.js';
+import { pointEventIdsOf, pointsOf } from '../domain/duel-points.js';
 import type { DuelParticipant, DuelRecord, DuelStatus } from '../domain/duel-record.js';
 import {
   duelPath,
   isTerminal,
   participantIdOf,
-  toFriendlyDuel,
+  toDuel,
   toParticipant,
 } from '../domain/duel-record.js';
+import { toQueueData } from '../domain/ranked-queue.js';
 import type { DuelInput } from './duel-invitations.js';
 import type { DuelContext, DuelRequest, DuelScope } from './duel-request.js';
 import { runRead } from './duel-request.js';
 import type { DuelReader } from './duel-store.js';
-import { readBoard, readOwnDuel, viewerOf } from './load-duel.js';
+import { readActiveRanked, readBoard, readOwnDuel, viewerOf } from './load-duel.js';
 import { readState } from './play-duel.js';
+import { readQueueEntry } from './ranked-requests.js';
 
 const PAGE_SIZE = 20;
 /** Stops a page of mostly unsuitable records; the cursor continues there. */
@@ -54,26 +57,33 @@ export function getDuelLobby(
     const { reader, uid, input } = scope;
     const viewer = await viewerOf(scope, clock());
     const { slotDuels, now } = viewer;
-    const isOutgoing = ({ status }: DuelRecord) => status === 'PENDING_ACCEPTANCE';
+    const [ranked, queueEntry] = await Promise.all([
+      readActiveRanked(reader, uid, scope.user),
+      readQueueEntry(reader, uid),
+    ]);
+    const isPending = ({ status }: DuelRecord) => status === 'PENDING_ACCEPTANCE';
+    const isIncoming = ({ type, initiatorId }: DuelRecord) =>
+      type === 'FRIENDLY' && initiatorId !== uid;
     // An invitation can lose its pending state between two pages, so any own
     // incoming duel stays a valid position.
     const incoming = await collectPage(scope, input.incomingCursor, ['PENDING_ACCEPTANCE'], {
-      isPosition: (duel) => duel.initiatorId !== uid,
-      isWanted: (duel) => duel.initiatorId !== uid && isOutgoing(duel) && !isOverdue(duel, now),
+      isPosition: isIncoming,
+      isWanted: (duel) => isIncoming(duel) && isPending(duel) && !isOverdue(duel, now),
     });
     const newestFirst = [...slotDuels].sort(
       (left, right) => right.createdAt.getTime() - left.createdAt.getTime(),
     );
-    const outgoing = newestFirst.filter((duel) => isOutgoing(duel) && !isOverdue(duel, now));
-    const active = newestFirst.filter((duel) => !isOutgoing(duel));
-    const itemOf = await describeAll(reader, [...incoming.duels, ...outgoing, ...active], viewer);
+    const outgoing = newestFirst.filter((duel) => isPending(duel) && !isOverdue(duel, now));
+    const active = newestFirst.filter((duel) => !isPending(duel));
+    const shown = [...incoming.duels, ...outgoing, ...active, ...(ranked === null ? [] : [ranked])];
+    const itemOf = await describeAll(reader, shown, viewer);
     return {
       incomingInvites: incoming.duels.flatMap(itemOf),
       incomingNextCursor: incoming.nextCursor,
       outgoingInvites: outgoing.flatMap(itemOf),
       activeFriendly: active.flatMap(itemOf),
-      activeRanked: null,
-      rankedQueue: NO_RANKED_QUEUE,
+      activeRanked: (ranked === null ? undefined : itemOf(ranked)[0]) ?? null,
+      rankedQueue: toQueueData(queueEntry, now),
       friendlyUsedCount: slotDuels.filter((duel) => !isOverdue(duel, now)).length,
       friendlyLimit: FRIENDLY_LIMIT,
     };
@@ -92,12 +102,17 @@ export function getDuelHistory(
       ['RESOLVED', 'CANCELLED'],
       { isPosition: isTerminal, isWanted: isTerminal },
     );
-    const { participantOf, profileOf } = await readPeople(reader, duels);
+    const [{ participantOf, profileOf }, pointsFor] = await Promise.all([
+      readPeople(reader, duels),
+      readPoints(reader, duels),
+    ]);
     return {
       items: duels.map((duel) => {
         const opponentId = opponentIdOf(duel, uid);
         const profile = opponentId === null ? null : profileOf(opponentId);
-        return toHistoryItem(duel, requireSeat(participantOf(duel, uid)), opponentId, profile);
+        const own = requireSeat(participantOf(duel, uid));
+        const points = pointsFor(duel, own, participantOf);
+        return toHistoryItem(duel, own, opponentId, profile, points);
       }),
       nextCursor,
     };
@@ -111,12 +126,17 @@ export function getDuelResult(
   return runRead(context, parse, async (scope) => {
     const { reader, uid, input } = scope;
     const duel = await readOwnDuel(scope, input.duelId);
-    const { participantOf } = await readPeople(reader, [duel]);
+    const [{ participantOf }, pointsFor] = await Promise.all([
+      readPeople(reader, [duel]),
+      readPoints(reader, [duel]),
+    ]);
     const opponentId = opponentIdOf(duel, uid);
+    const own = requireSeat(participantOf(duel, uid));
     return toResultData(
       duel,
-      requireSeat(participantOf(duel, uid)),
+      own,
       opponentId === null ? null : participantOf(duel, opponentId),
+      pointsFor(duel, own, participantOf),
     );
   });
 }
@@ -164,6 +184,20 @@ async function readPeople(reader: DuelReader, duels: readonly DuelRecord[]) {
   };
 }
 
+type ParticipantOf = (duel: DuelRecord, uid: string) => DuelParticipant | null;
+
+/** The league points of several duels, each proven by its stored events. */
+async function readPoints(
+  reader: DuelReader,
+  duels: readonly DuelRecord[],
+): Promise<(duel: DuelRecord, own: DuelParticipant, participantOf: ParticipantOf) => DuelPoints> {
+  const events = await reader.byIds('league_point_events', duels.flatMap(pointEventIdsOf));
+  return (duel, own, participantOf) => {
+    const participants = duel.participantIds.map((uid) => requireSeat(participantOf(duel, uid)));
+    return pointsOf(duel, own, participants, events);
+  };
+}
+
 /** Skips a duel whose opponent is already gone; its verdict follows soon. */
 async function describeAll(
   reader: DuelReader,
@@ -199,7 +233,7 @@ async function collectPage(
   let previous: StoredRecord | null = null;
   if (cursor !== null) {
     const fields = await reader.document(duelPath(cursor));
-    const duel = fields === null ? null : toFriendlyDuel(cursor, fields);
+    const duel = fields === null ? null : toDuel(cursor, fields);
     if (
       fields === null ||
       duel?.participantIds.includes(uid) !== true ||
@@ -215,16 +249,14 @@ async function collectPage(
     const limit = PAGE_SIZE + 1;
     const batch: readonly StoredRecord[] = await reader.duelsAfter(uid, statuses, previous, limit);
     for (const record of batch) {
-      const duel = toFriendlyDuel(record.id, record.fields);
-      if (duel !== null) {
-        if (filter.isWanted(duel)) {
-          if (duels.length === PAGE_SIZE) {
-            return { duels, nextCursor: position };
-          }
-          duels.push(duel);
+      const duel = toDuel(record.id, record.fields);
+      if (filter.isWanted(duel)) {
+        if (duels.length === PAGE_SIZE) {
+          return { duels, nextCursor: position };
         }
-        position = filter.isPosition(duel) ? duel.duelId : position;
+        duels.push(duel);
       }
+      position = filter.isPosition(duel) ? duel.duelId : position;
       previous = record;
     }
     scanned += batch.length;

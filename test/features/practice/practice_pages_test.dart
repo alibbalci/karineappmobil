@@ -36,6 +36,8 @@ Future<AppHarness> _open(
 }) async {
   final harness = AppHarness(signedIn: sessionA);
   harness.repository.access = accessOf(SessionState.ready);
+  // A missing league membership would use the first operation ID.
+  harness.home.result = Success(overviewOf(card: readyCard()));
   script?.call(harness.practice);
   await harness.pump(tester, size: size, textScale: textScale);
   AppHarness.router(tester).go(location);

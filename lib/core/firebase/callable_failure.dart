@@ -40,6 +40,10 @@ const _transportCodes = {
     AppErrorCode.invitationExpired,
     AppErrorCode.questionTimeExpired,
     AppErrorCode.resultNotReady,
+    AppErrorCode.leagueMembershipPending,
+    AppErrorCode.activeRankedExists,
+    AppErrorCode.queueAlreadyWaiting,
+    AppErrorCode.queueAlreadyMatched,
   },
   'not-found': {
     AppErrorCode.resourceNotFound,
@@ -49,6 +53,12 @@ const _transportCodes = {
   'aborted': {AppErrorCode.operationConflict},
   'unavailable': {AppErrorCode.temporarilyUnavailable},
   'internal': {AppErrorCode.internalError},
+};
+
+final _resourceKeys = {
+  AppErrorCode.activePracticeExists.wireCode: 'sessionId',
+  AppErrorCode.activeRankedExists.wireCode: 'duelId',
+  AppErrorCode.queueAlreadyMatched.wireCode: 'duelId',
 };
 
 /// Maps the expected SDK and parsing errors of a call; the raw text is dropped.
@@ -85,18 +95,17 @@ AppFailure mapCallableFailure(
 }) {
   try {
     final appCode = parseWireMap(error.details, null)['appCode'];
-    // Only this code names a resource (PDD-11 6.3).
-    final namesSession = appCode == AppErrorCode.activePracticeExists.wireCode;
+    // Only these codes name an own resource (PDD-11 6.3 and 7.5).
+    final resourceKey = _resourceKeys[appCode];
     final details = parseWireMap(error.details, {
       'appCode',
       'operationId',
       'fieldErrors',
       'retryAfterSeconds',
-      if (namesSession) 'sessionId',
+      ?resourceKey,
     });
-    final activeSessionId = details['sessionId'];
-    if (namesSession && !isWireUuid(activeSessionId)) {
-      throw const FormatException('active session');
+    if (resourceKey != null && !isWireUuid(details[resourceKey])) {
+      throw const FormatException('own resource');
     }
     final code = _transportCodes[error.code]?.where(
       (code) => code.wireCode == appCode,
@@ -113,7 +122,8 @@ AppFailure mapCallableFailure(
         retryAfterSeconds: retryAfterSeconds is int && retryAfterSeconds >= 0
             ? retryAfterSeconds
             : null,
-        activeSessionId: namesSession ? activeSessionId! as String : null,
+        activeSessionId: details['sessionId'] as String?,
+        rankedDuelId: details['duelId'] as String?,
       );
     }
   } on FormatException {

@@ -98,7 +98,7 @@ export function seatOf(board: DuelBoard, uid: string): DuelSeat {
   return seat;
 }
 
-/** The invited user; only a duel with both players has one. */
+/** The invited user; only a friendly duel with both players has one. */
 export function recipientOf({ participantIds, initiatorId }: DuelRecord): string {
   const recipient = participantIds.find((uid) => uid !== initiatorId);
   if (recipient === undefined || initiatorId === null) {
@@ -131,8 +131,10 @@ export function contentAt({ duel, questions }: DuelBoard, index: number): Questi
 }
 
 /** The last moment of the current phase: the invitation, then the duel. */
-export function deadlineOf(duel: DuelRecord): Date {
-  return duel.completionDeadlineAt ?? duel.invitationExpiresAt;
+export function deadlineOf({ completionDeadlineAt, invitationExpiresAt }: DuelRecord): Date {
+  const deadline = completionDeadlineAt ?? invitationExpiresAt;
+  requireThat(deadline !== null);
+  return deadline;
 }
 
 /** The deadline itself is already too late (PDD-11 8.2). */
@@ -172,7 +174,9 @@ export function lockSeat(seat: DuelSeat, answer: DuelAnswer): DuelSeat {
 /**
  * Everything that time and outside events have already decided: withdrawn
  * content, lost accounts, timed out questions, then the verdict. Running it
- * twice changes nothing, so a request and the worker may both call it.
+ * twice changes nothing, so a request and the worker may both call it. A
+ * ranked verdict also needs this week's league, so `awaitsVerdict` says when
+ * it is due and `giveVerdict` gives it.
  */
 export function settle(
   board: DuelBoard,
@@ -197,17 +201,37 @@ export function settle(
   if (timed.duel.status === 'PENDING_ACCEPTANCE') {
     return isOver ? cancel(timed, 'INVITE_EXPIRED', now) : timed;
   }
-  const finished = timed.seats.filter(({ participant }) => participant.status === 'COMPLETED');
-  if (finished.length === 2) {
-    return resolve(timed, 'NORMAL', leaderOf(timed.seats), now);
+  if (dueVerdict(timed, now) !== null) {
+    return timed.duel.type === 'RANKED' ? timed : giveVerdict(timed, now);
   }
-  if (!isOver) {
-    return timed;
+  return isOver ? cancel(timed, 'BOTH_INCOMPLETE', now) : timed;
+}
+
+interface Verdict {
+  readonly resolutionType: DuelResolution;
+  readonly winnerId: string | null;
+}
+
+/** Both finished, or one did before the shared deadline. */
+function dueVerdict({ duel, seats }: DuelBoard, now: Date): Verdict | null {
+  const finished = seats.filter(({ participant }) => participant.status === 'COMPLETED');
+  if (finished.length === 2) {
+    return { resolutionType: 'NORMAL', winnerId: leaderOf(seats) };
   }
   const [only] = finished;
-  return only === undefined
-    ? cancel(timed, 'BOTH_INCOMPLETE', now)
-    : resolve(timed, 'FORFEIT', only.participant.userId, now);
+  return only !== undefined && isOverdue(duel, now)
+    ? { resolutionType: 'FORFEIT', winnerId: only.participant.userId }
+    : null;
+}
+
+/** A settled ranked duel whose result only waits for the league. */
+export const awaitsVerdict = (board: DuelBoard, now: Date): boolean =>
+  board.duel.type === 'RANKED' && board.duel.status === 'ACTIVE' && dueVerdict(board, now) !== null;
+
+export function giveVerdict(board: DuelBoard, now: Date): DuelBoard {
+  const verdict = dueVerdict(board, now);
+  requireThat(verdict !== null);
+  return close(board, { status: 'RESOLVED', ...verdict, resolvedAt: now });
 }
 
 /** An opened question that ran out becomes blank at its own deadline. */
@@ -235,15 +259,6 @@ function leaderOf(seats: readonly DuelSeat[]): string | null {
   const best = Math.max(...seats.map(({ participant }) => participant.correctCount));
   const leaders = seats.filter(({ participant }) => participant.correctCount === best);
   return leaders.length === 1 ? (leaders[0]?.participant.userId ?? null) : null;
-}
-
-function resolve(
-  board: DuelBoard,
-  resolutionType: DuelResolution,
-  winnerId: string | null,
-  now: Date,
-): DuelBoard {
-  return close(board, { status: 'RESOLVED', resolutionType, winnerId, resolvedAt: now });
 }
 
 export function cancel(

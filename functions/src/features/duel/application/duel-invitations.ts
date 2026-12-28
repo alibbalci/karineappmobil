@@ -1,19 +1,14 @@
-import { isActiveCourse, readCoursePool } from '../../../core/contract/course-pool.js';
+import { isActiveCourse } from '../../../core/contract/course-pool.js';
 import type { DocumentWrite } from '../../../core/contract/operation-record.js';
 import type { StoredFields } from '../../../core/contract/stored-record.js';
-import { instantOf } from '../../../core/contract/stored-record.js';
-import { toQuestionProgress } from '../../../core/contract/study-progress.js';
 import { AppError } from '../../../core/errors/app-error.js';
 import { countUse } from '../domain/abuse-window.js';
 import type { DuelBoard } from '../domain/duel-board.js';
-import { INVITATION_MS, isOverdue, recipientOf } from '../domain/duel-board.js';
+import { INVITATION_MS, recipientOf } from '../domain/duel-board.js';
 import type { DuelLobbyItemData, DuelOpponentData } from '../domain/duel-data.js';
 import { FRIENDLY_LIMIT, toLobbyItem, toOpponent } from '../domain/duel-data.js';
-import { accept, reject, withdraw } from '../domain/duel-moves.js';
-import { selectDuelQuestions } from '../domain/duel-questions.js';
-import type { DuelRecord } from '../domain/duel-record.js';
-import { duelPath, participantIdOf, toFriendlyDuel, toParticipant } from '../domain/duel-record.js';
-import { moveDuel, noticeWrites, settleDuel, slotWrite } from './commit-duel.js';
+import { accept, reject, requireInvitation, withdraw } from '../domain/duel-moves.js';
+import { moveDuel, noticeWrites, slotWrite } from './commit-duel.js';
 import type { DuelContext, DuelEffect, DuelRequest, DuelScope } from './duel-request.js';
 import { runCountedRead, runMutation } from './duel-request.js';
 import {
@@ -24,6 +19,7 @@ import {
   slotsOf,
   viewerOf,
 } from './load-duel.js';
+import { buildDuel, pickQuestions, requireSettled, withSettledSlots } from './open-duel.js';
 
 export type OpponentInput = { readonly username: string };
 export type InvitationInput = {
@@ -33,41 +29,6 @@ export type InvitationInput = {
 };
 export type ResponseInput = { readonly duelId: string; readonly decision: 'ACCEPT' | 'REJECT' };
 export type DuelInput = { readonly duelId: string };
-
-/** Slots that only wait for a verdict; it is given first, then we retry. */
-class OverdueSlots extends Error {
-  readonly duelIds: readonly string[];
-
-  constructor(duelIds: readonly string[]) {
-    super('overdue slots');
-    this.duelIds = duelIds;
-  }
-}
-
-const SLOT_ATTEMPTS = 3;
-
-/** Each overdue duel gets its own transaction (PDD-DUEL-001 7). */
-async function withSettledSlots<T>(context: DuelContext, work: () => Promise<T>): Promise<T> {
-  for (let attempt = 1; ; attempt += 1) {
-    try {
-      return await work();
-    } catch (error) {
-      if (!(error instanceof OverdueSlots) || attempt === SLOT_ATTEMPTS) {
-        throw error;
-      }
-      for (const duelId of error.duelIds) {
-        await settleDuel(context, duelId);
-      }
-    }
-  }
-}
-
-function requireSettled(duels: readonly DuelRecord[], now: Date): void {
-  const overdue = duels.filter((duel) => isOverdue(duel, now));
-  if (overdue.length > 0) {
-    throw new OverdueSlots(overdue.map(({ duelId }) => duelId));
-  }
-}
 
 /** The one answer for every account that cannot be invited (PDD-11 7.2). */
 async function findProfile(
@@ -153,15 +114,24 @@ async function invite(
     throw new AppError('FRIENDLY_LIMIT_REACHED');
   }
   const abuseWindows = countUse(user['abuseWindows'], 'duelInvite', now);
-  const refs = await pickQuestions(context, scope);
+  const participantIds = [uid, opponentUserId];
+  const questionRefs = await pickQuestions(context, reader, courseId, participantIds);
   const duelId = context.newDuelId();
-  const { duelFields, participantFields } = initialDocuments(duelId, uid, input, refs, now);
-  const duel = toFriendlyDuel(duelId, stored(duelFields));
-  if (duel === null) {
-    throw new AppError('INTERNAL_ERROR');
-  }
-  const participantOf = (userId: string) =>
-    toParticipant(duel, userId, stored(participantFields(userId)));
+  const { duel, participantOf, writes } = buildDuel(
+    duelId,
+    {
+      type: 'FRIENDLY',
+      courseId,
+      participantIds,
+      initiatorId: uid,
+      questionRefs,
+      status: 'PENDING_ACCEPTANCE',
+      invitationExpiresAt: new Date(now.getTime() + INVITATION_MS),
+      acceptedAt: null,
+      completionDeadlineAt: null,
+    },
+    now,
+  );
   const slots = [...slotsOf(user), duelId];
   const viewer = {
     uid,
@@ -177,99 +147,16 @@ async function invite(
     viewer,
   );
   return {
-    duelId,
+    resourceId: duelId,
     isAccepted: true,
     resultMeta: {},
     writes: [
-      { kind: 'create', path: duelPath(duelId), fields: duelFields },
-      ...duel.participantIds.map((userId): DocumentWrite => ({
-        kind: 'create',
-        path: `duel_participants/${participantIdOf(duelId, userId)}`,
-        fields: participantFields(userId),
-      })),
+      ...writes,
       slotWrite(uid, { activeFriendlyDuelIds: slots, abuseWindows }, now),
       ...(await noticeWrites(reader, null, duel, new Map(), now)),
     ],
     respond: () => item,
   };
-}
-
-/** New documents hold dates; the record readers expect stored times. */
-const stored = (fields: StoredFields): StoredFields =>
-  Object.fromEntries(
-    Object.entries(fields).map(([name, value]) => [
-      name,
-      value instanceof Date ? instantOf(value) : value,
-    ]),
-  );
-
-type QuestionRefs = readonly { readonly questionId: string; readonly versionId: string }[];
-
-async function pickQuestions(
-  { randomInt, reportEvent }: DuelContext,
-  { reader, uid, input: { opponentUserId, courseId } }: DuelScope<InvitationInput>,
-): Promise<QuestionRefs> {
-  const { questions } = await readCoursePool(reader, courseId, () => {
-    reportEvent('DUEL_CANDIDATE_INVALID');
-  });
-  const ids = questions.map(({ questionId }) => questionId);
-  const histories = await Promise.all(
-    [uid, opponentUserId].map((userId) => reader.byIds(`users/${userId}/question_progress`, ids)),
-  );
-  const answeredBy = (questionId: string) =>
-    histories.filter((history) => {
-      const progress = toQuestionProgress(history.get(questionId));
-      return progress.answeredCount + progress.duelAnsweredCount > 0;
-    }).length;
-  return selectDuelQuestions(questions, answeredBy, randomInt).map(({ questionId, versionId }) => ({
-    questionId,
-    versionId,
-  }));
-}
-
-/** Every field of PDD-04 6.1 and 6.2. */
-function initialDocuments(
-  duelId: string,
-  uid: string,
-  { opponentUserId, courseId }: InvitationInput,
-  questionRefs: QuestionRefs,
-  now: Date,
-) {
-  const duelFields = {
-    type: 'FRIENDLY',
-    courseId,
-    participantIds: [uid, opponentUserId],
-    deletedParticipantCount: 0,
-    initiatorId: uid,
-    questionRefs,
-    questionVersionIds: questionRefs.map(({ versionId }) => versionId),
-    status: 'PENDING_ACCEPTANCE',
-    invitationExpiresAt: new Date(now.getTime() + INVITATION_MS),
-    acceptedAt: null,
-    completionDeadlineAt: null,
-    resolutionType: null,
-    winnerId: null,
-    cancellationReason: null,
-    createdAt: now,
-    updatedAt: now,
-    resolvedAt: null,
-  };
-  const participantFields = (userId: string) => ({
-    duelId,
-    userId,
-    status: 'NOT_STARTED',
-    currentIndex: 0,
-    currentQuestionStartedAt: null,
-    currentQuestionDeadlineAt: null,
-    correctCount: 0,
-    wrongCount: 0,
-    blankCount: 0,
-    startedAt: null,
-    completedAt: null,
-    updatedAt: now,
-    retainedResult: null,
-  });
-  return { duelFields, participantFields };
 }
 
 export function respondToDuelInvitation(
@@ -287,6 +174,7 @@ export function respondToDuelInvitation(
       (scope) =>
         answerInvitation(context, scope, async (board, now) => {
           const { reader, uid, user, input } = scope;
+          requireInvitation(board.duel);
           if (recipientOf(board.duel) !== uid) {
             throw new AppError('ACCESS_DENIED');
           }
@@ -316,6 +204,7 @@ export function cancelDuelInvitation(
     parse,
     (scope) =>
       answerInvitation(context, scope, (board, now) => {
+        requireInvitation(board.duel);
         if (board.duel.initiatorId !== scope.uid) {
           throw new AppError('ACCESS_DENIED');
         }
@@ -339,17 +228,23 @@ async function answerInvitation(
   // An answered invitation cannot be accepted again, so slots do not matter.
   const viewer = { uid, now, isMaintenance, hasFreeSlot: false };
   const item = await describeDuel(scope.reader, board, viewer);
-  return { duelId, isAccepted: true, resultMeta: {}, writes, respond: () => item };
+  return {
+    resourceId: duelId,
+    isAccepted: true,
+    resultMeta: {},
+    writes,
+    respond: () => item,
+  };
 }
 
 /** What time decided is stored first; only then the caller is refused. */
 export function refusedEffect(
-  duelId: string,
+  resourceId: string,
   writes: readonly DocumentWrite[],
   refusal: AppError,
 ): DuelEffect<never> {
   return {
-    duelId,
+    resourceId,
     isAccepted: false,
     resultMeta: {},
     writes,

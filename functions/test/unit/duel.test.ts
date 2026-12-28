@@ -217,7 +217,7 @@ class World {
   }
 
   work() {
-    return settleOverdueDuels(this.contextOf(A));
+    return settleOverdueDuels({ ...this.contextOf(A), enrollMember: () => Promise.resolve() });
   }
 
   /** Opens and answers questions in turn, one second for each. */
@@ -1049,26 +1049,20 @@ describe('access', () => {
     () => world.review(uid, duelId),
   ];
 
-  it('refuses a third user, a missing duel and a ranked one', async () => {
+  it('refuses a third user and a missing duel', async () => {
     const world = new World();
     const { duelId } = await world.invite(A, B);
     const missing = duelUuid(99);
     for (const call of callsOf(world, C, duelId)) {
       await expect(call()).rejects.toEqual(refuses('ACCESS_DENIED'));
     }
-    world.change(`duels/${missing}`, {
-      type: 'RANKED',
-      participantIds: [A, B],
-      questionRefs: [{}],
-    });
     const submitMissing = 5;
     for (const [index, call] of callsOf(world, A, missing).entries()) {
+      // The helper cannot build a submission without the stored questions.
       if (index !== submitMissing) {
         await expect(call()).rejects.toEqual(refuses('RESOURCE_NOT_FOUND'));
       }
     }
-    delete world.store.documents[`duels/${missing}`];
-    await expect(world.state(A, missing)).rejects.toEqual(refuses('RESOURCE_NOT_FOUND'));
   });
 
   it('starts nothing new in maintenance but finishes what was accepted', async () => {

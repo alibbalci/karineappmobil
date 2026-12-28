@@ -163,7 +163,9 @@ void main() {
       'Ceza Hukuku 0/0',
     ];
     expect(_courses(tester), untouched);
-    expect(find.text('Lig eşleşmen hazırlanıyor.'), findsOneWidget);
+    // The first Home enrolls the account in this week's league.
+    await waitFor(tester, find.text('1. sıra · 0 LP'));
+    expect(find.text('Sulh Ligi'), findsOneWidget);
     expect(find.text('Düello lobisine git'), findsOneWidget);
     expect(find.byType(ContinueCard), findsNothing);
     expect(badge, findsNothing);
@@ -222,6 +224,8 @@ void main() {
     );
     await waitFor(tester, find.text('Merhaba, Bora.'));
     expect(find.textContaining('Deniz'), findsNothing);
+    // The second real member of the same group.
+    await waitFor(tester, find.text('2. sıra · 0 LP'));
     expect(_courses(tester), untouched);
     expect(find.byType(ContinueCard), findsNothing);
     expect(find.text('Düello lobisine git'), findsOneWidget);

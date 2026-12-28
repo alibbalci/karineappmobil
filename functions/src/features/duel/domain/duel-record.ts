@@ -1,3 +1,5 @@
+import type { LpDelta } from '../../../core/contract/league-points.js';
+import { LP_OF } from '../../../core/contract/league-points.js';
 import type { QuestionRef } from '../../../core/contract/practice-session-record.js';
 import type { AnswerResult, OptionKey } from '../../../core/contract/question-content.js';
 import { isOptionKey } from '../../../core/contract/question-content.js';
@@ -16,6 +18,7 @@ import { key } from '../../../core/keys/key.js';
 
 export const QUESTION_COUNT = 5;
 
+const TYPES = ['FRIENDLY', 'RANKED'] as const;
 const STATUSES = ['PENDING_ACCEPTANCE', 'ACTIVE', 'RESOLVED', 'CANCELLED'] as const;
 const PROGRESS = ['NOT_STARTED', 'IN_PROGRESS', 'COMPLETED'] as const;
 const RESOLUTIONS = ['NORMAL', 'FORFEIT'] as const;
@@ -31,23 +34,27 @@ const CANCELLATION_REASONS = [
   'ACCOUNT_DELETED',
 ] as const;
 
+export type DuelType = (typeof TYPES)[number];
 export type DuelStatus = (typeof STATUSES)[number];
 export type DuelProgress = (typeof PROGRESS)[number];
 export type DuelResolution = (typeof RESOLUTIONS)[number];
 export type DuelOutcome = (typeof OUTCOMES)[number];
 export type DuelCancellation = (typeof CANCELLATION_REASONS)[number];
 
-/** `duels/{duelId}` of PDD-04 6.1, FRIENDLY only. */
+/** `duels/{duelId}` of PDD-04 6.1. */
 export interface DuelRecord {
   readonly duelId: string;
+  readonly type: DuelType;
   readonly courseId: string;
   /** Two users, or only the remaining one after an account deletion. */
   readonly participantIds: readonly string[];
+  /** Null for a ranked duel, which nobody invites to. */
   readonly initiatorId: string | null;
   readonly questionRefs: readonly QuestionRef[];
   readonly status: DuelStatus;
   readonly createdAt: Date;
-  readonly invitationExpiresAt: Date;
+  /** Null for a ranked duel. */
+  readonly invitationExpiresAt: Date | null;
   readonly acceptedAt: Date | null;
   readonly completionDeadlineAt: Date | null;
   readonly resolutionType: DuelResolution | null;
@@ -68,8 +75,14 @@ export interface DuelParticipant {
   readonly blankCount: number;
   readonly startedAt: Date | null;
   readonly completedAt: Date | null;
-  /** The kept outcome once the opponent's account was deleted (PDD-06 5.4). */
-  readonly retainedOutcome: DuelOutcome | null;
+  /** The kept result once the opponent's account was deleted (PDD-06 5.4). */
+  readonly retained: RetainedResult | null;
+}
+
+export interface RetainedResult {
+  readonly outcome: DuelOutcome;
+  readonly lpDelta: LpDelta;
+  readonly seasonId: string | null;
 }
 
 /** `duel_answers/{answerId}` of PDD-04 6.3. */
@@ -106,18 +119,12 @@ function enumOrNull<T extends string>(value: unknown, allowed: readonly T[]): T 
 const requireDate = (value: unknown): Date => dateOf(requireValue(value, isInstant));
 const dateOrNull = (value: unknown): Date | null => (value === null ? null : requireDate(value));
 
-/**
- * Reads a friendly duel. A RANKED one belongs to a later task and gives null,
- * so nothing here can show or change it.
- */
-export function toFriendlyDuel(duelId: string, fields: StoredFields): DuelRecord | null {
-  if (fields['type'] === 'RANKED') {
-    return null;
-  }
-  requireThat(fields['type'] === 'FRIENDLY');
+/** Reads a duel of either type; `type` says which rules apply. */
+export function toDuel(duelId: string, fields: StoredFields): DuelRecord {
   const { initiatorId, winnerId } = fields;
   const duel: DuelRecord = {
     duelId,
+    type: requireValue(fields['type'], isOneOf(TYPES)),
     courseId: requireValue(fields['courseId'], isText),
     participantIds: requireValue(fields['participantIds'], isList).map((uid) =>
       requireValue(uid, isText),
@@ -126,7 +133,7 @@ export function toFriendlyDuel(duelId: string, fields: StoredFields): DuelRecord
     questionRefs: requireValue(fields['questionRefs'], isList).map(toQuestionRef),
     status: requireValue(fields['status'], isOneOf(STATUSES)),
     createdAt: requireDate(fields['createdAt']),
-    invitationExpiresAt: requireDate(fields['invitationExpiresAt']),
+    invitationExpiresAt: dateOrNull(fields['invitationExpiresAt']),
     acceptedAt: dateOrNull(fields['acceptedAt']),
     completionDeadlineAt: dateOrNull(fields['completionDeadlineAt']),
     resolutionType: enumOrNull(fields['resolutionType'], RESOLUTIONS),
@@ -152,14 +159,14 @@ function toQuestionRef(value: unknown): QuestionRef {
 }
 
 function assertConsistent(duel: DuelRecord, deletedParticipantCount: number): void {
-  const { participantIds, status, initiatorId, winnerId } = duel;
+  const { participantIds, status, winnerId } = duel;
   const isWhole = deletedParticipantCount === 0;
   requireThat(isWhole || (deletedParticipantCount === 1 && isTerminal(duel)));
   requireThat(
     participantIds.length === 2 - deletedParticipantCount &&
       new Set(participantIds).size === participantIds.length,
   );
-  requireThat(initiatorId === null ? !isWhole : participantIds.includes(initiatorId));
+  assertInvitation(duel, isWhole);
   requireThat(winnerId === null || participantIds.includes(winnerId));
   requireThat(
     duel.questionRefs.length === QUESTION_COUNT &&
@@ -172,6 +179,19 @@ function assertConsistent(duel: DuelRecord, deletedParticipantCount: number): vo
   requireThat(winnerId === null || status === 'RESOLVED');
   requireThat((duel.cancellationReason !== null) === (status === 'CANCELLED'));
   requireThat((duel.resolvedAt !== null) === isTerminal(duel));
+}
+
+/** Only a friendly duel comes from an invitation. */
+function assertInvitation(duel: DuelRecord, isWhole: boolean): void {
+  const { initiatorId, invitationExpiresAt, cancellationReason } = duel;
+  if (duel.type === 'FRIENDLY') {
+    requireThat(invitationExpiresAt !== null);
+    requireThat(initiatorId === null ? !isWhole : duel.participantIds.includes(initiatorId));
+    return;
+  }
+  requireThat(initiatorId === null && invitationExpiresAt === null);
+  requireThat(duel.status !== 'PENDING_ACCEPTANCE' && duel.acceptedAt !== null);
+  requireThat(cancellationReason?.startsWith('INVITE_') !== true);
 }
 
 export function toParticipant(
@@ -191,7 +211,7 @@ export function toParticipant(
     blankCount: requireValue(fields['blankCount'], isCount),
     startedAt: dateOrNull(fields['startedAt']),
     completedAt: dateOrNull(fields['completedAt']),
-    retainedOutcome: toRetainedOutcome(duel, fields['retainedResult']),
+    retained: toRetained(duel, fields['retainedResult']),
   };
   const { status, currentIndex, questionStartedAt, questionDeadlineAt } = participant;
   const answered = answeredCountOf(participant);
@@ -209,19 +229,26 @@ export function toParticipant(
 }
 
 /** Present exactly on a resolved duel whose opponent was deleted. */
-function toRetainedOutcome(duel: DuelRecord, value: unknown): DuelOutcome | null {
+function toRetained(duel: DuelRecord, value: unknown): RetainedResult | null {
   const isRetained = duel.status === 'RESOLVED' && duel.participantIds.length === 1;
   requireThat((value !== null) === isRetained);
   if (value === null) {
     return null;
   }
-  const retained = requireValue(value, isFields);
+  const fields = requireValue(value, isFields);
+  const outcome = requireValue(fields['outcome'], isOneOf(OUTCOMES));
+  const isRanked = duel.type === 'RANKED';
+  const retained: RetainedResult = {
+    outcome,
+    lpDelta: isRanked ? LP_OF[outcome] : 0,
+    seasonId: isRanked ? requireValue(fields['seasonId'], isText) : null,
+  };
   requireThat(
-    retained['resolutionType'] === duel.resolutionType &&
-      retained['lpDelta'] === 0 &&
-      retained['seasonId'] === null,
+    fields['resolutionType'] === duel.resolutionType &&
+      fields['lpDelta'] === retained.lpDelta &&
+      fields['seasonId'] === retained.seasonId,
   );
-  return requireValue(retained['outcome'], isOneOf(OUTCOMES));
+  return retained;
 }
 
 export function toDuelAnswer(

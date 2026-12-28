@@ -9,6 +9,7 @@ import 'package:karine_app/app/app.dart';
 import 'package:karine_app/app/di/auth_providers.dart';
 import 'package:karine_app/app/di/duel_providers.dart';
 import 'package:karine_app/app/di/home_providers.dart';
+import 'package:karine_app/app/di/league_providers.dart';
 import 'package:karine_app/app/di/practice_providers.dart';
 import 'package:karine_app/app/routing/app_router.dart';
 import 'package:karine_app/core/errors/app_error_code.dart';
@@ -23,6 +24,7 @@ import 'package:karine_app/features/auth/domain/usecases/verification_cooldown.d
 
 import '../duel/duel_fakes.dart';
 import '../home/home_fakes.dart';
+import '../league/league_fakes.dart';
 import '../practice/practice_fakes.dart';
 
 /// The fixed test time T0 of PDD-08 3.1.
@@ -220,6 +222,7 @@ final class AppHarness {
   final home = FakeHomeRepository();
   final practice = FakePracticeRepository();
   final duel = FakeDuelRepository();
+  final league = FakeLeagueRepository();
   DateTime now = t0;
   int _operations = 0;
 
@@ -246,6 +249,7 @@ final class AppHarness {
           homeRepositoryProvider.overrideWithValue(home),
           practiceRepositoryProvider.overrideWithValue(practice),
           duelRepositoryProvider.overrideWithValue(duel),
+          leagueRepositoryProvider.overrideWithValue(league),
           verificationCooldownStoreProvider.overrideWithValue(store),
           clockProvider.overrideWithValue(() => now),
           // Runs with the frames of the test and never with the wall clock.

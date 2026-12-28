@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:karine_app/core/config/league.dart';
 import 'package:karine_app/core/errors/app_error_code.dart';
 import 'package:karine_app/core/errors/app_failure.dart';
 import 'package:karine_app/core/errors/result.dart';
 import 'package:karine_app/features/duel/domain/entities/duel.dart';
 import 'package:karine_app/features/duel/domain/entities/duel_result.dart';
 import 'package:karine_app/features/duel/domain/entities/duel_state.dart';
+import 'package:karine_app/features/duel/domain/entities/ranked_queue.dart';
 import 'package:karine_app/features/duel/domain/repositories/duel_repository.dart';
 
 /// The fixed test time T0 of PDD-08 3.1.
@@ -29,6 +31,7 @@ Failure<T> duelFailed<T>(AppErrorCode code, {int? retryAfterSeconds}) =>
 /// A running duel; the flags follow what the server would allow.
 DuelItem duelItemOf({
   String duelId = duelIdA,
+  DuelType type = DuelType.friendly,
   DuelStatus status = DuelStatus.active,
   InvitationDirection direction = InvitationDirection.outgoing,
   DuelOpponent opponent = opponentB,
@@ -38,16 +41,20 @@ DuelItem duelItemOf({
   bool? canAccept,
 }) {
   final isPending = status == DuelStatus.pendingAcceptance;
+  final isRanked = type == DuelType.ranked;
   final isIncoming = direction == InvitationDirection.incoming;
   return DuelItem(
     duelId: duelId,
+    type: type,
     courseId: 'anayasa-hukuku',
     status: status,
-    direction: direction,
+    direction: isRanked ? null : direction,
     opponent: opponent,
     ownProgress: own,
     opponentCompleted: opponentCompleted,
-    invitationExpiresAt: duelT0.add(const Duration(hours: 24)),
+    invitationExpiresAt: isRanked
+        ? null
+        : duelT0.add(const Duration(hours: 24)),
     completionDeadlineAt: isPending
         ? null
         : duelT0.add(const Duration(hours: 24)),
@@ -72,17 +79,33 @@ DuelItem invitationOf({
   canAccept: canAccept,
 );
 
+/// The own search in [status]; only a matched one names its duel.
+RankedQueue queueOf(RankedQueueStatus status) => RankedQueue(
+  status: status,
+  request: RankedRequest(
+    requestId: 'request-1',
+    courseId: 'anayasa-hukuku',
+    leagueTier: LeagueTier.sulh,
+    expiresAt: duelT0.add(const Duration(hours: 24)),
+  ),
+  matchedDuelId: status == RankedQueueStatus.matched ? duelIdA : null,
+);
+
 DuelLobby lobbyOf({
   List<DuelItem> incoming = const [],
   String? cursor,
   List<DuelItem> outgoing = const [],
   List<DuelItem> active = const [],
+  DuelItem? activeRanked,
+  RankedQueue queue = RankedQueue.empty,
   int? used,
 }) => DuelLobby(
   incoming: incoming,
   incomingNextCursor: cursor,
   outgoing: outgoing,
   active: active,
+  activeRanked: activeRanked,
+  queue: queue,
   friendlyUsedCount: used ?? outgoing.length + active.length,
   friendlyLimit: 3,
 );
@@ -202,6 +225,8 @@ DuelScore duelScoreOf(int correct, int wrong, [int blank = 0]) =>
     DuelScore(correct: correct, wrong: wrong, blank: blank);
 
 DuelResult duelResultOf({
+  DuelType type = DuelType.friendly,
+  int? lpDelta,
   DuelOutcome outcome = DuelOutcome.win,
   DuelResolution resolution = DuelResolution.normal,
   DuelScore? own,
@@ -209,11 +234,13 @@ DuelResult duelResultOf({
   bool isOpponentGone = false,
 }) => DuelResult(
   duelId: duelIdA,
+  type: type,
   status: DuelStatus.resolved,
   resolution: resolution,
   outcome: outcome,
   own: own ?? duelScoreOf(4, 1),
   opponent: isOpponentGone ? null : opponent ?? duelScoreOf(2, 3),
+  lpDelta: lpDelta,
   resolvedAt: duelT0,
   canReview: true,
   cancellation: null,
@@ -221,11 +248,13 @@ DuelResult duelResultOf({
 
 DuelResult cancelledOf(DuelCancellation reason) => DuelResult(
   duelId: duelIdA,
+  type: DuelType.friendly,
   status: DuelStatus.cancelled,
   resolution: null,
   outcome: null,
   own: null,
   opponent: null,
+  lpDelta: null,
   resolvedAt: duelT0,
   canReview: false,
   cancellation: reason,
@@ -235,14 +264,17 @@ DuelHistoryItem historyItemOf({
   String duelId = duelIdA,
   String? username = 'bora_test',
   DuelOutcome? outcome = DuelOutcome.win,
+  int? lpDelta,
 }) => DuelHistoryItem(
   duelId: duelId,
+  type: lpDelta == null ? DuelType.friendly : DuelType.ranked,
   courseId: 'anayasa-hukuku',
   status: outcome == null ? DuelStatus.cancelled : DuelStatus.resolved,
   opponentUsername: username,
   resolvedAt: duelT0,
   outcome: outcome,
   resolution: outcome == null ? null : DuelResolution.normal,
+  lpDelta: lpDelta,
 );
 
 DuelHistoryPage historyOf(List<DuelHistoryItem> items, {String? cursor}) =>
@@ -287,6 +319,13 @@ final class FakeDuelRepository implements DuelRepository {
       for (var index = 0; index < 4; index++) reviewedOf(index, OptionKey.a),
       reviewedOf(4, OptionKey.b),
     ]),
+  ];
+  List<Result<RankedQueue>> joined = [
+    Success(queueOf(RankedQueueStatus.waiting)),
+  ];
+  List<Result<RankedQueue>> queues = [const Success(RankedQueue.empty)];
+  List<Result<RankedQueue>> left = [
+    Success(queueOf(RankedQueueStatus.cancelled)),
   ];
   Completer<void>? gate;
 
@@ -381,6 +420,21 @@ final class FakeDuelRepository implements DuelRepository {
   @override
   Future<Result<DuelHistoryPage>> getHistory(String? cursor) =>
       _answer('history $cursor', histories);
+
+  @override
+  Future<Result<RankedQueue>> joinQueue({
+    required String operationId,
+    required String courseId,
+  }) => _answer('join $courseId $operationId', joined);
+
+  @override
+  Future<Result<RankedQueue>> getQueue() => _answer('queue', queues);
+
+  @override
+  Future<Result<RankedQueue>> leaveQueue({
+    required String operationId,
+    required String requestId,
+  }) => _answer('leave $requestId $operationId', left);
 
   @override
   Future<Result<List<ReviewedDuelAnswer>>> getReview(String duelId) =>

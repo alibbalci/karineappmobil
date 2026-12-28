@@ -20,7 +20,13 @@ import {
   getDuelState,
 } from '../application/read-duel.js';
 import {
+  cancelRankedQueue,
+  getRankedQueueStatus,
+  joinRankedQueue,
+} from '../application/ranked-requests.js';
+import {
   parseCancelDuelInvitation,
+  parseCancelRankedQueue,
   parseCreateDuelInvitation,
   parseFindDuelOpponent,
   parseGetDuelHistory,
@@ -28,6 +34,8 @@ import {
   parseGetDuelResult,
   parseGetDuelReview,
   parseGetDuelState,
+  parseGetRankedQueueStatus,
+  parseJoinRankedQueue,
   parseOpenDuelQuestion,
   parseRespondToDuelInvitation,
   parseSubmitDuelAnswer,
@@ -83,5 +91,12 @@ export function buildDuelCallables(dependencies: DuelCallableDependencies) {
     getDuelResult: callable('getDuelResult', parseGetDuelResult, getDuelResult),
     getDuelHistory: callable('getDuelHistory', parseGetDuelHistory, getDuelHistory),
     getDuelReview: callable('getDuelReview', parseGetDuelReview, getDuelReview),
+    joinRankedQueue: callable('joinRankedQueue', parseJoinRankedQueue, joinRankedQueue),
+    getRankedQueueStatus: callable(
+      'getRankedQueueStatus',
+      parseGetRankedQueueStatus,
+      getRankedQueueStatus,
+    ),
+    cancelRankedQueue: callable('cancelRankedQueue', parseCancelRankedQueue, cancelRankedQueue),
   };
 }

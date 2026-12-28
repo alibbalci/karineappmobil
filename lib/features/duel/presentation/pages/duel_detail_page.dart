@@ -5,9 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:karine_app/features/duel/domain/entities/duel.dart';
 import 'package:karine_app/features/duel/presentation/controllers/duel_controller.dart';
-import 'package:karine_app/features/duel/presentation/widgets/duel_feedback.dart';
-import 'package:karine_app/features/duel/presentation/widgets/duel_frame.dart';
-import 'package:karine_app/features/duel/presentation/widgets/duel_surfaces.dart';
+import 'package:karine_app/shared/widgets/dark_feedback.dart';
+import 'package:karine_app/shared/widgets/dark_frame.dart';
+import 'package:karine_app/shared/widgets/dark_surfaces.dart';
 import 'package:karine_app/features/duel/presentation/widgets/duel_texts.dart';
 import 'package:karine_app/shared/theme/karine_colors.dart';
 
@@ -55,7 +55,7 @@ final class _DuelDetailPageState extends ConsumerState<DuelDetailPage> {
   }
 
   Future<void> _reject(BuildContext context) async {
-    final isConfirmed = await confirmDuelStep(
+    final isConfirmed = await confirmDarkStep(
       context,
       title: 'Bu daveti reddetmek istiyor musun?',
       confirmLabel: 'Reddet',
@@ -67,7 +67,7 @@ final class _DuelDetailPageState extends ConsumerState<DuelDetailPage> {
   }
 
   Future<void> _withdraw(BuildContext context) async {
-    final isConfirmed = await confirmDuelStep(
+    final isConfirmed = await confirmDarkStep(
       context,
       title: 'Daveti geri çekmek istiyor musun?',
       text: 'Düello iptal edilir ve sonuç oluşmaz.',
@@ -98,7 +98,7 @@ final class _DuelDetailPageState extends ConsumerState<DuelDetailPage> {
       });
     final state = ref.watch(provider);
     final item = state.duel?.item;
-    return DuelFrame(
+    return DarkFrame(
       title: 'Düello detayı',
       onBack: widget.onBack,
       onRefresh: _controller.load,
@@ -113,9 +113,9 @@ final class _DuelDetailPageState extends ConsumerState<DuelDetailPage> {
     final failure = state.failure;
     // A finished duel leads on to its result at once.
     if (failure == null || state.isLoading) {
-      return const DuelSkeleton(blockHeights: [260, 90]);
+      return const DarkSkeleton(blockHeights: [260, 90]);
     }
-    return DuelMessage(
+    return DarkMessage(
       text: duelFailureText(failure),
       actionLabel: 'Tekrar dene',
       onAction: _controller.load,
@@ -126,15 +126,16 @@ final class _DuelDetailPageState extends ConsumerState<DuelDetailPage> {
 
   Widget _actions(BuildContext context, DuelViewState state, DuelItem item) {
     final canAct = !state.isBusy;
-    final notice = _notice(item);
+    final awaitsVerdict = state.duel?.awaitsVerdict ?? false;
+    final notice = awaitsVerdict ? 'Karar hazırlanıyor.' : _notice(item);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (state.failure case final failure?) ...[
-          DuelNotice(text: duelFailureText(failure), isError: true),
+          DarkNotice(text: duelFailureText(failure), isError: true),
           const SizedBox(height: 10),
         ] else if (notice != null) ...[
-          DuelNotice(text: notice),
+          DarkNotice(text: notice),
           const SizedBox(height: 10),
         ],
         if (item.isIncomingInvitation) ...[
@@ -159,6 +160,11 @@ final class _DuelDetailPageState extends ConsumerState<DuelDetailPage> {
           FilledButton(
             onPressed: canAct ? widget.onWait : null,
             child: const Text('Karşı tarafı bekle'),
+          )
+        else if (awaitsVerdict)
+          FilledButton(
+            onPressed: canAct ? _controller.load : null,
+            child: Text(canAct ? 'Durumu yenile' : 'Kontrol ediliyor…'),
           )
         else
           FilledButton.icon(
@@ -222,24 +228,24 @@ final class _Details extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    return DuelCard(
+    return DarkCard(
       radius: 23,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Center(child: DuelGavel(width: 132)),
+          const Center(child: Gavel(width: 132)),
           const SizedBox(height: 14),
-          Text(
-            item.isIncomingInvitation
-                ? 'Gelen tebligat'
-                : item.status == DuelStatus.pendingAcceptance
-                ? 'Davet kabul edilmeyi bekliyor'
-                : 'Arkadaş düellosu',
-            textAlign: TextAlign.center,
-            style: textTheme.labelMedium?.copyWith(color: KarineColors.peach),
-          ),
-          const SizedBox(height: 6),
+          if (item.status == DuelStatus.pendingAcceptance) ...[
+            Text(
+              item.isIncomingInvitation
+                  ? 'Gelen tebligat'
+                  : 'Davet kabul edilmeyi bekliyor',
+              textAlign: TextAlign.center,
+              style: textTheme.labelMedium?.copyWith(color: KarineColors.peach),
+            ),
+            const SizedBox(height: 6),
+          ],
           Semantics(
             header: true,
             child: Text(
@@ -248,8 +254,8 @@ final class _Details extends StatelessWidget {
               style: textTheme.headlineMedium?.copyWith(fontSize: 26),
             ),
           ),
-          DuelDetail(
-            '${leagueTierText(item.opponent.leagueTier)} · '
+          DarkDetail(
+            '${item.opponent.leagueTier.fullName} · '
             '${playerTitleText(item.opponent.title)}',
             textAlign: TextAlign.center,
           ),
@@ -258,7 +264,12 @@ final class _Details extends StatelessWidget {
             child: Divider(height: 1, color: KarineColors.darkOutline),
           ),
           for (final (icon, text) in [
-            (Icons.people_outline, 'Arkadaş düellosu'),
+            (
+              item.type == DuelType.ranked
+                  ? Icons.emoji_events_outlined
+                  : Icons.people_outline,
+              duelTypeText(item.type),
+            ),
             if (courseName case final name?) (Icons.menu_book_outlined, name),
             (Icons.timer_outlined, '5 soru · Her soru 30 sn'),
             (Icons.event_outlined, deadlineText(item)),

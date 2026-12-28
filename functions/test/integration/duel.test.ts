@@ -148,6 +148,8 @@ const services = {
     readAccountHealth: (...target) => readAccountHealth(adminAuth, ...target),
   }),
   clock: () => new Date(),
+  // Friendly duels never need the league.
+  enrollMember: () => Promise.reject(new Error('not expected')),
 };
 
 beforeEach(async () => {

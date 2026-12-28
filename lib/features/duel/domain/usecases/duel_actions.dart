@@ -3,6 +3,7 @@ import 'package:karine_app/core/errors/pending_operation.dart';
 import 'package:karine_app/core/errors/result.dart';
 import 'package:karine_app/features/duel/domain/entities/duel.dart';
 import 'package:karine_app/features/duel/domain/entities/duel_state.dart';
+import 'package:karine_app/features/duel/domain/entities/ranked_queue.dart';
 import 'package:karine_app/features/duel/domain/repositories/duel_repository.dart';
 
 final _username = RegExp(r'^[a-z0-9_]{3,20}$');
@@ -19,7 +20,9 @@ final class DuelActions {
       _cancel = PendingOperation(newOperationId),
       _open = PendingOperation(newOperationId),
       _submit = PendingOperation(newOperationId),
-      _sync = PendingOperation(newOperationId);
+      _sync = PendingOperation(newOperationId),
+      _join = PendingOperation(newOperationId),
+      _leave = PendingOperation(newOperationId);
 
   final DuelRepository _repository;
   final PendingOperation<({String uid, String opponentId, String courseId})>
@@ -32,6 +35,8 @@ final class DuelActions {
   >
   _submit;
   final PendingOperation<String> _sync;
+  final PendingOperation<({String uid, String courseId})> _join;
+  final PendingOperation<String> _leave;
 
   Future<Result<DuelItem>> invite({
     required String uid,
@@ -102,5 +107,20 @@ final class DuelActions {
     duelId,
     (operationId) =>
         _repository.syncState(operationId: operationId, duelId: duelId),
+  );
+
+  Future<Result<RankedQueue>> joinQueue({
+    required String uid,
+    required String courseId,
+  }) => _join.run(
+    (uid: uid, courseId: courseId),
+    (operationId) =>
+        _repository.joinQueue(operationId: operationId, courseId: courseId),
+  );
+
+  Future<Result<RankedQueue>> leaveQueue(String requestId) => _leave.run(
+    requestId,
+    (operationId) =>
+        _repository.leaveQueue(operationId: operationId, requestId: requestId),
   );
 }

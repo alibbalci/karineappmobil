@@ -4,7 +4,7 @@ import type { CollectionReference } from 'firebase-admin/firestore';
 import { Timestamp } from 'firebase-admin/firestore';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { seasonWeekAt } from '../../src/features/home/domain/league-standing.js';
+import { seasonWeekAt } from '../../src/core/keys/season-week.js';
 import { operationUuid, profileInput } from '../fixtures/accounts.js';
 import {
   adminApp,

@@ -26,21 +26,21 @@ import 'auth_flow_test.dart'
 const _password = 'Test1234';
 const _optionPrefix = 'Yerel test seçeneği';
 
-typedef _Fields = Map<String, Object?>;
+typedef RawFields = Map<String, Object?>;
 
-String _text(_Fields fields, String name) =>
-    (fields[name]! as _Fields)['stringValue']! as String;
+String fieldText(RawFields fields, String name) =>
+    (fields[name]! as RawFields)['stringValue']! as String;
 
-/// The fields of every document of [collection] about [duelId].
-Future<List<_Fields>> _recordsOf(
+/// The fields of every document of [collection] whose field [by] is [id].
+Future<List<RawFields>> recordsOf(
   LocalEmulator emulator,
   String collection,
-  String duelId, {
+  String id, {
   String by = 'duelId',
 }) async => [
   for (final document in await emulator.list(collection))
-    if (document['fields']! case final _Fields fields
-        when (fields[by] as _Fields?)?['stringValue'] == duelId)
+    if (document['fields']! case final RawFields fields
+        when (fields[by] as RawFields?)?['stringValue'] == id)
       fields,
 ];
 
@@ -59,7 +59,7 @@ Future<void> _waitForQuestion(WidgetTester tester, int number) async {
 }
 
 /// Locks one letter for each question; the seeded right option is always A.
-Future<void> _play(WidgetTester tester, String letters) async {
+Future<void> lockAnswers(WidgetTester tester, String letters) async {
   for (final (index, letter) in letters.split('').indexed) {
     await _waitForQuestion(tester, index + 1);
     expect(
@@ -91,12 +91,12 @@ Future<String> _invite(WidgetTester tester, String username) async {
       .duelId;
 }
 
-Future<void> _back(WidgetTester tester, Type page) async {
+Future<void> goBack(WidgetTester tester, Type page) async {
   await tester.tap(find.byTooltip('Geri'));
   await waitFor(tester, find.byType(page));
 }
 
-Future<void> _switchTo(WidgetTester tester, String username) async {
+Future<void> switchTo(WidgetTester tester, String username) async {
   await signOutFromProfile(tester);
   await signIn(tester, '$username@example.test', _password);
   await waitFor(tester, find.byType(HomePage));
@@ -113,7 +113,7 @@ Future<void> _reviewLast(WidgetTester tester) async {
     DuelOptionMark.wrong,
   ]);
   expect(_options(tester).every((card) => card.onSelect == null), isTrue);
-  await _back(tester, DuelResultPage);
+  await goBack(tester, DuelResultPage);
 }
 
 void main() {
@@ -142,22 +142,22 @@ void main() {
     }
     final [adaId, boraId] = [
       for (final username in [ada, bora])
-        _text(await emulator.read('usernames/$username'), 'uid'),
+        fieldText(await emulator.read('usernames/$username'), 'uid'),
     ];
 
     // The sender plays before the invitation is accepted and sees no score.
     final duelId = await _invite(tester, bora);
     await tapText(tester, 'Düelloya başla');
-    await _play(tester, 'AAAAB');
+    await lockAnswers(tester, 'AAAAB');
     await waitFor(tester, find.byType(DuelWaitPage));
     await waitFor(tester, find.text('Davetin kabul edilmesi bekleniyor.'));
     expect(find.textContaining('doğru'), findsNothing);
     await openDirectly(tester, '/duel/$duelId/result');
     await waitFor(tester, find.byType(DuelDetailPage));
-    await _back(tester, DuelLobbyPage);
+    await goBack(tester, DuelLobbyPage);
 
     // The other player hears of it on Home and accepts it in the lobby.
-    await _switchTo(tester, bora);
+    await switchTo(tester, bora);
     await waitFor(tester, find.text('1 tebligat · Düelloya git'));
     expect(find.text('1'), findsOneWidget);
     await tapText(tester, '1 tebligat · Düelloya git');
@@ -166,7 +166,7 @@ void main() {
     expect(find.text('Düelloya başla'), findsNothing);
     await tapText(tester, 'Daveti kabul et');
     await tapText(tester, 'Düelloya başla');
-    await _play(tester, 'AABBB');
+    await lockAnswers(tester, 'AABBB');
     await waitFor(tester, find.text('Aleyhine karar'));
     for (final text in ['2 : 4', 'Arkadaş düellosu · Lig puanı değişmez']) {
       expect(find.text(text), findsOneWidget, reason: text);
@@ -176,7 +176,7 @@ void main() {
     await waitFor(tester, find.byType(DuelLobbyPage));
 
     // The sender finds the same verdict in the finished duels.
-    await _switchTo(tester, ada);
+    await switchTo(tester, ada);
     await selectTab(tester, 'Düello');
     await tapText(tester, 'Kararı gör');
     await waitFor(tester, find.text('Lehine karar!'));
@@ -187,18 +187,18 @@ void main() {
     await openDirectly(tester, '/duel/$duelId');
     await waitFor(tester, find.text('Lehine karar!'));
     final duel = await emulator.read('duels/$duelId');
-    expect(_text(duel, 'status'), 'RESOLVED');
-    expect(_text(duel, 'resolutionType'), 'NORMAL');
-    expect(_text(duel, 'winnerId'), adaId);
-    final answers = await _recordsOf(emulator, 'duel_answers', duelId);
+    expect(fieldText(duel, 'status'), 'RESOLVED');
+    expect(fieldText(duel, 'resolutionType'), 'NORMAL');
+    expect(fieldText(duel, 'winnerId'), adaId);
+    final answers = await recordsOf(emulator, 'duel_answers', duelId);
     Set<String> versionsOf(String uid) => {
       for (final answer in answers)
-        if (_text(answer, 'userId') == uid) _text(answer, 'versionId'),
+        if (fieldText(answer, 'userId') == uid) fieldText(answer, 'versionId'),
     };
     expect(answers, hasLength(10));
     expect(versionsOf(adaId), hasLength(5));
     expect(versionsOf(adaId), versionsOf(boraId));
-    final notices = await _recordsOf(
+    final notices = await recordsOf(
       emulator,
       'notifications',
       duelId,
@@ -207,7 +207,7 @@ void main() {
     expect(
       [
         for (final notice in notices)
-          (_text(notice, 'type'), _text(notice, 'userId')),
+          (fieldText(notice, 'type'), fieldText(notice, 'userId')),
       ],
       unorderedEquals([
         ('DUEL_INVITE', boraId),
@@ -217,11 +217,22 @@ void main() {
       ]),
     );
 
-    // A friendly duel leaves the league alone.
-    expect(await emulator.list('league_memberships'), isEmpty);
+    // Both are in this week's league, and a friendly duel leaves it alone.
+    expect(await emulator.list('league_point_events'), isEmpty);
+    for (final uid in [adaId, boraId]) {
+      final [member] = await recordsOf(
+        emulator,
+        'league_memberships',
+        uid,
+        by: 'userId',
+      );
+      expect(member['lp'], {'integerValue': '0'});
+      expect(member['wins'], {'integerValue': '0'});
+      expect(member['losses'], {'integerValue': '0'});
+    }
     for (final uid in [adaId, boraId]) {
       final profile = await emulator.read('public_profiles/$uid');
-      expect(_text(profile, 'leagueTier'), 'SULH');
+      expect(fieldText(profile, 'leagueTier'), 'SULH');
     }
 
     // The real 30 seconds pass without an answer, and the server moves on.
@@ -233,15 +244,15 @@ void main() {
     await tester.pump(const Duration(seconds: 15));
     await _waitForQuestion(tester, 2);
     expect(watch.elapsed, greaterThan(const Duration(seconds: 25)));
-    final [blank] = await _recordsOf(emulator, 'duel_answers', late);
-    expect(_text(blank, 'result'), 'BLANK');
+    final [blank] = await recordsOf(emulator, 'duel_answers', late);
+    expect(fieldText(blank, 'result'), 'BLANK');
 
     // Leaving does not stop the clock of the open question.
-    Future<_Fields> own() async => (await _recordsOf(
+    Future<RawFields> own() async => (await recordsOf(
       emulator,
       'duel_participants',
       late,
-    )).singleWhere((fields) => _text(fields, 'userId') == adaId);
+    )).singleWhere((fields) => fieldText(fields, 'userId') == adaId);
     final deadline = (await own())['currentQuestionDeadlineAt'];
     await tester.tap(find.byTooltip('Geri'));
     await waitFor(tester, find.byType(AlertDialog));
@@ -254,7 +265,7 @@ void main() {
     expect((await own())['currentQuestionDeadlineAt'], deadline);
     await tapText(tester, '$_optionPrefix A');
     await _waitForQuestion(tester, 3);
-    expect(await _recordsOf(emulator, 'duel_answers', late), hasLength(2));
+    expect(await recordsOf(emulator, 'duel_answers', late), hasLength(2));
     await tester.tap(find.byTooltip('Geri'));
     await waitFor(tester, find.byType(AlertDialog));
     await tester.tap(find.text('Lobiye dön').last);

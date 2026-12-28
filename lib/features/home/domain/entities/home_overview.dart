@@ -1,8 +1,6 @@
-enum LeagueTier { sulh, asliye, istinaf, yargitay, genelKurul }
+import 'package:karine_app/core/config/league.dart';
 
 enum LeagueCardState { ready, pendingMembership }
-
-enum PromotionZone { inZone, outOfZone, notApplicable }
 
 /// The signed-in user's own summary; every number comes from the server.
 final class HomeOverview {

@@ -31,6 +31,11 @@ String duelFailureText(AppFailure failure) => switch (failure.code) {
         'Biri tamamlanınca yenisine başlayabilirsin.',
   AppErrorCode.noDuelQuestions =>
     'Bu derste düello için en az 5 uygun soru gerekli.',
+  AppErrorCode.leagueMembershipPending =>
+    'Lig grubun hazırlanıyor. Biraz sonra tekrar dene.',
+  AppErrorCode.activeRankedExists => 'Süren bir lig düellon var.',
+  AppErrorCode.queueAlreadyWaiting => 'Zaten bir rakip arıyorsun.',
+  AppErrorCode.queueAlreadyMatched => 'Rakip bulundu.',
   AppErrorCode.invitationExpired => 'Davetin süresi doldu.',
   AppErrorCode.invalidState => 'Düellonun durumu değişti. Güncel hâli burada.',
   AppErrorCode.accessDenied ||
@@ -46,14 +51,6 @@ String duelFailureText(AppFailure failure) => switch (failure.code) {
     null => 'Kısa sürede çok fazla deneme yapıldı. Biraz sonra tekrar dene.',
   },
   _ => 'İşlem tamamlanamadı. Lütfen tekrar dene.',
-};
-
-String leagueTierText(LeagueTier tier) => switch (tier) {
-  LeagueTier.sulh => 'Sulh Ligi',
-  LeagueTier.asliye => 'Asliye Ligi',
-  LeagueTier.istinaf => 'İstinaf Ligi',
-  LeagueTier.yargitay => 'Yargıtay Ligi',
-  LeagueTier.genelKurul => 'Genel Kurul Ligi',
 };
 
 String playerTitleText(PlayerTitle title) => switch (title) {
@@ -73,7 +70,14 @@ String ownProgressText(DuelItem item) => switch (item.ownProgress) {
 /// Until when the invitation or the duel runs.
 String deadlineText(DuelItem item) => switch (item.completionDeadlineAt) {
   final deadline? => 'Çözüm için son tarih: ${istanbulTimeText(deadline)}',
-  null => 'Kabul için son tarih: ${istanbulTimeText(item.invitationExpiresAt)}',
+  // Only an invitation has no such time yet.
+  null =>
+    'Kabul için son tarih: ${istanbulTimeText(item.invitationExpiresAt!)}',
+};
+
+String duelTypeText(DuelType type) => switch (type) {
+  DuelType.friendly => 'Arkadaş düellosu',
+  DuelType.ranked => 'Lig düellosu',
 };
 
 String verdictText(DuelOutcome? outcome, DuelResolution? resolution) =>

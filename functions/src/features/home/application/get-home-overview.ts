@@ -1,6 +1,7 @@
 import { assertClientAccess } from '../../../core/auth/client-access.js';
 import type { VerifiedIdentity } from '../../../core/auth/verified-identity.js';
 import type { CallableEnvelope } from '../../../core/contract/callable-contract.js';
+import { membershipIdOf, openMembershipOf } from '../../../core/contract/league-records.js';
 import { requireActivePractice } from '../../../core/contract/practice-session-record.js';
 import type { StoredRecord } from '../../../core/contract/stored-record.js';
 import {
@@ -8,7 +9,7 @@ import {
   isText,
   requireValue,
 } from '../../../core/contract/stored-record.js';
-import { key } from '../../../core/keys/key.js';
+import { seasonWeekAt } from '../../../core/keys/season-week.js';
 import { assertWithdrawalsReconciled, toActivePracticeData } from '../domain/active-practice.js';
 import {
   courseProgress,
@@ -21,12 +22,7 @@ import type {
   HomeOverviewData,
   LeagueStanding,
 } from '../domain/home-overview.js';
-import {
-  currentMembership,
-  pendingStanding,
-  readyStanding,
-  seasonWeekAt,
-} from '../domain/league-standing.js';
+import { pendingStanding, readyStanding } from '../domain/league-standing.js';
 import { countIncomingInvites, countUnread } from '../domain/own-counters.js';
 import type { HomeReader, HomeStore } from './home-store.js';
 
@@ -112,16 +108,15 @@ async function readStanding(
   const week = seasonWeekAt(now);
   const [season, ownMembership] = await Promise.all([
     reader.leagueSeason(week.seasonId),
-    reader.leagueMembership(key('league-membership', week.seasonId, uid)),
+    reader.leagueMembership(membershipIdOf(week.seasonId, uid)),
   ]);
-  const membership = currentMembership(week, { season, membership: ownMembership });
+  const membership = openMembershipOf(week, uid, season, ownMembership);
   if (membership === null) {
     return pendingStanding(knownTier, week, season);
   }
-  const groupId = requireValue(membership['groupId'], isText);
   const [group, members] = await Promise.all([
-    reader.leagueGroup(groupId),
-    reader.leagueGroupMembers(groupId),
+    reader.leagueGroup(membership.groupId),
+    reader.leagueGroupMembers(membership.groupId),
   ]);
-  return readyStanding(uid, week, membership, group, members);
+  return readyStanding(membership, group, members);
 }

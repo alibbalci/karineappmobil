@@ -19,7 +19,7 @@ final class DuelHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final tier = _tierName(leagueCard.leagueTier);
+    final tier = leagueCard.leagueTier?.fullName;
     final invites = leagueCard.incomingInviteCount;
     // Large text needs the full width, so the gavel gets its own line.
     final isLarge = MediaQuery.textScalerOf(context).scale(10) > 13;
@@ -138,7 +138,7 @@ final class _Standing extends StatelessWidget {
       runSpacing: 4,
       children: [
         Text('${leagueCard.rank}. sıra · ${leagueCard.lp} LP', style: strong),
-        if (_zoneText(leagueCard.promotionZone) case final zone?)
+        if (leagueCard.promotionZone?.text case final zone?)
           Text(
             zone,
             style: textTheme.bodyMedium?.copyWith(
@@ -193,19 +193,3 @@ final class _Gavel extends StatelessWidget {
     ),
   );
 }
-
-String? _tierName(LeagueTier? tier) => switch (tier) {
-  LeagueTier.sulh => 'Sulh Ligi',
-  LeagueTier.asliye => 'Asliye Ligi',
-  LeagueTier.istinaf => 'İstinaf Ligi',
-  LeagueTier.yargitay => 'Yargıtay Ligi',
-  LeagueTier.genelKurul => 'Genel Kurul Ligi',
-  null => null,
-};
-
-String? _zoneText(PromotionZone? zone) => switch (zone) {
-  PromotionZone.inZone => 'Terfi hattındasın',
-  PromotionZone.outOfZone => 'Terfi hattının dışındasın',
-  PromotionZone.notApplicable => 'Bu dönem terfi hattı yok',
-  null => null,
-};

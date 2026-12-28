@@ -60,6 +60,7 @@ function readAnswers(fields: StoredFields, countName: string, lastName: string) 
 export interface UserStatistics {
   readonly practice: StoredFields;
   readonly friendly: StoredFields;
+  readonly ranked: StoredFields;
   readonly distinctCorrectCount: number;
   readonly currentStreak: number;
   readonly lastActivityDayKey: string | null;
@@ -73,6 +74,7 @@ export function requireStatistics(fields: StoredFields | null): UserStatistics {
   return {
     practice: requireValue(fields['practice'], isFields),
     friendly: requireValue(fields['friendly'], isFields),
+    ranked: requireValue(fields['ranked'], isFields),
     distinctCorrectCount: requireValue(fields['distinctCorrectCount'], isCount),
     currentStreak: requireValue(fields['currentStreak'], isCount),
     lastActivityDayKey:

@@ -66,7 +66,7 @@ export function submitDuelAnswer(
       }
       const data = toLockData(board, uid, questionIndex);
       return {
-        duelId,
+        resourceId: duelId,
         isAccepted: true,
         resultMeta: { questionIndex },
         writes,
@@ -91,7 +91,13 @@ async function changeState(
     return refusedEffect(duelId, writes, refusal);
   }
   const state = await describeState(scope.reader, board, await viewerOf(scope, now));
-  return { duelId, isAccepted: true, resultMeta: {}, writes, respond: () => state };
+  return {
+    resourceId: duelId,
+    isAccepted: true,
+    resultMeta: {},
+    writes,
+    respond: () => state,
+  };
 }
 
 /** The current state for a read or a repeated request; it changes nothing. */

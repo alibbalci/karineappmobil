@@ -1,10 +1,14 @@
+import 'package:karine_app/core/config/league.dart';
+import 'package:karine_app/features/duel/domain/entities/ranked_queue.dart';
+
+/// Only a ranked duel gives league points.
+enum DuelType { friendly, ranked }
+
 enum DuelStatus { pendingAcceptance, active, resolved, cancelled }
 
 enum InvitationDirection { incoming, outgoing }
 
 enum DuelProgress { notStarted, inProgress, completed }
-
-enum LeagueTier { sulh, asliye, istinaf, yargitay, genelKurul }
 
 /// The earned titles, lowest first.
 enum PlayerTitle { trainee, lawyer, seniorLawyer, judge }
@@ -41,6 +45,7 @@ final class DuelOpponent {
 final class DuelItem {
   const DuelItem({
     required this.duelId,
+    required this.type,
     required this.courseId,
     required this.status,
     required this.direction,
@@ -56,13 +61,18 @@ final class DuelItem {
   });
 
   final String duelId;
+  final DuelType type;
   final String courseId;
   final DuelStatus status;
-  final InvitationDirection direction;
+
+  /// Null for a ranked duel, which nobody was invited to.
+  final InvitationDirection? direction;
   final DuelOpponent opponent;
   final DuelProgress ownProgress;
   final bool opponentCompleted;
-  final DateTime invitationExpiresAt;
+
+  /// Null for a ranked duel.
+  final DateTime? invitationExpiresAt;
 
   /// Null until the invitation is accepted.
   final DateTime? completionDeadlineAt;
@@ -82,6 +92,8 @@ final class DuelLobby {
     required this.incomingNextCursor,
     required List<DuelItem> outgoing,
     required List<DuelItem> active,
+    required this.activeRanked,
+    required this.queue,
     required this.friendlyUsedCount,
     required this.friendlyLimit,
   }) : incoming = List.unmodifiable(incoming),
@@ -93,8 +105,15 @@ final class DuelLobby {
   final String? incomingNextCursor;
   final List<DuelItem> outgoing;
   final List<DuelItem> active;
+  final DuelItem? activeRanked;
+
+  /// The own search for a ranked opponent.
+  final RankedQueue queue;
   final int friendlyUsedCount;
   final int friendlyLimit;
+
+  /// Everything that goes on, without the invitations to the viewer.
+  List<DuelItem> get running => [...outgoing, ...active, ?activeRanked];
 
   bool get isFull => friendlyUsedCount >= friendlyLimit;
 
@@ -109,6 +128,8 @@ final class DuelLobby {
       incomingNextCursor: next.incomingNextCursor,
       outgoing: next.outgoing,
       active: next.active,
+      activeRanked: next.activeRanked,
+      queue: next.queue,
       friendlyUsedCount: next.friendlyUsedCount,
       friendlyLimit: next.friendlyLimit,
     );

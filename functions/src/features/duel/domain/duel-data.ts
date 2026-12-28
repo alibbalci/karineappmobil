@@ -1,3 +1,4 @@
+import type { LpDelta } from '../../../core/contract/league-points.js';
 import type { AnswerResult, OptionKey } from '../../../core/contract/question-content.js';
 import type { QuestionOption, QuestionSource } from '../../../core/contract/question-content.js';
 import type { StoredFields } from '../../../core/contract/stored-record.js';
@@ -13,6 +14,7 @@ import {
   seatOf,
 } from './duel-board.js';
 import { outcomeOf } from './duel-gains.js';
+import type { DuelPoints } from './duel-points.js';
 import type {
   DuelCancellation,
   DuelOutcome,
@@ -21,8 +23,10 @@ import type {
   DuelRecord,
   DuelResolution,
   DuelStatus,
+  DuelType,
 } from './duel-record.js';
 import { answeredCountOf, isTerminal, QUESTION_COUNT } from './duel-record.js';
+import type { RankedQueueData } from './ranked-queue.js';
 
 /** The `data` objects of PDD-11 7.2-8.7, field by field. */
 export interface DuelOpponentData {
@@ -35,14 +39,15 @@ export interface DuelOpponentData {
 
 export interface DuelLobbyItemData {
   readonly duelId: string;
-  readonly type: 'FRIENDLY';
+  readonly type: DuelType;
   readonly courseId: string;
   readonly status: DuelStatus;
-  readonly invitationDirection: 'INCOMING' | 'OUTGOING';
+  /** This one and the invitation's expiry are null for a ranked duel. */
+  readonly invitationDirection: 'INCOMING' | 'OUTGOING' | null;
   readonly opponent: DuelOpponentData;
   readonly ownProgress: DuelProgress;
   readonly opponentCompleted: boolean;
-  readonly invitationExpiresAt: string;
+  readonly invitationExpiresAt: string | null;
   readonly completionDeadlineAt: string | null;
   readonly cancellationReason: DuelCancellation | null;
   readonly canStartOrResume: boolean;
@@ -56,9 +61,8 @@ export interface DuelLobbyData {
   readonly incomingNextCursor: string | null;
   readonly outgoingInvites: readonly DuelLobbyItemData[];
   readonly activeFriendly: readonly DuelLobbyItemData[];
-  /** Ranked duels belong to a later task, so these two are always empty. */
-  readonly activeRanked: null;
-  readonly rankedQueue: typeof NO_RANKED_QUEUE;
+  readonly activeRanked: DuelLobbyItemData | null;
+  readonly rankedQueue: RankedQueueData;
   readonly friendlyUsedCount: number;
   readonly friendlyLimit: typeof FRIENDLY_LIMIT;
 }
@@ -105,14 +109,14 @@ export interface DuelScoreData {
 
 export interface DuelResultData {
   readonly duelId: string;
-  readonly type: 'FRIENDLY';
+  readonly type: DuelType;
   readonly status: DuelStatus;
   readonly resolutionType: DuelResolution | null;
   readonly outcome: DuelOutcome | null;
   readonly own: DuelScoreData | null;
   readonly opponent: DuelScoreData | null;
-  readonly lpDelta: 0;
-  readonly seasonId: null;
+  readonly lpDelta: LpDelta;
+  readonly seasonId: string | null;
   readonly resolvedAt: string;
   readonly canReview: boolean;
   readonly cancellationReason: DuelCancellation | null;
@@ -120,7 +124,7 @@ export interface DuelResultData {
 
 export interface DuelHistoryItemData {
   readonly duelId: string;
-  readonly type: 'FRIENDLY';
+  readonly type: DuelType;
   readonly courseId: string;
   readonly status: DuelStatus;
   readonly opponent: {
@@ -134,7 +138,7 @@ export interface DuelHistoryItemData {
   readonly resolvedAt: string;
   readonly outcome: DuelOutcome | null;
   readonly resolutionType: DuelResolution | null;
-  readonly lpDelta: 0;
+  readonly lpDelta: LpDelta;
   readonly canReview: boolean;
 }
 
@@ -166,16 +170,6 @@ export interface DuelReviewData {
 type QuestionPhase = 'NOT_STARTED' | 'BETWEEN_QUESTIONS' | 'QUESTION_OPEN' | 'QUESTION_EXPIRED';
 
 export const FRIENDLY_LIMIT = 3;
-
-export const NO_RANKED_QUEUE = {
-  status: 'NONE',
-  requestId: null,
-  courseId: null,
-  leagueTier: null,
-  requestedAt: null,
-  expiresAt: null,
-  matchedDuelId: null,
-} as const;
 
 const isoOrNull = (date: Date | null): string | null => date?.toISOString() ?? null;
 
@@ -209,18 +203,19 @@ export function toLobbyItem(
   { uid, now, hasFreeSlot, isMaintenance }: Viewer,
 ): DuelLobbyItemData {
   const isOutgoing = duel.initiatorId === uid;
+  const direction = isOutgoing ? 'OUTGOING' : 'INCOMING';
   const isOpen = !isTerminal(duel) && !isOverdue(duel, now);
   const isPending = isOpen && duel.status === 'PENDING_ACCEPTANCE';
   return {
     duelId: duel.duelId,
-    type: 'FRIENDLY',
+    type: duel.type,
     courseId: duel.courseId,
     status: duel.status,
-    invitationDirection: isOutgoing ? 'OUTGOING' : 'INCOMING',
+    invitationDirection: duel.type === 'RANKED' ? null : direction,
     opponent,
     ownProgress: own.status,
     opponentCompleted: other.status === 'COMPLETED',
-    invitationExpiresAt: duel.invitationExpiresAt.toISOString(),
+    invitationExpiresAt: isoOrNull(duel.invitationExpiresAt),
     completionDeadlineAt: isoOrNull(duel.completionDeadlineAt),
     cancellationReason: duel.cancellationReason,
     canStartOrResume:
@@ -315,12 +310,13 @@ const toScore = (participant: DuelParticipant): DuelScoreData => ({
 
 /** The kept outcome wins over `winnerId`, which a deletion may have cleared. */
 const ownOutcome = (duel: DuelRecord, own: DuelParticipant): DuelOutcome | null =>
-  own.retainedOutcome ?? outcomeOf(duel, own.userId);
+  own.retained?.outcome ?? outcomeOf(duel, own.userId);
 
 export function toResultData(
   duel: DuelRecord,
   own: DuelParticipant,
   other: DuelParticipant | null,
+  { lpDelta, seasonId }: DuelPoints,
 ): DuelResultData {
   if (duel.resolvedAt === null) {
     throw new AppError('RESULT_NOT_READY');
@@ -328,14 +324,14 @@ export function toResultData(
   const isResolved = duel.status === 'RESOLVED';
   return {
     duelId: duel.duelId,
-    type: 'FRIENDLY',
+    type: duel.type,
     status: duel.status,
     resolutionType: duel.resolutionType,
     outcome: ownOutcome(duel, own),
     own: isResolved ? toScore(own) : null,
     opponent: isResolved && other !== null ? toScore(other) : null,
-    lpDelta: 0,
-    seasonId: null,
+    lpDelta,
+    seasonId,
     resolvedAt: duel.resolvedAt.toISOString(),
     canReview: isResolved,
     cancellationReason: duel.cancellationReason,
@@ -348,13 +344,14 @@ export function toHistoryItem(
   own: DuelParticipant,
   opponentId: string | null,
   profile: StoredFields | null,
+  { lpDelta }: DuelPoints,
 ): DuelHistoryItemData {
   if (duel.resolvedAt === null) {
     throw inconsistent();
   }
   return {
     duelId: duel.duelId,
-    type: 'FRIENDLY',
+    type: duel.type,
     courseId: duel.courseId,
     status: duel.status,
     opponent:
@@ -371,7 +368,7 @@ export function toHistoryItem(
     resolvedAt: duel.resolvedAt.toISOString(),
     outcome: ownOutcome(duel, own),
     resolutionType: duel.resolutionType,
-    lpDelta: 0,
+    lpDelta,
     canReview: duel.status === 'RESOLVED',
   };
 }

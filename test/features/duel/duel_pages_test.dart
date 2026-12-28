@@ -4,21 +4,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:karine_app/core/config/league.dart';
 import 'package:karine_app/core/errors/app_error_code.dart';
+import 'package:karine_app/core/errors/app_failure.dart';
 import 'package:karine_app/core/errors/result.dart';
 import 'package:karine_app/features/auth/domain/entities/session_access.dart';
 import 'package:karine_app/features/duel/domain/entities/duel.dart';
 import 'package:karine_app/features/duel/domain/entities/duel_result.dart';
+import 'package:karine_app/features/duel/domain/entities/ranked_queue.dart';
 import 'package:karine_app/features/duel/presentation/pages/duel_detail_page.dart';
 import 'package:karine_app/features/duel/presentation/pages/duel_lobby_page.dart';
 import 'package:karine_app/features/duel/presentation/pages/duel_play_page.dart';
 import 'package:karine_app/features/duel/presentation/pages/duel_result_page.dart';
 import 'package:karine_app/features/duel/presentation/pages/duel_review_page.dart';
 import 'package:karine_app/features/duel/presentation/pages/duel_wait_page.dart';
+import 'package:karine_app/features/duel/presentation/pages/ranked_queue_page.dart';
 import 'package:karine_app/features/duel/presentation/widgets/duel_option_card.dart';
-import 'package:karine_app/features/duel/presentation/widgets/duel_surfaces.dart';
 import 'package:karine_app/features/duel/presentation/widgets/duel_texts.dart';
 import 'package:karine_app/features/duel/presentation/widgets/duel_tiles.dart';
+import 'package:karine_app/shared/widgets/dark_surfaces.dart';
+import 'package:karine_app/shared/widgets/karine_bottom_nav.dart';
 
 import '../auth/auth_fakes.dart';
 import 'duel_fakes.dart';
@@ -180,7 +185,6 @@ void main() {
       );
       expect(_isEnabled(tester, 'Rakibi bul'), isFalse);
       expect(_isEnabled(tester, 'Tebligat gönder'), isFalse);
-      expect(find.text('Yakında'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), 'bora_test');
       await _tap(tester, find.text('Rakibi bul'));
@@ -241,6 +245,278 @@ void main() {
       expect(_isEnabled(tester, 'Tebligat gönder'), isFalse);
       expect(harness.duel.count('create'), 0);
     });
+  });
+
+  group('ranked', () {
+    // UI-DUEL-TC-002/003/009
+    testWidgets('searches only by course and shows the real search', (
+      tester,
+    ) async {
+      final harness = await _open(tester, '/duel');
+      await _tap(tester, find.text('Ligden rakip'));
+      expect(find.byType(TextField), findsNothing);
+      expect(_isEnabled(tester, 'Rakip bul'), isFalse);
+      await _tap(tester, find.byType(DropdownButton<String>));
+      await tester.tap(find.text('Medeni Hukuk').last);
+      await _settle(tester);
+      expect(_isEnabled(tester, 'Rakip bul'), isFalse);
+      await _tap(tester, find.text('Medeni Hukuk'));
+      await tester.tap(find.text('Anayasa Hukuku').last);
+      await _settle(tester);
+      harness.duel.queues = [Success(queueOf(RankedQueueStatus.waiting))];
+      await _tap(tester, find.text('Rakip bul'));
+      expect(harness.duel.count('join anayasa-hukuku'), 1);
+      expect(AppHarness.location(tester), '/duel/queue');
+      expect(find.text('Rakip aranıyor'), findsOneWidget);
+      expect(find.text('Anayasa Hukuku · Sulh Ligi'), findsOneWidget);
+      expect(
+        find.text('Arama için son tarih: 16 Ocak 2026 12.00'),
+        findsOneWidget,
+      );
+      expect(find.text('bora_test'), findsNothing);
+    });
+
+    testWidgets('an immediate match is announced before its duel', (
+      tester,
+    ) async {
+      final matched = Success(queueOf(RankedQueueStatus.matched));
+      final harness = await _open(
+        tester,
+        '/duel?mode=ranked',
+        script: (duel) => duel
+          ..joined = [matched]
+          ..queues = [matched],
+      );
+      await _tap(tester, find.byType(DropdownButton<String>));
+      await tester.tap(find.text('Anayasa Hukuku').last);
+      await _settle(tester);
+      await _tap(tester, find.text('Rakip bul'));
+      expect(AppHarness.location(tester), '/duel/queue');
+      expect(find.text('Rakip bulundu'), findsOneWidget);
+      expect(find.text('Düelloya git'), findsOneWidget);
+      expect(harness.duel.count('open'), 0);
+    });
+
+    testWidgets('refusals lead to the running duel or explain', (tester) async {
+      final harness = await _open(
+        tester,
+        '/duel?mode=ranked',
+        script: (duel) => duel.joined = [
+          duelFailed(AppErrorCode.leagueMembershipPending),
+          Failure(
+            AppFailure(AppErrorCode.activeRankedExists, rankedDuelId: duelIdA),
+          ),
+        ],
+      );
+      await _tap(tester, find.byType(DropdownButton<String>));
+      await tester.tap(find.text('Anayasa Hukuku').last);
+      await _settle(tester);
+      final ensured = harness.league.count('ensure');
+      await _tap(tester, find.text('Rakip bul'));
+      expect(find.byType(DuelLobbyPage), findsOneWidget);
+      expect(harness.league.count('ensure'), ensured + 1);
+      await _tap(tester, find.text('Rakip bul'));
+      expect(AppHarness.location(tester), _detail);
+    });
+
+    testWidgets('the lobby leads to a running search or duel', (tester) async {
+      final harness = await _open(
+        tester,
+        '/duel?mode=ranked',
+        script: (duel) => duel
+          ..queues = [Success(queueOf(RankedQueueStatus.waiting))]
+          ..lobbies = [
+            Success(lobbyOf(queue: queueOf(RankedQueueStatus.waiting))),
+          ],
+      );
+      expect(find.text('Rakip bul'), findsNothing);
+      await _tap(tester, find.text('Eşleşmeyi görüntüle'));
+      expect(find.byType(RankedQueuePage), findsOneWidget);
+
+      harness.duel.lobbies = [
+        Success(lobbyOf(activeRanked: duelItemOf(type: DuelType.ranked))),
+      ];
+      AppHarness.router(tester).go('/duel?mode=ranked');
+      await _settle(tester);
+      expect(find.byType(DuelItemTile), findsOneWidget);
+      expect(find.text('Aktif düellon yok.'), findsNothing);
+      await _tap(tester, find.text('Lig düellona dön'));
+      expect(AppHarness.location(tester), _detail);
+    });
+
+    // UI-DUEL-TC-010
+    testWidgets('a search goes on without its page and polls only on it', (
+      tester,
+    ) async {
+      final harness = await _open(
+        tester,
+        '/duel/queue',
+        script: (duel) =>
+            duel.queues = [Success(queueOf(RankedQueueStatus.waiting))],
+      );
+      int count() => harness.duel.count('queue');
+      expect(count(), 1);
+      await tester.pump(const Duration(seconds: 15));
+      expect(count(), 2);
+      for (final state in [
+        ...[AppLifecycleState.inactive, AppLifecycleState.hidden],
+        AppLifecycleState.paused,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pump(const Duration(minutes: 1));
+      expect(count(), 2);
+      for (final state in [
+        ...[AppLifecycleState.hidden, AppLifecycleState.inactive],
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await _settle(tester);
+      expect(count(), 3);
+      await _tap(tester, find.byTooltip('Geri'));
+      expect(find.byType(DuelLobbyPage), findsOneWidget);
+      await tester.pump(const Duration(minutes: 1));
+      expect(count(), 3);
+      expect(harness.duel.count('leave'), 0);
+    });
+
+    testWidgets('a match is offered and opens no question', (tester) async {
+      final harness = await _open(
+        tester,
+        '/duel/queue',
+        script: (duel) => duel.queues = [
+          Success(queueOf(RankedQueueStatus.waiting)),
+          Success(queueOf(RankedQueueStatus.matched)),
+        ],
+      );
+      await tester.pump(const Duration(seconds: 15));
+      await _settle(tester);
+      expect(find.text('Rakip bulundu'), findsOneWidget);
+      harness.duel.states = [
+        Success(betweenOf(0, item: duelItemOf(type: DuelType.ranked))),
+      ];
+      await _tap(tester, find.text('Düelloya git'));
+      expect(AppHarness.location(tester), _detail);
+      expect(find.text('Lig düellosu'), findsOneWidget);
+      expect(find.text('Daveti geri çek'), findsNothing);
+      expect(harness.duel.count('open'), 0);
+    });
+
+    // UI-DUEL-TC-011/012
+    testWidgets('a search ends after a question or by its time', (
+      tester,
+    ) async {
+      final harness = await _open(
+        tester,
+        '/duel/queue',
+        script: (duel) =>
+            duel.queues = [Success(queueOf(RankedQueueStatus.waiting))],
+      );
+      await _tap(tester, find.text('Aramayı iptal et'));
+      await _tap(tester, find.text('Vazgeç'));
+      expect(harness.duel.count('leave'), 0);
+      await _tap(tester, find.text('Aramayı iptal et'));
+      await _tap(tester, find.text('Aramayı iptal et').last);
+      expect(harness.duel.count('leave request-1'), 1);
+      expect(find.text('Arama iptal edildi.'), findsOneWidget);
+
+      for (final (queue, text) in [
+        (
+          queueOf(RankedQueueStatus.expired),
+          '24 saat içinde eşleşme bulunamadı.',
+        ),
+        (RankedQueue.empty, 'Aktif eşleşme talebin yok.'),
+      ]) {
+        harness.duel.queues = [Success(queue)];
+        AppHarness.router(tester).go('/duel');
+        await _settle(tester);
+        AppHarness.router(tester).go('/duel/queue');
+        await _settle(tester);
+        expect(find.text(text), findsOneWidget);
+        final calls = harness.duel.count('queue');
+        await tester.pump(const Duration(minutes: 1));
+        expect(harness.duel.count('queue'), calls);
+      }
+      expect(harness.duel.count('join'), 0);
+    });
+
+    // UI-DUEL-TC-022
+    testWidgets('a verdict shows the stored points and leads to the league', (
+      tester,
+    ) async {
+      final harness = await _open(tester, '/home');
+      for (final (outcome, points) in [
+        (DuelOutcome.win, 3),
+        (DuelOutcome.draw, 1),
+        (DuelOutcome.loss, 0),
+      ]) {
+        harness.duel
+          ..results = [
+            Success(
+              duelResultOf(
+                type: DuelType.ranked,
+                outcome: outcome,
+                lpDelta: points,
+              ),
+            ),
+          ]
+          ..histories = [
+            Success(historyOf([historyItemOf(lpDelta: points)])),
+          ];
+        AppHarness.router(tester).go('/duel');
+        await _settle(tester);
+        expect(find.textContaining('+$points LP'), findsOneWidget);
+        AppHarness.router(tester).go(_result);
+        await _settle(tester);
+        expect(find.text('+$points LP'), findsOneWidget);
+        expect(find.textContaining('Lig puanı değişmez'), findsNothing);
+      }
+      await _tap(tester, find.text('Lige git'));
+      expect(AppHarness.location(tester), '/league');
+    });
+
+    // UI-DUEL-TC-028
+    testWidgets('fits a small screen with large text', (tester) async {
+      final harness = await _open(
+        tester,
+        '/duel?mode=ranked',
+        size: const Size(320, 568),
+        textScale: 2,
+        script: (duel) => duel.results = [
+          Success(duelResultOf(type: DuelType.ranked, lpDelta: 3)),
+        ],
+      );
+      expect(tester.takeException(), isNull);
+      for (final status in RankedQueueStatus.values) {
+        harness.duel.queues = [Success(queueOf(status))];
+        AppHarness.router(tester).go('/duel');
+        await _settle(tester);
+        AppHarness.router(tester).go('/duel/queue');
+        await _settle(tester);
+        expect(tester.takeException(), isNull, reason: status.name);
+      }
+      AppHarness.router(tester).go(_result);
+      await _settle(tester);
+      expect(find.text('+3 LP'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('the raised tab never covers the end of the lobby', (
+    tester,
+  ) async {
+    await _open(tester, '/duel', size: const Size(390, 700));
+    final nav = tester.getRect(find.byType(KarineBottomNav));
+    final scroll = tester.getRect(
+      find
+          .descendant(
+            of: find.byType(DuelLobbyPage),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(scroll.bottom, lessThanOrEqualTo(nav.top));
   });
 
   group('detail', () {
@@ -379,7 +655,7 @@ void main() {
       expect(find.text('10'), findsOneWidget);
       expect(find.bySemanticsLabel('Süre azalıyor'), findsOneWidget);
       expect(
-        tester.getRect(find.byType(DuelGavel)).top,
+        tester.getRect(find.byType(Gavel)).top,
         greaterThan(tester.getRect(find.text('Süre azalıyor')).bottom + 5),
       );
 

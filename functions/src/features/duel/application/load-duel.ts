@@ -17,18 +17,18 @@ import {
   toOpponent,
   toStateData,
 } from '../domain/duel-data.js';
-import type { DuelRecord } from '../domain/duel-record.js';
+import type { DuelRecord, DuelType } from '../domain/duel-record.js';
 import {
   answerIdOf,
   duelPath,
   isTerminal,
   participantIdOf,
-  toFriendlyDuel,
+  toDuel,
 } from '../domain/duel-record.js';
 import type { DuelScope } from './duel-request.js';
 import type { DuelReader } from './duel-store.js';
 
-/** The caller's duel; a ranked one is treated as missing in this version. */
+/** The caller's duel of either type. */
 export async function readOwnDuel(
   { reader, uid }: DuelScope<unknown>,
   duelId: string,
@@ -40,11 +40,7 @@ export async function readOwnDuel(
   if (!requireValue(fields['participantIds'], isList).includes(uid)) {
     throw new AppError('ACCESS_DENIED');
   }
-  const duel = toFriendlyDuel(duelId, fields);
-  if (duel === null) {
-    throw new AppError('RESOURCE_NOT_FOUND');
-  }
-  return duel;
+  return toDuel(duelId, fields);
 }
 
 /** Everything stored about the duel, read together. */
@@ -85,21 +81,46 @@ export async function readHealths(
 export const slotsOf = (user: StoredFields): readonly string[] =>
   requireValue(user['activeFriendlyDuelIds'], isList).map((id) => requireValue(id, isText));
 
-/** The running duels behind the slots; a broken pointer is a safe error. */
+/** The running duels behind the friendly slots; a broken one is a safe error. */
 export async function readSlotDuels(
   reader: DuelReader,
   uid: string,
   slots: readonly string[],
 ): Promise<readonly DuelRecord[]> {
   const stored = await reader.byIds('duels', slots);
-  return slots.map((duelId) => {
-    const fields = stored.get(duelId);
-    const duel = fields === undefined ? null : toFriendlyDuel(duelId, fields);
-    if (duel === null || isTerminal(duel) || !duel.participantIds.includes(uid)) {
-      throw inconsistent();
-    }
-    return duel;
-  });
+  return slots.map((duelId) => requireSlotDuel('FRIENDLY', uid, duelId, stored.get(duelId)));
+}
+
+export const rankedSlotOf = (user: StoredFields): string | null => {
+  const { activeRankedDuelId } = user;
+  return activeRankedDuelId === null ? null : requireValue(activeRankedDuelId, isText);
+};
+
+/** The one running ranked duel; it never uses a friendly slot. */
+export async function readActiveRanked(
+  reader: DuelReader,
+  uid: string,
+  user: StoredFields,
+): Promise<DuelRecord | null> {
+  const duelId = rankedSlotOf(user);
+  if (duelId === null) {
+    return null;
+  }
+  const fields = await reader.document(duelPath(duelId));
+  return requireSlotDuel('RANKED', uid, duelId, fields ?? undefined);
+}
+
+function requireSlotDuel(
+  type: DuelType,
+  uid: string,
+  duelId: string,
+  fields: StoredFields | undefined,
+): DuelRecord {
+  const duel = fields === undefined ? null : toDuel(duelId, fields);
+  if (duel?.type !== type || isTerminal(duel) || !duel.participantIds.includes(uid)) {
+    throw inconsistent();
+  }
+  return duel;
 }
 
 /** Slots of overdue duels are free; the next invitation really clears them. */

@@ -1,7 +1,5 @@
-export const LEAGUE_TIERS = ['SULH', 'ASLIYE', 'ISTINAF', 'YARGITAY', 'GENEL_KURUL'] as const;
-
-export type LeagueTier = (typeof LEAGUE_TIERS)[number];
-export type PromotionZone = 'IN_ZONE' | 'OUT_OF_ZONE' | 'NOT_APPLICABLE';
+import type { PromotionZone } from '../../../core/contract/league-ranking.js';
+import type { LeagueTier } from '../../../core/contract/league-records.js';
 
 /** The `data` object of `getHomeOverview` (PDD-11 4.2), field by field. */
 export interface HomeOverviewData {
