@@ -1,7 +1,7 @@
+import 'package:karine_app/core/errors/pending_operation.dart';
 import 'package:karine_app/core/errors/result.dart';
 import 'package:karine_app/features/practice/domain/entities/practice_session.dart';
 import 'package:karine_app/features/practice/domain/repositories/practice_repository.dart';
-import 'package:karine_app/features/practice/domain/usecases/pending_operation.dart';
 
 final class StartPracticeSession {
   StartPracticeSession(this._repository, String Function() newOperationId)

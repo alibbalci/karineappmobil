@@ -7,6 +7,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:karine_app/app/routing/app_router.dart';
 import 'package:karine_app/features/auth/domain/usecases/resolve_access.dart';
 import 'package:karine_app/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:karine_app/features/duel/presentation/controllers/duel_controller.dart';
+import 'package:karine_app/features/duel/presentation/controllers/duel_lobby_controller.dart';
+import 'package:karine_app/features/duel/presentation/controllers/duel_play_controller.dart';
+import 'package:karine_app/features/duel/presentation/controllers/duel_result_controller.dart';
 import 'package:karine_app/features/home/presentation/controllers/home_controller.dart';
 import 'package:karine_app/features/practice/presentation/controllers/practice_review_controller.dart';
 import 'package:karine_app/features/practice/presentation/controllers/practice_session_controller.dart';
@@ -58,13 +62,34 @@ final class _KarineAppState extends ConsumerState<KarineApp>
     }
     final access = ref.read(authControllerProvider);
     final uid = access.session?.uid;
-    if (access.status != AccessStatus.ready || uid == null) {
+    final isWorkAllowed =
+        access.status == AccessStatus.ready ||
+        access.status == AccessStatus.maintenance;
+    if (!isWorkAllowed || uid == null) {
       return;
     }
     final page = ref.read(appRouterProvider).state;
-    final sessionKey = (uid: uid, sessionId: page.pathParameters['id'] ?? '');
+    final id = page.pathParameters['id'] ?? '';
+    final sessionKey = (uid: uid, sessionId: id);
+    final duelKey = (uid: uid, duelId: id);
+    final duelLobby = duelLobbyControllerProvider(uid).notifier;
     await switch (page.topRoute?.name) {
       'ui-home-001' => ref.read(homeControllerProvider.notifier).refresh(),
+      // During maintenance this page lists the running work.
+      'ui-auth-001' => Future.wait([
+        ref.read(homeControllerProvider.notifier).load(uid),
+        ref.read(duelLobby).load(),
+      ]),
+      'ui-duel-001' => Future.wait([
+        ref.read(duelLobby).load(),
+        ref.read(duelLobby).loadHistory(),
+      ]),
+      'ui-duel-002' || 'ui-duel-005' =>
+        ref.read(duelControllerProvider(duelKey).notifier).load(),
+      'ui-duel-004' =>
+        ref.read(duelPlayControllerProvider(duelKey).notifier).load(),
+      'ui-duel-006' || 'ui-duel-007' =>
+        ref.read(duelResultControllerProvider(duelKey).notifier).load(),
       'ui-practice-001' =>
         ref.read(practiceSetupControllerProvider(uid).notifier).load(),
       'ui-practice-002' =>

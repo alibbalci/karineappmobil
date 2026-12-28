@@ -9,7 +9,10 @@ import 'package:karine_app/features/auth/presentation/widgets/auth_layout.dart';
 
 /// Tells why access is closed (PDD-05 16.1); it shows no private data.
 final class AuthBlockedPage extends ConsumerWidget {
-  const AuthBlockedPage({super.key});
+  const AuthBlockedPage({super.key, this.runningWork});
+
+  /// The work that may go on during maintenance (PDD-11 11.6).
+  final Widget? runningWork;
 
   static bool covers(AccessStatus status) => _title(status) != null;
 
@@ -43,6 +46,11 @@ final class AuthBlockedPage extends ConsumerWidget {
         children: [
           if (state.maintenanceMessage case final message?) ...[
             Text(message, style: Theme.of(context).textTheme.bodyLarge),
+            const SizedBox(height: 20),
+          ],
+          if (runningWork case final work?
+              when state.status == AccessStatus.maintenance) ...[
+            work,
             const SizedBox(height: 20),
           ],
           if (state.feedback case AuthFeedback(

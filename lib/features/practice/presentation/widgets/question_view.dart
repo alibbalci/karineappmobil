@@ -229,7 +229,7 @@ final class _Explanation extends StatelessWidget {
                   'Kaynak: ${source.name} · ${source.version}',
                   style: textTheme.labelMedium?.copyWith(
                     fontSize: 13,
-                    color: KarineColors.successText,
+                    color: color,
                   ),
                 ),
               ),

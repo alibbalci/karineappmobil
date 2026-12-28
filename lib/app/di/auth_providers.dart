@@ -22,6 +22,12 @@ final firebaseAppProvider = Provider<FirebaseApp>(
 
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
+/// Time since the app started; unlike the wall clock nobody can set it.
+final monotonicClockProvider = Provider<Duration Function()>((ref) {
+  final watch = Stopwatch()..start();
+  return () => watch.elapsed;
+});
+
 final operationIdProvider = Provider<String Function()>(
   (ref) => const Uuid().v4,
 );

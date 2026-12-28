@@ -14,6 +14,7 @@ final class PracticeResultPage extends StatelessWidget {
     required this.courseNameOf,
     required this.onHome,
     required this.onNewSession,
+    required this.backLabel,
     required this.onOpenAnswer,
     required this.onStillActive,
     required this.onAccessLost,
@@ -22,7 +23,12 @@ final class PracticeResultPage extends StatelessWidget {
   final PracticeSessionKey sessionKey;
   final String? Function(String courseId) courseNameOf;
   final VoidCallback onHome;
-  final VoidCallback onNewSession;
+
+  /// Null while no new work may start.
+  final VoidCallback? onNewSession;
+
+  /// Names the page that [onHome] leads to.
+  final String backLabel;
   final ValueChanged<int> onOpenAnswer;
   final VoidCallback onStillActive;
   final VoidCallback onAccessLost;
@@ -48,17 +54,16 @@ final class PracticeResultPage extends StatelessWidget {
                     onOpenAnswer: onOpenAnswer,
                   ),
                   const SizedBox(height: 14),
-                  FilledButton.icon(
-                    onPressed: onNewSession,
-                    iconAlignment: IconAlignment.end,
-                    icon: const Icon(Icons.arrow_forward, size: 20),
-                    label: const Text('Yeni oturum'),
-                  ),
-                  const SizedBox(height: 10),
-                  OutlinedButton(
-                    onPressed: onHome,
-                    child: const Text('Ana sayfaya dön'),
-                  ),
+                  if (onNewSession != null) ...[
+                    FilledButton.icon(
+                      onPressed: onNewSession,
+                      iconAlignment: IconAlignment.end,
+                      icon: const Icon(Icons.arrow_forward, size: 20),
+                      label: const Text('Yeni oturum'),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  OutlinedButton(onPressed: onHome, child: Text(backLabel)),
                 ],
               )
             : failure == null || state.isStillActive
@@ -67,7 +72,7 @@ final class PracticeResultPage extends StatelessWidget {
                 text: practiceFailureText(failure),
                 actionLabel: 'Tekrar dene',
                 onAction: reload,
-                secondaryLabel: 'Ana sayfaya dön',
+                secondaryLabel: backLabel,
                 onSecondary: onHome,
               ),
       );

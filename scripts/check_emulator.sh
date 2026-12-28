@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Rules and callable tests on the local Firebase emulators (PDD-AUTH-001).
-# With a device ID it runs the app's three end-to-end suites on that device.
+# With a device ID it runs the app's four end-to-end suites on that device.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -41,5 +41,6 @@ else
   with_emulators "npm --prefix functions run seed:local && flutter test integration_test/auth_flow_test.dart -d $DEVICE $DEFINES"
   with_emulators "npm --prefix functions run seed:local && npm --prefix functions run seed:home:local && flutter test integration_test/home_overview_test.dart -d $DEVICE $DEFINES"
   with_emulators "npm --prefix functions run seed:local && npm --prefix functions run seed:home:local && flutter test integration_test/practice_flow_test.dart -d $DEVICE $DEFINES"
+  with_emulators "npm --prefix functions run seed:local && npm --prefix functions run seed:home:local && flutter test integration_test/duel_flow_test.dart -d $DEVICE $DEFINES"
 fi
 echo 'EMULATOR CHECK OK'

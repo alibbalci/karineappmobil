@@ -89,6 +89,7 @@ class CheckDocsTest(unittest.TestCase):
                 "lib/main.dart": "void main() {}\n",
                 "lib/features/home/presentation/pages/home_page.dart": "// x\n",
                 "lib/app/di/practice_providers.dart": "// x\n",
+                "lib/features/duel/presentation/pages/duel_play_page.dart": "// x\n",
                 "android/settings.gradle.kts": "// fixture\n",
             }
         )
@@ -101,8 +102,10 @@ class CheckDocsTest(unittest.TestCase):
                 "firestore.rules": "// fixture\n",
                 "functions/src/index.ts": "// fixture\n",
                 "functions/src/features/auth/domain/profile-input.ts": "// x\n",
+                "functions/src/features/duel/domain/duel-moves.ts": "// x\n",
                 "functions/src/features/home/domain/course-progress.ts": "// x\n",
                 "functions/src/features/practice/domain/practice-session.ts": "// x\n",
+                "functions/scripts/duel_worker_local.ts": "// fixture\n",
                 "functions/scripts/seed_home_local.ts": "// fixture\n",
                 "functions/test/integration/auth.test.ts": "// fixture\n",
             }
@@ -114,6 +117,7 @@ class CheckDocsTest(unittest.TestCase):
             ("lib/main.dart", "functions/src/index.ts"),
             (".github/workflows/ci.yml",),
             ("integration_test/auth_flow_test.dart",),
+            ("integration_test/duel_flow_test.dart",),
             ("integration_test/home_overview_test.dart",),
             ("integration_test/practice_flow_test.dart",),
             ("scripts/check_docs.py", "docs/guide.md"),
@@ -150,7 +154,8 @@ class CheckDocsTest(unittest.TestCase):
             "functions/.env.local",
             "functions/lib/index.js",
             "functions/src/core/other/x.ts",
-            "functions/src/features/duel/domain/x.ts",
+            "functions/src/features/league/domain/x.ts",
+            "lib/features/duel/duel_page.dart",
             "functions/src/features/auth/domain/x.js",
             "functions/service.json",
             "database.rules.json",
