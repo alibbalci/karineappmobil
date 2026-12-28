@@ -8,13 +8,15 @@ Geliştirme Prompt Driven Development (PDD) yaklaşımıyla yürütülür. Gerek
 
 E-posta ve şifreyle kayıt, profil oluşturma, e-posta doğrulama, giriş, oturumun korunması, şifre sıfırlama ve çıkış çalışır (PDD-AUTH-001). Uygulama gerçek Firebase SDK'larını kullanır, ancak yalnız bilgisayardaki Firebase Emulator Suite'e bağlanır; canlı bir Firebase projesi yoktur ve gerçek e-posta gönderilmez.
 
-Girişten sonra gerçek ana sayfa açılır (PDD-HOME-001): ad, ders ilerlemesi, yarım kalan çalışma, lig durumu, davet ve bildirim sayısı `getHomeOverview` fonksiyonundan gelir. Lig, profil ve bildirim ekranları henüz yoktur; bu sekmeler geçici bir sayfa gösterir. Çıkış, Profil sekmesindedir.
+Girişten sonra gerçek ana sayfa açılır (PDD-HOME-001): ad, ders ilerlemesi, yarım kalan çalışma, lig durumu, davet ve bildirim sayısı `getHomeOverview` fonksiyonundan gelir. Çıkış, Profil sekmesindedir.
 
 Soru çöz sekmesi çevrimiçi bireysel çalışmayı açar (PDD-PRACTICE-001): ders, konu ve 5 ya da 10 soruluk hedef seçilir, cevap kilitlenince doğru şık ve onaylı açıklama görünür, oturum yarıda kalırsa ana sayfadan sürdürülür ve sonunda sonuç özetiyle salt okunur inceleme açılır. Soru seçimini, doğruluğu ve sayaçları yalnız sunucu belirler. Çevrimdışı çözme ve yapay zekâ açıklaması henüz yoktur.
 
 Düello sekmesi arkadaş düellosunu açar (PDD-DUEL-001): rakip tam kullanıcı adıyla bulunur, en az 5 uygun sorusu olan bir ders için davet gönderilir ve iki taraf aynı 5 soruyu farklı zamanlarda çözer. Her sorunun 30 saniyesini, doğruluğu ve kararı yalnız sunucu belirler; iki taraf da bitirmeden puan görünmez. Lig puanı değişmez. Bakım sırasında yeni çalışma ve düello başlamaz, ama başlamış olanlar bakım ekranından sürdürülüp bitirilebilir.
 
 Lig sekmesi haftalık ligi gösterir (PDD-LEAGUE-001). Doğrulanmış her hesap ana sayfayı ilk açtığında Sulh Ligi'nde en çok 8 kişilik gerçek bir gruba 0 LP ile girer. "Ligden rakip" aynı ligde aynı dersi seçen bekleyen bir oyuncuyu bulur; arama 24 saat sürer ve iptal edilebilir. Lig düellosunda galibiyet 3, beraberlik 1, mağlubiyet 0 lig puanı verir; bireysel çalışma ve arkadaş düellosu puan vermez. Hafta pazartesi 00.00'da (İstanbul) kapanır: en az 6 kişilik grupta puanı olan ilk 3 yükselir, son 2 düşer. Kapanan haftalar "Geçmiş dönemler" ekranındadır.
+
+Ana sayfadaki zil bildirim listesini açar (PDD-NOTIF-001). Bir satıra dokunmak bildirimi okundu yapar ve ilgili düelloyu, lig haftasını, profil bölümünü veya duyuruyu açar; liste tek dokunuşla da okundu işaretlenir. Bildirimler 90 gün görünür. Bitişine bir saatten az kalan düello için yerel çalışan tek bir hatırlatma yazar. Telefona anlık bildirim (push) ve duyuru yayınlama ekranı henüz yoktur.
 
 Uygulama yalnız debug modunda ve aşağıdaki iki `--dart-define` değeriyle açılır. Değerler eksik veya farklıysa Firebase'e bağlanmadan `StateError` verir. Fiziksel cihaz desteklenmez.
 
@@ -80,7 +82,7 @@ Yukarıdaki iki hazırlık komutundan sonra iki hesap gerekir. Bunlar iki ayrı 
 
 ### Yerel çalışan
 
-Yerelde tek bir çalışan yeterlidir. 15 saniyede bir biten haftaları kapatır, süresi dolan soruları, davetleri, düelloları ve aramaları sonuçlandırır, bekleyen lig kararlarını verir ve bekleyenleri eşleştirir. `-- --once` ile bir kez çalışıp çıkar. Bulutta zamanlanmış bir görev henüz yoktur.
+Yerelde tek bir çalışan yeterlidir. 15 saniyede bir biten haftaları kapatır, süresi dolan soruları, davetleri, düelloları ve aramaları sonuçlandırır, bekleyen lig kararlarını verir, bekleyenleri eşleştirir ve bitişine bir saatten az kalan düelloları henüz tamamlamamış oyunculara tek bir hatırlatma bildirimi yazar. `-- --once` ile bir kez çalışıp çıkar. Bulutta zamanlanmış bir görev henüz yoktur.
 
 ```sh
 GCLOUD_PROJECT=demo-karine-test \
@@ -89,7 +91,7 @@ FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 \
 npm --prefix functions run worker:league:local
 ```
 
-`worker:duel:local` yalnız düello sürelerini kapatan eski çalışandır; ikisi birlikte de çalışabilir, ama gerekmez.
+`worker:duel:local` yalnız düello sürelerini kapatan ve hatırlatma yazan eski çalışandır; ikisi birlikte de çalışabilir, ama gerekmez.
 
 ### Eski sonuçlardan unvan ve rozet
 
@@ -110,7 +112,7 @@ Logo SVG'leri `docs/design-reference/` kaynaklarıyla, Inter ve Playfair Display
 ./scripts/check_flutter.sh
 ./scripts/check_backend.sh
 ./scripts/check_emulator.sh
-./scripts/check_emulator.sh DEVICE_ID --suite profile
+./scripts/check_emulator.sh DEVICE_ID --suite notifications
 ./scripts/check_emulator.sh DEVICE_ID
 python3 -m unittest discover -s scripts -p test_check_docs.py
 python3 scripts/check_docs.py --base <base SHA> --head <head SHA>
@@ -120,9 +122,9 @@ flutter build ios --simulator --debug --no-pub --dart-define=APP_ENV=local --dar
 
 - `check_flutter.sh`: sürüm ve lock kontrolü, format, analiz, mimari kontrolü, Flutter testleri ve domain/core için %80 coverage sınırı.
 - `check_backend.sh`: temiz `npm ci`, tip kontrolü, lint, birim testleri (%80 sınırı) ve derleme.
-- `check_emulator.sh`: kural ve callable testleri; cihaz kimliği verilirse altı uçtan uca test (`auth`, `home`, `practice`, `duel`, `ranked`, `profile`), her biri boş emülatörlerle, o cihazda çalışır. `--suite` yalnız adı verilen testi çalıştırır; geliştirirken bu kullanılır.
+- `check_emulator.sh`: kural ve callable testleri; cihaz kimliği verilirse yedi uçtan uca test (`auth`, `home`, `practice`, `duel`, `ranked`, `profile`, `notifications`), her biri boş emülatörlerle, o cihazda çalışır. `--suite` yalnız adı verilen testi çalıştırır; geliştirirken bu kullanılır.
 
-CI aynı scriptleri kullanır. Altı testin tamamı Android'de yalnız PR'ın CI koşusunda çalışır; yerelde tekrarlanmaz. iOS'ta yerelde yalnız değişen akışın testi çalışır. Ayrıntı: [PDD-08 4.5](docs/08-testing-strategy.md).
+CI aynı scriptleri kullanır. Yedi testin tamamı Android'de yalnız PR'ın CI koşusunda çalışır; yerelde tekrarlanmaz. iOS'ta yerelde yalnız değişen akışın testi çalışır. Ayrıntı: [PDD-08 4.5](docs/08-testing-strategy.md).
 
 ## Geliştirme akışı
 

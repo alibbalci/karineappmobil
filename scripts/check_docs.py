@@ -22,6 +22,7 @@ AUTH = "lib/features/auth/"
 DUEL = "lib/features/duel/"
 HOME = "lib/features/home/"
 LEAGUE = "lib/features/league/"
+NOTIFICATIONS = "lib/features/notifications/"
 PRACTICE = "lib/features/practice/"
 PROFILE = "lib/features/profile/"
 FLUTTER_FILES = {
@@ -36,9 +37,11 @@ FLUTTER_FILES = {
     "lib/app/di/duel_providers.dart",
     "lib/app/di/home_providers.dart",
     "lib/app/di/league_providers.dart",
+    "lib/app/di/notification_providers.dart",
     "lib/app/di/practice_providers.dart",
     "lib/app/di/profile_providers.dart",
     "lib/app/routing/app_router.dart",
+    # Every screen is real now; the deletion is part of its diff.
     "lib/app/routing/feature_preview_page.dart",
     "lib/app/routing/main_shell.dart",
     "lib/app/routing/running_work_panel.dart",
@@ -152,6 +155,16 @@ FLUTTER_FILES = {
     LEAGUE + "presentation/widgets/league_ranking.dart",
     LEAGUE + "presentation/widgets/league_texts.dart",
     LEAGUE + "presentation/widgets/league_tiers.dart",
+    NOTIFICATIONS + "data/datasources/notification_remote_data_source.dart",
+    NOTIFICATIONS + "data/mappers/notification_mapper.dart",
+    NOTIFICATIONS + "data/repositories/notification_repository_impl.dart",
+    NOTIFICATIONS + "domain/entities/app_notification.dart",
+    NOTIFICATIONS + "domain/repositories/notification_repository.dart",
+    NOTIFICATIONS + "domain/usecases/notification_actions.dart",
+    NOTIFICATIONS + "presentation/controllers/notification_controller.dart",
+    NOTIFICATIONS + "presentation/pages/announcement_page.dart",
+    NOTIFICATIONS + "presentation/pages/notifications_page.dart",
+    NOTIFICATIONS + "presentation/widgets/notification_row.dart",
     PRACTICE + "data/datasources/practice_remote_data_source.dart",
     # Moved to lib/core/; the deletion is part of its diff.
     PRACTICE + "data/mappers/practice_failure_mapper.dart",
@@ -210,6 +223,7 @@ FLUTTER_FILES = {
     "lib/shared/widgets/light_feedback.dart",
     "lib/shared/widgets/light_frame.dart",
     "lib/shared/widgets/light_surfaces.dart",
+    "lib/shared/widgets/scroll_into_view.dart",
     "assets/art/gavel.png",
     "assets/art/items-sprite.png",
     "assets/brand/mark-full-dark.svg",
@@ -245,6 +259,10 @@ FLUTTER_FILES = {
     "test/features/league/league_controllers_test.dart",
     "test/features/league/league_fakes.dart",
     "test/features/league/league_pages_test.dart",
+    "test/features/notifications/data/notification_dto_test.dart",
+    "test/features/notifications/notification_controller_test.dart",
+    "test/features/notifications/notification_fakes.dart",
+    "test/features/notifications/notification_pages_test.dart",
     "test/features/practice/data/practice_dto_test.dart",
     "test/features/practice/practice_controllers_test.dart",
     "test/features/practice/practice_fakes.dart",
@@ -282,7 +300,7 @@ BACKEND_FILES = {
 }
 BACKEND_SOURCE = re.compile(
     r"functions/(?:src/core/(?:auth|contract|errors|keys)"
-    r"|src/features/(?:achievements|auth|duel|home|league|practice|profile)/(?:application|data|domain|presentation)"
+    r"|src/features/(?:achievements|auth|duel|home|league|notifications|practice|profile)/(?:application|data|domain|presentation)"
     r"|test/(?:fixtures|integration|rules|unit))/[a-z_.-]+\.ts"
 )
 # These change what both sides or the checks themselves accept.
@@ -292,6 +310,7 @@ FULL_FILES = {
     "integration_test/auth_flow_test.dart",
     "integration_test/duel_flow_test.dart",
     "integration_test/home_overview_test.dart",
+    "integration_test/notifications_flow_test.dart",
     "integration_test/practice_flow_test.dart",
     "integration_test/profile_flow_test.dart",
     "integration_test/ranked_flow_test.dart",

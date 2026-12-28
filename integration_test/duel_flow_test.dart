@@ -71,7 +71,7 @@ Future<void> lockAnswers(WidgetTester tester, String letters) async {
 }
 
 /// Invites [username] to the seeded course with five questions.
-Future<String> _invite(WidgetTester tester, String username) async {
+Future<String> invitePlayer(WidgetTester tester, String username) async {
   await selectTab(tester, 'Düello');
   await waitFor(tester, find.byType(DuelLobbyPage));
   await tapText(tester, 'Ders seç');
@@ -146,7 +146,7 @@ void main() {
     ];
 
     // The sender plays before the invitation is accepted and sees no score.
-    final duelId = await _invite(tester, bora);
+    final duelId = await invitePlayer(tester, bora);
     await tapText(tester, 'Düelloya başla');
     await lockAnswers(tester, 'AAAAB');
     await waitFor(tester, find.byType(DuelWaitPage));
@@ -237,7 +237,7 @@ void main() {
 
     // The real 30 seconds pass without an answer, and the server moves on.
     await tapText(tester, 'Lobiye dön');
-    final late = await _invite(tester, bora);
+    final late = await invitePlayer(tester, bora);
     await tapText(tester, 'Düelloya başla');
     await _waitForQuestion(tester, 1);
     final watch = Stopwatch()..start();

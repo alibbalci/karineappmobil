@@ -19,7 +19,7 @@ Her FR/BR, gelecekte PDD görev kimliği, kesin TC kimliği, test dosyası ve PR
 | [Profil ve İstatistikler](modules/profile.md) | FR-PROFILE-001–FR-PROFILE-010 | BR-PROFILE-001–BR-PROFILE-016 | TC-PROFILE-001–TC-PROFILE-016 | Kısmi uygulama (avatar ve hesap silme yok); kanıt ve açık kalanlar PDD-PROFILE-001 bölümünde |
 | [Unvan ve Rozetler](modules/achievements.md) | FR-ACH-001–FR-ACH-003 | BR-ACH-001–BR-ACH-010 | TC-ACH-001–TC-ACH-017 | Yerel uygulama; kanıt ve açık kalanlar PDD-PROFILE-001 bölümünde |
 | [AI Destekli Açıklama](modules/ai-explanation.md) | FR-AI-001–FR-AI-002 | BR-AI-001–BR-AI-019 | TC-AI-001–TC-AI-015 | Taslak; uygulama ve test çalıştırması yok |
-| [Bildirimler](modules/notifications.md) | FR-NOTIF-001–FR-NOTIF-006 | BR-NOTIF-001–BR-NOTIF-009 | TC-NOTIF-001–TC-NOTIF-019 | Taslak; uygulama ve test çalıştırması yok |
+| [Bildirimler](modules/notifications.md) | FR-NOTIF-001–FR-NOTIF-006 | BR-NOTIF-001–BR-NOTIF-009 | TC-NOTIF-001–TC-NOTIF-019 | Kısmi uygulama (yalnız uygulama içi; anlık bildirim yok); kanıt ve açık kalanlar PDD-NOTIF-001 bölümünde |
 | [Sistem Durumları ve İçerik Bildirimi](modules/system-states.md) | FR-SYSTEM-001–FR-SYSTEM-010 | BR-SYSTEM-001–BR-SYSTEM-011 | TC-SYSTEM-001–TC-SYSTEM-014 | Taslak; uygulama ve test çalıştırması yok |
 
 ## API sözleşmesi aday test indeksi
@@ -344,5 +344,32 @@ Aşağıdakiler bu görevle kapanmaz:
 - PDD-11 12.7: geri çekilen sorunun kazanılmış sayaçlarını düzelten yayın akışı bu repoda yoktur; yalnız verilmiş unvan ve rozetin geri alınmadığı denendi.
 - Çevrimdışı ad değişikliği ve kalıcı çevrimdışı kayıt yoktur; yalnız aynı hesabın bellekteki son verisi uyarıyla gösterilir.
 - Gerçek dev Firebase projesi, indekslerin buluta kurulumu, üretim verisinde geçmişten ödül ekleme ve p95 süresi NOT RUN.
+
+Test edilen SHA, komutlar, exit code, sayılar, coverage, CI bağlantısı ve simülatör görüntüleri görev PR'ının açıklamasındadır.
+
+## PDD-NOTIF-001 — Uygulama içi bildirimler
+
+[Görev promptu](prompts/notifications/01-in-app-notifications.md) v1.0, proje sahibinin 28 Aralık 2026 tarihli yürütme talimatıyla `feature/notifications` branch'inde uygulandı. Bütün kanıt yerel `demo-karine-test` emülatörlerine ve sentetik veriye aittir. Bu bölüm önceki görev bölümlerinde açık bırakılan bildirim ekranı ve düello hatırlatması satırlarını kapsar.
+
+| İlgili test ID | Test dosyası | Kapsam | Koşum |
+|---|---|---|---|
+| TC-NOTIF-001–005/007–018 (uygulama içi); API-NOTIF ilgili satırlar | `functions/test/unit/notifications.test.ts` | Yalnız kendi ve süresi dolmamış kayıtlar, eşit zamanda sıralama ve sayfalama, ilk okunma zamanının korunması, 200'lük toplu işaretleme ve kesim anı, işlem tekrarı, hedefin açık, kapalı ve süresi dolmuş durumları, bir saatlik hatırlatma sınırı | PASS |
+| API-NOTIF; eşzamanlılık | `functions/test/integration/notifications.test.ts` | Gerçek SDK ve Firestore: hesaplar arası gizlilik, Home sayısıyla eşitlik, 201 kayıtta devam eden toplu işlem, tek hatırlatma, duyuru hedefi | PASS (emülatör) |
+| SEC-RULES ilgili satırlar | `functions/test/rules/notifications.rules.test.ts` | Bildirim, duyuru ve işlem kayıtları istemciden okunamaz ve yazılamaz | PASS (emülatör) |
+| API-NOTIF sözleşmesi (istemci) | `test/features/notifications/data/notification_dto_test.dart` | Eksik, fazla veya çelişkili alan reddedilir; yalnız sabit hedef tablosu izlenir | PASS |
+| UI-NOTIF-TC-004/005/007–009/015–017 | `test/features/notifications/notification_controller_test.dart` | Önce okuma sonra hedef, aynı işlem kimliğiyle tekrar, tek istek, sayfa birleştirme, beş adımdan sonra "Devam et", hesap değişiminde geç yanıtın atılması, bellekte süresi dolan satır | PASS |
+| UI-NOTIF-TC-001–009/014–018 (uygulama içi) | `test/features/notifications/notification_pages_test.dart` | Liste durumları, hedef ekranlar ve geri dönüş, süresi dolmuş davet, kapanan duyuru, düz metin, 320 dp ve 2.0 yazı, dokunma alanı ve kontrast | PASS |
+| UI-HOME-TC-001–002; UI rotaları | `test/features/home/home_page_test.dart`, `test/features/home/home_controller_test.dart`, `test/app/app_router_test.dart` | "99+" ve gerçek sayının okunması, yeni sayının eski yanıtla ezilmemesi, iki bildirim rotası ve yetkisiz bağlantı | PASS |
+| E2E-TC-007; FR-NOTIF-001–006 (uygulama içi) | `integration_test/notifications_flow_test.dart`: `notifications on the local emulators` | İki yeni hesap, gerçek davet ve ret, Home sayısı, okuma, toplu işaretleme, duyuru metni, hesap yalıtımı; duyuru kaydı test verisidir | sonuç görev PR'ında (iOS simülatörü ve CI Android emülatörü) |
+| Önceki akışlar | `integration_test/` altındaki diğer altı dosya | Davranış değişmedi | sonuç görev PR'ında (CI Android emülatörü) |
+| NFR-028 (kısmi)/030–032/035/036 | `scripts/check_*.sh`, `scripts/check_*.dart`, `scripts/check_docs.py`, `scripts/test_check_docs.py`, CI | Yeni yollar, katman kuralları, `--suite notifications`, yedi uçtan uca test | sonuç görev PR'ında |
+
+Aşağıdakiler bu görevle kapanmaz:
+
+- Cihaza anlık bildirim (FCM), izin isteme ve bildirimden uygulamayı açma NOT RUN.
+- Yönetici duyuru yayınlama akışı yoktur; duyuru yalnız test verisiyle denendi.
+- Hatırlatma yalnız yerel çalışanla yazılır. Bulut zamanlayıcısı, süresi dolan kayıtların TTL ile silinmesi ve yeni indeksin buluta kurulumu NOT RUN.
+- Kalıcı çevrimdışı kayıt yoktur; yalnız aynı hesabın bellekteki son listesi uyarıyla gösterilir.
+- Gerçek dev Firebase projesi ve p95 süresi NOT RUN.
 
 Test edilen SHA, komutlar, exit code, sayılar, coverage, CI bağlantısı ve simülatör görüntüleri görev PR'ının açıklamasındadır.
