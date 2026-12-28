@@ -16,6 +16,7 @@ import 'package:karine_app/features/duel/presentation/pages/duel_result_page.dar
 import 'package:karine_app/features/duel/presentation/pages/duel_review_page.dart';
 import 'package:karine_app/features/duel/presentation/pages/duel_wait_page.dart';
 import 'package:karine_app/features/duel/presentation/widgets/duel_option_card.dart';
+import 'package:karine_app/features/duel/presentation/widgets/duel_surfaces.dart';
 import 'package:karine_app/features/duel/presentation/widgets/duel_texts.dart';
 import 'package:karine_app/features/duel/presentation/widgets/duel_tiles.dart';
 
@@ -377,6 +378,10 @@ void main() {
       await tester.pump(const Duration(seconds: 20));
       expect(find.text('10'), findsOneWidget);
       expect(find.bySemanticsLabel('Süre azalıyor'), findsOneWidget);
+      expect(
+        tester.getRect(find.byType(DuelGavel)).top,
+        greaterThan(tester.getRect(find.text('Süre azalıyor')).bottom + 5),
+      );
 
       harness.duel.gate = Completer();
       await tester.pump(const Duration(seconds: 10));

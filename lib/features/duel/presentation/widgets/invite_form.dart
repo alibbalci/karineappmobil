@@ -150,13 +150,15 @@ final class _Modes extends StatelessWidget {
   const _Modes();
 
   @override
-  Widget build(BuildContext context) => const Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Expanded(child: _Mode('Arkadaşını davet et', isSelected: true)),
-      SizedBox(width: 8),
-      Expanded(child: _Mode('Ligden rakip', note: 'Yakında')),
-    ],
+  Widget build(BuildContext context) => const IntrinsicHeight(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(child: _Mode('Arkadaşını davet et', isSelected: true)),
+        SizedBox(width: 8),
+        Expanded(child: _Mode('Ligden rakip', note: 'Yakında')),
+      ],
+    ),
   );
 }
 

@@ -23,6 +23,8 @@ final class DuelArena extends StatelessWidget {
           Expanded(child: _Player(name: opponentName)),
         ],
       ),
+      // Keeps the turned picture off the time warning above it.
+      const SizedBox(height: 10),
       const DuelGavel(width: 76),
     ],
   );
