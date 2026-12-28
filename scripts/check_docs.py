@@ -37,7 +37,7 @@ FLUTTER_FILES = {
     "lib/app/di/duel_providers.dart",
     "lib/app/di/home_providers.dart",
     "lib/app/di/league_providers.dart",
-    "lib/app/di/notification_providers.dart",
+    "lib/app/di/notifications_providers.dart",
     "lib/app/di/practice_providers.dart",
     "lib/app/di/profile_providers.dart",
     "lib/app/routing/app_router.dart",

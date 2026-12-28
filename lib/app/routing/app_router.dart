@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:karine_app/app/di/notification_providers.dart';
+import 'package:karine_app/app/di/notifications_providers.dart';
 import 'package:karine_app/app/routing/main_shell.dart';
 import 'package:karine_app/app/routing/running_work_panel.dart';
 import 'package:karine_app/features/auth/domain/usecases/resolve_access.dart';

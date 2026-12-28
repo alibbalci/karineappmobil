@@ -26,7 +26,7 @@ Scope yalnız demo-karine-test. Gerçek Firebase/FCM/APNs, sistem push izin ekra
 | functions/src/core/{auth,contract,errors,keys}/, functions/src/index.ts | mevcut guard, operation record, common unread query ve export |
 | functions/src/features/{home,duel,league,achievements,profile}/ | yalnız mevcut notification producer reuse, hedef kontrolü ve ortak sayım |
 | functions/scripts/{duel_worker_local,league_worker_local,seed_local,seed_home_local}.ts, functions/test/{unit,integration,rules,fixtures}/, firestore.indexes.json | local worker, gerçekçi fixture/test, gerekli indeks |
-| lib/features/notifications/{domain,data,presentation}/, lib/app/di/notification_providers.dart | typed repository/use case, controller, sayfa, kart, detay |
+| lib/features/notifications/{domain,data,presentation}/, lib/app/di/notifications_providers.dart | typed repository/use case, controller, sayfa, kart, detay |
 | lib/app/{routing,di}/, lib/app/app.dart, lib/features/{home,duel,league,profile}/ | mevcut bell, hedef route, sonuç/dönüş refresh ve bölüm odaklama |
 | lib/core/{errors,firebase,config}/, lib/shared/{theme,widgets}/ | ortak hata/tema bileşeni |
 | test/features/, test/app/, test/architecture/, integration_test/ | yeni ve etkilenen testler |

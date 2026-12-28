@@ -10,7 +10,7 @@ import 'package:karine_app/app/di/auth_providers.dart';
 import 'package:karine_app/app/di/duel_providers.dart';
 import 'package:karine_app/app/di/home_providers.dart';
 import 'package:karine_app/app/di/league_providers.dart';
-import 'package:karine_app/app/di/notification_providers.dart';
+import 'package:karine_app/app/di/notifications_providers.dart';
 import 'package:karine_app/app/di/practice_providers.dart';
 import 'package:karine_app/app/di/profile_providers.dart';
 import 'package:karine_app/app/routing/app_router.dart';

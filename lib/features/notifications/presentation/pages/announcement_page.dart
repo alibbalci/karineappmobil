@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:karine_app/app/di/notification_providers.dart';
+import 'package:karine_app/app/di/notifications_providers.dart';
 import 'package:karine_app/core/config/istanbul_time.dart';
 import 'package:karine_app/features/notifications/domain/entities/app_notification.dart';
 import 'package:karine_app/features/notifications/presentation/controllers/notification_controller.dart';
