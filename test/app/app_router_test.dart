@@ -17,6 +17,11 @@ import 'package:karine_app/features/auth/presentation/pages/launch_page.dart';
 import 'package:karine_app/features/auth/presentation/pages/login_page.dart';
 import 'package:karine_app/features/auth/presentation/pages/register_page.dart';
 import 'package:karine_app/features/auth/presentation/pages/verify_email_page.dart';
+import 'package:karine_app/features/duel/presentation/pages/duel_detail_page.dart';
+import 'package:karine_app/features/duel/presentation/pages/duel_lobby_page.dart';
+import 'package:karine_app/features/duel/presentation/pages/duel_play_page.dart';
+import 'package:karine_app/features/duel/presentation/pages/duel_result_page.dart';
+import 'package:karine_app/features/duel/presentation/pages/duel_review_page.dart';
 import 'package:karine_app/features/home/domain/entities/home_overview.dart';
 import 'package:karine_app/features/home/presentation/pages/home_page.dart';
 import 'package:karine_app/features/practice/presentation/pages/practice_result_page.dart';
@@ -26,9 +31,11 @@ import 'package:karine_app/features/practice/presentation/pages/practice_setup_p
 import 'package:karine_app/shared/widgets/karine_bottom_nav.dart';
 
 import '../features/auth/auth_fakes.dart';
+import '../features/duel/duel_fakes.dart';
 import '../features/home/home_fakes.dart';
 
 const _session = '/practice/session/$practiceIdA';
+const _duel = '/duel/$duelIdA';
 
 const _everyLocation = [
   ...['/', '/launch', '/login', '/register', '/verify-email'],
@@ -40,6 +47,10 @@ const _everyLocation = [
   ...[_session, '$_session/result', '$_session/review/0', '$_session/review'],
   ...['$_session?x=1', '$_session#x', '$_session/review/10'],
   ...['$_session/result?a=B', '$_session/review/-1', '$_session/other'],
+  ...[_duel, '$_duel/play', '$_duel/result', '$_duel/review/0'],
+  ...['$_duel?x=1', '$_duel#x', '$_duel/review/5', '$_duel/review'],
+  ...['$_duel/ready', '$_duel/play?x=1', '/duel/1', '/duel/1/play'],
+  ...['/duel/33333333-3333-1333-8333-333333333333', '/duel/ranked'],
 ];
 
 Future<AppHarness> _openReady(
@@ -101,6 +112,27 @@ Future<void> _expectOnly(
   }
 }
 
+const _duelPages = {
+  _duel: DuelDetailPage,
+  '$_duel/play': DuelPlayPage,
+  '$_duel/result': DuelResultPage,
+  '$_duel/review/0': DuelReviewPage,
+};
+
+/// A cold start of [sessionA] while maintenance is on.
+Future<AppHarness> _openInMaintenance(
+  WidgetTester tester, {
+  void Function(AppHarness harness)? script,
+}) async {
+  final harness = AppHarness(signedIn: sessionA);
+  harness.repository
+    ..access = accessOf(SessionState.ready)
+    ..config = configOf(maintenance: true);
+  script?.call(harness);
+  await harness.pump(tester);
+  return harness;
+}
+
 void main() {
   testWidgets('has exactly the approved routes', (tester) async {
     await AppHarness().pump(tester);
@@ -119,6 +151,11 @@ void main() {
       ('ui-practice-002', '/practice/session/:id', 0),
       ('ui-practice-003', '/practice/session/:id/result', 0),
       ('ui-practice-004', '/practice/session/:id/review/:questionIndex', 0),
+      ('ui-duel-002', '/duel/:id', 0),
+      ('ui-duel-004', '/duel/:id/play', 0),
+      ('ui-duel-005', '/duel/:id/wait', 0),
+      ('ui-duel-006', '/duel/:id/result', 0),
+      ('ui-duel-007', '/duel/:id/review/:questionIndex', 0),
     ]);
     expect(describe(routes.whereType<ShellRoute>().single.routes), [
       ('ui-home-001', '/home', 0),
@@ -190,17 +227,20 @@ void main() {
   testWidgets('a ready account reaches only the approved locations', (
     tester,
   ) async {
-    await _openReady(tester);
+    final harness = await _openReady(tester);
+    harness.duel
+      ..states = [Success(betweenOf(0))]
+      ..opened = [Success(openOf(0))];
     await _expectOnly(tester, {
       '/home': HomePage,
-      for (final location in [
-        ...['/duel', '/league', '/profile', '/notifications'],
-      ])
+      '/duel': DuelLobbyPage,
+      for (final location in ['/league', '/profile', '/notifications'])
         location: FeaturePreviewPage,
       '/practice': PracticeSetupPage,
       _session: PracticeSessionPage,
       '$_session/result': PracticeResultPage,
       '$_session/review/0': PracticeReviewPage,
+      ..._duelPages,
     }, fallback: '/home');
   });
 
@@ -221,6 +261,7 @@ void main() {
       }
       expect(harness.home.calls, 0);
       expect(harness.practice.calls, isEmpty);
+      expect(harness.duel.calls, isEmpty);
     }
   });
 
@@ -231,7 +272,7 @@ void main() {
     for (final (index, (label, title, path)) in [
       ('Ana sayfa', null, '/home'),
       ('Soru çöz', null, '/practice'),
-      ('Düello', 'Düello lobisi', '/duel'),
+      ('Düello', null, '/duel'),
       ('Lig', 'Haftalık sıralama', '/league'),
       ('Profil', 'Profil', '/profile'),
     ].indexed) {
@@ -240,14 +281,14 @@ void main() {
       final nav = tester.widget<KarineBottomNav>(find.byType(KarineBottomNav));
       expect(nav.selectedIndex, index);
       expect(nav.dark, path == '/duel' || path == '/league');
+      expect(
+        SystemChrome.latestStyle,
+        nav.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      );
       if (title != null) {
         final page = find.byType(FeaturePreviewPage);
         expect(tester.widget<FeaturePreviewPage>(page).title, title);
         expect(find.text('Bu bölüm henüz hazırlanıyor.'), findsOneWidget);
-        expect(
-          SystemChrome.latestStyle,
-          nav.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
-        );
       }
     }
     // Coming back to Home loads the summary again (UI-HOME-TC-015).
@@ -440,7 +481,6 @@ void main() {
     harness.repository.config = configOf(maintenance: true);
     await _resume(tester);
     expect(harness.repository.count('getAppConfig'), 3);
-    expect(harness.home.calls, 2);
     expect(find.text('Bakım çalışması var.'), findsOneWidget);
     expect(find.byType(HomePage), findsNothing);
 
@@ -452,6 +492,132 @@ void main() {
     await _resume(tester);
     expect(find.text('İnternet bağlantısı yok.'), findsOneWidget);
     expect(find.byType(HomePage), findsNothing);
+  });
+
+  group('maintenance', () {
+    testWidgets('a cold start offers only the running work', (tester) async {
+      await _openInMaintenance(
+        tester,
+        script: (harness) {
+          harness.home.result = Success(overviewOf(practice: practiceA));
+          harness.duel
+            ..lobbies = [
+              Success(lobbyOf(incoming: [invitationOf()])),
+            ]
+            ..states = [Success(betweenOf(0, item: invitationOf()))];
+        },
+      );
+      expect(AppHarness.location(tester), '/launch');
+      expect(find.text('Bakım çalışması var.'), findsOneWidget);
+      expect(find.text('Devam eden çalışmalar'), findsOneWidget);
+      expect(find.byType(KarineBottomNav), findsNothing);
+
+      await tapText(tester, 'Devam et');
+      expect(AppHarness.location(tester), _session);
+      expect(find.byType(PracticeSessionPage), findsOneWidget);
+      await tester.tap(find.byTooltip('Geri'));
+      await settle(tester);
+      expect(AppHarness.location(tester), '/launch');
+
+      await tapText(tester, 'bora_test ile düello');
+      expect(AppHarness.location(tester), _duel);
+      // An invitation can be refused, but nothing new starts.
+      final accept = find.ancestor(
+        of: find.text('Daveti kabul et'),
+        matching: find.bySubtype<ButtonStyleButton>(),
+      );
+      expect(tester.widget<ButtonStyleButton>(accept).enabled, isFalse);
+      expect(
+        find.text('Bakım sırasında yeni düello kabul edilemez.'),
+        findsOneWidget,
+      );
+      expect(find.text('Reddet'), findsOneWidget);
+      await tester.tap(find.byTooltip('Geri'));
+      await settle(tester);
+      expect(AppHarness.location(tester), '/launch');
+    });
+
+    testWidgets('no other page opens', (tester) async {
+      final harness = await _openInMaintenance(tester);
+      expect(find.text('Devam eden çalışman yok.'), findsOneWidget);
+      harness.duel
+        ..states = [Success(betweenOf(0))]
+        ..opened = [Success(openOf(0))];
+      await _expectOnly(tester, {
+        '/launch': AuthBlockedPage,
+        _session: PracticeSessionPage,
+        '$_session/result': PracticeResultPage,
+        '$_session/review/0': PracticeReviewPage,
+        ..._duelPages,
+      }, fallback: '/launch');
+    });
+
+    testWidgets('running work survives its start and end', (tester) async {
+      final harness = await _openReady(tester);
+      harness.duel.states = [Success(openOf(0))];
+      await _go(tester, '$_duel/play');
+      expect(find.text('Düello sorusu 1'), findsOneWidget);
+
+      harness.repository.config = configOf(maintenance: true);
+      await _resume(tester);
+      expect(AppHarness.location(tester), '$_duel/play');
+      expect(find.text('Düello sorusu 1'), findsOneWidget);
+      harness.repository.config = configOf();
+      await _resume(tester);
+      expect(AppHarness.location(tester), '$_duel/play');
+
+      harness.repository.config = configOf(maintenance: true);
+      await _go(tester, '/duel');
+      await _resume(tester);
+      expect(AppHarness.location(tester), '/launch');
+      harness.repository.config = configOf();
+      await tapText(tester, 'Tekrar kontrol et');
+      expect(AppHarness.location(tester), '/home');
+    });
+
+    testWidgets('a refused list says so without a loop', (tester) async {
+      final harness = await _openInMaintenance(
+        tester,
+        script: (harness) =>
+            harness.home.result = Failure(AppFailure(AppErrorCode.maintenance)),
+      );
+      expect(
+        find.text('Devam eden çalışmaların tamamı yüklenemedi.'),
+        findsOneWidget,
+      );
+      expect(find.text('Devam eden çalışman yok.'), findsNothing);
+      expect(harness.home.calls, lessThan(4));
+    });
+
+    testWidgets('another account or a sign-out closes it', (tester) async {
+      final harness = await _openInMaintenance(
+        tester,
+        script: (harness) => harness.duel
+          ..lobbies = [
+            Success(lobbyOf(active: [duelItemOf()])),
+            Success(lobbyOf()),
+          ]
+          ..states = [Success(openOf(0))],
+      );
+      expect(find.text('bora_test ile düello'), findsOneWidget);
+      const other = AuthSession(
+        uid: 'uid-c',
+        email: 'karine_test_003@example.test',
+        emailVerified: true,
+      );
+      harness.repository
+        ..current = other
+        ..emit(const Success(other));
+      await settle(tester);
+      expect(find.text('bora_test ile düello'), findsNothing);
+      await _go(tester, '$_duel/play');
+      harness.repository
+        ..current = null
+        ..emit(const Success(null));
+      await settle(tester);
+      expect(AppHarness.location(tester), '/login');
+      expect(find.text('Düello sorusu 1'), findsNothing);
+    });
   });
 
   testWidgets('an outside link to Home waits for a new decision', (

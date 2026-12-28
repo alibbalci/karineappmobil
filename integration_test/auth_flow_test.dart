@@ -89,8 +89,9 @@ final class LocalEmulator {
   /// The raw documents of the top-level [collection], at most 100.
   Future<List<Map<String, Object?>>> list(String collection) async {
     final body = await _send(_document(collection, {'pageSize': '100'}));
-    final documents = (jsonDecode(body) as Map<String, Object?>)['documents']!;
-    return (documents as List<Object?>).cast<Map<String, Object?>>();
+    // An empty collection has no such field.
+    final documents = (jsonDecode(body) as Map<String, Object?>)['documents'];
+    return (documents as List<Object?>? ?? const []).cast();
   }
 
   /// Sets only [fields] of [path] and creates the document when needed.

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_functions/cloud_functions.dart';
 
 import 'package:karine_app/core/errors/app_error_code.dart';
@@ -20,6 +22,7 @@ const _transportCodes = {
   'already-exists': {
     AppErrorCode.usernameTaken,
     AppErrorCode.profileAlreadyCreated,
+    AppErrorCode.duplicateDuel,
   },
   'failed-precondition': {
     AppErrorCode.profileRequired,
@@ -32,13 +35,46 @@ const _transportCodes = {
     AppErrorCode.activePracticeExists,
     AppErrorCode.answerAlreadyLocked,
     AppErrorCode.contentWithdrawn,
+    AppErrorCode.friendlyLimitReached,
+    AppErrorCode.noDuelQuestions,
+    AppErrorCode.invitationExpired,
+    AppErrorCode.questionTimeExpired,
+    AppErrorCode.resultNotReady,
   },
-  'not-found': {AppErrorCode.resourceNotFound},
+  'not-found': {
+    AppErrorCode.resourceNotFound,
+    AppErrorCode.opponentUnavailable,
+  },
   'resource-exhausted': {AppErrorCode.rateLimited},
   'aborted': {AppErrorCode.operationConflict},
   'unavailable': {AppErrorCode.temporarilyUnavailable},
   'internal': {AppErrorCode.internalError},
 };
+
+/// Maps the expected SDK and parsing errors of a call; the raw text is dropped.
+AppFailure mapCallException(Exception error, {String? operationId}) =>
+    switch (error) {
+      // The backend always sends details. Without them Android reports a lost
+      // connection as `unavailable` and iOS reports it as `unknown`.
+      FirebaseFunctionsException(
+        code: 'unavailable' || 'unknown',
+        details: null,
+      ) =>
+        AppFailure(AppErrorCode.networkUnavailable, operationId: operationId),
+      FirebaseFunctionsException() => mapCallableFailure(
+        error,
+        operationId: operationId,
+      ),
+      TimeoutException() => AppFailure(
+        AppErrorCode.timeout,
+        operationId: operationId,
+      ),
+      FormatException() => AppFailure(
+        AppErrorCode.invalidResponse,
+        operationId: operationId,
+      ),
+      _ => AppFailure(AppErrorCode.unexpected, operationId: operationId),
+    };
 
 /// Maps the error details of PDD-11 2.4; without valid details only the
 /// transport code counts. [fieldNames] are the form fields of the caller.

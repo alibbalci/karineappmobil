@@ -16,6 +16,7 @@ final class PracticeSessionPage extends ConsumerStatefulWidget {
     super.key,
     required this.sessionKey,
     required this.courseNameOf,
+    required this.backLabel,
     required this.onBack,
     required this.onFinished,
     required this.onAccessLost,
@@ -23,6 +24,9 @@ final class PracticeSessionPage extends ConsumerStatefulWidget {
 
   final PracticeSessionKey sessionKey;
   final String? Function(String courseId) courseNameOf;
+
+  /// Names the page that [onBack] leads to.
+  final String backLabel;
   final VoidCallback onBack;
   final VoidCallback onFinished;
   final VoidCallback onAccessLost;
@@ -139,7 +143,7 @@ final class _PracticeSessionPageState
           ? 'Yenile'
           : 'Tekrar dene',
       onAction: _controller.load,
-      secondaryLabel: 'Ana sayfaya dön',
+      secondaryLabel: widget.backLabel,
       onSecondary: widget.onBack,
     );
   }

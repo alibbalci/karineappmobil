@@ -301,7 +301,8 @@ describe('getHomeOverview access', () => {
     expect(await home(client)).toEqual(refusal('ACCOUNT_SUSPENDED', 'permission-denied'));
     await database.doc(`users/${client.user.uid}`).update({ status: 'ACTIVE' });
     await config.update({ androidMinBuild: 1 });
-    expect(await home(client)).toEqual(refusal('MAINTENANCE', 'failed-precondition'));
+    // Only reads, so running work can still be found (PDD-11 11.6).
+    expect(await homeData(client)).toHaveProperty('activePractice', null);
     const unavailable = refusal('TEMPORARILY_UNAVAILABLE', 'unavailable');
     await config.update({ maintenanceEnabled: 'no' });
     expect(await home(client)).toEqual(unavailable);

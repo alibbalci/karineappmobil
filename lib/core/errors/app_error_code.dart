@@ -1,4 +1,4 @@
-/// The common backend codes of PDD-11 2.4 and 5.2, then the local ones.
+/// The common backend codes of PDD-11 2.4, 5.2, 7 and 8, then the local ones.
 enum AppErrorCode {
   authRequired('AUTH_REQUIRED'),
   sessionInvalid('SESSION_INVALID'),
@@ -24,6 +24,13 @@ enum AppErrorCode {
   activePracticeExists('ACTIVE_PRACTICE_EXISTS'),
   answerAlreadyLocked('ANSWER_ALREADY_LOCKED'),
   contentWithdrawn('CONTENT_WITHDRAWN'),
+  opponentUnavailable('OPPONENT_UNAVAILABLE'),
+  duplicateDuel('DUPLICATE_DUEL'),
+  friendlyLimitReached('FRIENDLY_LIMIT_REACHED'),
+  noDuelQuestions('NO_DUEL_QUESTIONS'),
+  invitationExpired('INVITATION_EXPIRED'),
+  questionTimeExpired('QUESTION_TIME_EXPIRED'),
+  resultNotReady('RESULT_NOT_READY'),
   temporarilyUnavailable('TEMPORARILY_UNAVAILABLE'),
   internalError('INTERNAL_ERROR'),
 

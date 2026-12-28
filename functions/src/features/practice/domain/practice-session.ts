@@ -2,14 +2,22 @@ import type {
   PracticeSessionRecord,
   QuestionRef,
 } from '../../../core/contract/practice-session-record.js';
+import type {
+  AnswerResult,
+  OptionKey,
+  QuestionContent,
+} from '../../../core/contract/question-content.js';
+import {
+  isWithdrawn,
+  judge,
+  readQuestionContent,
+} from '../../../core/contract/question-content.js';
 import type { Instant, RecordsById, StoredFields } from '../../../core/contract/stored-record.js';
 import { inconsistent, requireThat } from '../../../core/contract/stored-record.js';
 import { AppError } from '../../../core/errors/app-error.js';
 import { key } from '../../../core/keys/key.js';
-import type { AnswerResult, PracticeAnswer } from './practice-answer.js';
-import { judge, toPracticeAnswer } from './practice-answer.js';
-import type { OptionKey, QuestionContent } from './question-content.js';
-import { isWithdrawn, readQuestionContent } from './question-content.js';
+import type { PracticeAnswer } from './practice-answer.js';
+import { toPracticeAnswer } from './practice-answer.js';
 
 export const answerIdOf = (sessionId: string, index: number): string =>
   key('practice-answer', sessionId, index);

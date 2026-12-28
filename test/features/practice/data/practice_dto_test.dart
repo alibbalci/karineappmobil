@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:karine_app/core/errors/app_error_code.dart';
-import 'package:karine_app/features/practice/data/mappers/practice_failure_mapper.dart';
+import 'package:karine_app/core/firebase/callable_failure.dart';
 import 'package:karine_app/features/practice/data/mappers/practice_mapper.dart';
 import 'package:karine_app/features/practice/domain/entities/practice_review.dart';
 import 'package:karine_app/features/practice/domain/entities/practice_session.dart';
@@ -414,7 +414,7 @@ void main() {
       'retryAfterSeconds': null,
       ...extra,
     };
-    AppErrorCode codeOf(_Json details) => mapPracticeFailure(
+    AppErrorCode codeOf(_Json details) => mapCallException(
       _callableError('failed-precondition', details),
       operationId: _operation,
     ).code;
@@ -432,7 +432,7 @@ void main() {
         AppErrorCode.unexpected,
       );
     }
-    final active = mapPracticeFailure(
+    final active = mapCallException(
       _callableError(
         'failed-precondition',
         details('ACTIVE_PRACTICE_EXISTS', {'sessionId': _id}),
@@ -455,7 +455,7 @@ void main() {
 
   test('maps local problems without their text', () {
     AppErrorCode codeOf(Exception error) =>
-        mapPracticeFailure(error, operationId: null).code;
+        mapCallException(error, operationId: null).code;
     expect(
       codeOf(_callableError('unavailable', null)),
       AppErrorCode.networkUnavailable,

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,6 +16,7 @@ import 'package:karine_app/features/practice/presentation/pages/practice_session
 import 'package:karine_app/features/practice/presentation/pages/practice_setup_page.dart';
 import 'package:karine_app/features/practice/presentation/widgets/option_card.dart';
 import 'package:karine_app/features/practice/presentation/widgets/practice_feedback.dart';
+import 'package:karine_app/shared/theme/karine_colors.dart';
 import 'package:karine_app/shared/widgets/karine_bottom_nav.dart';
 
 import '../auth/auth_fakes.dart';
@@ -39,6 +41,12 @@ Future<AppHarness> _open(
   AppHarness.router(tester).go(location);
   await settle(tester);
   return harness;
+}
+
+/// The WCAG contrast ratio of two opaque colors.
+double _contrast(Color a, Color b) {
+  final (first, second) = (a.computeLuminance(), b.computeLuminance());
+  return (max(first, second) + 0.05) / (min(first, second) + 0.05);
 }
 
 List<OptionMark> _marks(WidgetTester tester) => [
@@ -277,6 +285,12 @@ void main() {
       ]);
       expect(find.text('Cevabın'), findsOneWidget);
       expect(find.text('Yanlış cevap'), findsOneWidget);
+      final source = tester.widget<Text>(find.textContaining('Kaynak:'));
+      expect(source.style!.color, KarineColors.errorText);
+      expect(
+        _contrast(KarineColors.errorText, KarineColors.errorSurface),
+        greaterThanOrEqualTo(4.5),
+      );
       expect(find.text('Sonucu gör'), findsOneWidget);
       expect(find.text('İleri'), findsNothing);
     });
@@ -429,6 +443,16 @@ void main() {
       final harness = await _open(tester, _result);
       expect(find.text('Oturum tamamlandı'), findsOneWidget);
       expect(find.text('1/3'), findsOneWidget);
+      final ring = tester.widget<CircularProgressIndicator>(
+        find.byType(CircularProgressIndicator),
+      );
+      // The empty part stands out from the card and from the filled part.
+      for (final color in [KarineColors.surface, ring.color!]) {
+        expect(
+          _contrast(ring.backgroundColor!, color),
+          greaterThanOrEqualTo(3),
+        );
+      }
       for (final text in [
         '%33 başarı',
         '1 doğru',

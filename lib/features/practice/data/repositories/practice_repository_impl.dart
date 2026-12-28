@@ -1,8 +1,8 @@
 import 'package:karine_app/core/config/client_build.dart';
 import 'package:karine_app/core/errors/result.dart';
 import 'package:karine_app/core/firebase/callable_envelope.dart';
+import 'package:karine_app/core/firebase/callable_failure.dart';
 import 'package:karine_app/features/practice/data/datasources/practice_remote_data_source.dart';
-import 'package:karine_app/features/practice/data/mappers/practice_failure_mapper.dart';
 import 'package:karine_app/features/practice/data/mappers/practice_mapper.dart';
 import 'package:karine_app/features/practice/domain/entities/practice_catalog.dart';
 import 'package:karine_app/features/practice/domain/entities/practice_review.dart';
@@ -34,7 +34,7 @@ final class PracticeRepositoryImpl implements PracticeRepository {
         parse(parseCallableData(response, operationId: operationId)),
       );
     } on Exception catch (error) {
-      return Failure(mapPracticeFailure(error, operationId: operationId));
+      return Failure(mapCallException(error, operationId: operationId));
     }
   }
 

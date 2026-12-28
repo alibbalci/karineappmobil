@@ -184,7 +184,7 @@ describe('access order', () => {
     }
   });
 
-  it('puts an unusable config before update, and update before maintenance', async () => {
+  it('refuses an unusable config and an old build, but reads in maintenance', async () => {
     const withConfig = (config: Fields, platform = 'ANDROID') =>
       refusal({
         documents: { 'app_config/mobile': config },
@@ -196,7 +196,7 @@ describe('access order', () => {
     expect(await withConfig(appConfig(AT, { iosMinBuild: 6 }), 'IOS')).toBe('UPDATE_REQUIRED');
     expect(await withConfig(appConfig(AT, { iosMinBuild: 6 }))).toBe('accepted');
     expect(await withConfig(appConfig(AT, { androidMinBuild: 5 }))).toBe('accepted');
-    expect(await withConfig(appConfig(AT, { maintenanceEnabled: true }))).toBe('MAINTENANCE');
+    expect(await withConfig(appConfig(AT, { maintenanceEnabled: true }))).toBe('accepted');
     for (const broken of [
       {},
       appConfig(AT, { androidMinBuild: 0 }),

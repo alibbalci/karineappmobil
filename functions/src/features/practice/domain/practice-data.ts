@@ -4,12 +4,16 @@ import type {
   PracticeSessionRecord,
   PracticeStatus,
 } from '../../../core/contract/practice-session-record.js';
+import type {
+  AnswerResult,
+  OptionKey,
+  QuestionOption,
+  QuestionSource,
+} from '../../../core/contract/question-content.js';
+import { isWithdrawn } from '../../../core/contract/question-content.js';
 import { inconsistent, toIsoTime } from '../../../core/contract/stored-record.js';
-import type { AnswerResult } from './practice-answer.js';
 import type { PracticePosition, PracticeSession } from './practice-session.js';
 import { contentOf, positionAt } from './practice-session.js';
-import type { OptionKey, QuestionOption, QuestionSource } from './question-content.js';
-import { isWithdrawn } from './question-content.js';
 
 /** The `data` objects of PDD-11 6.2-6.7, field by field. */
 export interface CatalogCourseData {

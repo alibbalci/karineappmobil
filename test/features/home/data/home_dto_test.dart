@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:karine_app/core/errors/app_error_code.dart';
-import 'package:karine_app/features/home/data/mappers/home_failure_mapper.dart';
+import 'package:karine_app/core/firebase/callable_failure.dart';
 import 'package:karine_app/features/home/data/mappers/home_mapper.dart';
 import 'package:karine_app/features/home/data/models/home_overview_dto.dart';
 import 'package:karine_app/features/home/domain/entities/home_overview.dart';
@@ -208,7 +208,7 @@ void main() {
 
   test('maps shared errors and a lost connection', () {
     AppErrorCode codeOf(String code, Object? details) =>
-        mapHomeFailure(_callableError(code, details)).code;
+        mapCallException(_callableError(code, details)).code;
 
     expect(
       codeOf('permission-denied', _details('EMAIL_NOT_VERIFIED')),
@@ -235,13 +235,13 @@ void main() {
     expect(codeOf('unknown', null), AppErrorCode.networkUnavailable);
     expect(codeOf('internal', null), AppErrorCode.unexpected);
     expect(codeOf('deadline-exceeded', null), AppErrorCode.timeout);
-    expect(mapHomeFailure(TimeoutException('x')).code, AppErrorCode.timeout);
+    expect(mapCallException(TimeoutException('x')).code, AppErrorCode.timeout);
     expect(
-      mapHomeFailure(const FormatException('x')).code,
+      mapCallException(const FormatException('x')).code,
       AppErrorCode.invalidResponse,
     );
     expect(
-      mapHomeFailure(PlatformException(code: 'x')).code,
+      mapCallException(PlatformException(code: 'x')).code,
       AppErrorCode.unexpected,
     );
   });

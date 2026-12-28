@@ -19,6 +19,7 @@ DOCS_FILES = {
 }
 DOCS_PREFIXES = ("docs/",)
 AUTH = "lib/features/auth/"
+DUEL = "lib/features/duel/"
 HOME = "lib/features/home/"
 PRACTICE = "lib/features/practice/"
 FLUTTER_FILES = {
@@ -30,14 +31,17 @@ FLUTTER_FILES = {
     "lib/app/app.dart",
     "lib/app/bootstrap/firebase_bootstrap.dart",
     "lib/app/di/auth_providers.dart",
+    "lib/app/di/duel_providers.dart",
     "lib/app/di/home_providers.dart",
     "lib/app/di/practice_providers.dart",
     "lib/app/routing/app_router.dart",
     "lib/app/routing/feature_preview_page.dart",
     "lib/app/routing/main_shell.dart",
+    "lib/app/routing/running_work_panel.dart",
     "lib/core/config/client_build.dart",
     "lib/core/errors/app_error_code.dart",
     "lib/core/errors/app_failure.dart",
+    "lib/core/errors/pending_operation.dart",
     "lib/core/errors/result.dart",
     "lib/core/firebase/callable_envelope.dart",
     "lib/core/firebase/callable_failure.dart",
@@ -67,7 +71,40 @@ FLUTTER_FILES = {
     AUTH + "presentation/pages/verify_email_page.dart",
     AUTH + "presentation/widgets/auth_field.dart",
     AUTH + "presentation/widgets/auth_layout.dart",
+    DUEL + "data/datasources/duel_remote_data_source.dart",
+    DUEL + "data/mappers/duel_mapper.dart",
+    DUEL + "data/models/duel_wire.dart",
+    DUEL + "data/repositories/duel_repository_impl.dart",
+    DUEL + "domain/entities/duel.dart",
+    DUEL + "domain/entities/duel_result.dart",
+    DUEL + "domain/entities/duel_state.dart",
+    DUEL + "domain/repositories/duel_repository.dart",
+    DUEL + "domain/usecases/duel_actions.dart",
+    DUEL + "presentation/controllers/duel_controller.dart",
+    DUEL + "presentation/controllers/duel_invite_controller.dart",
+    DUEL + "presentation/controllers/duel_lobby_controller.dart",
+    DUEL + "presentation/controllers/duel_play_controller.dart",
+    DUEL + "presentation/controllers/duel_result_controller.dart",
+    DUEL + "presentation/pages/duel_detail_page.dart",
+    DUEL + "presentation/pages/duel_lobby_page.dart",
+    DUEL + "presentation/pages/duel_play_page.dart",
+    DUEL + "presentation/pages/duel_result_page.dart",
+    DUEL + "presentation/pages/duel_review_page.dart",
+    DUEL + "presentation/pages/duel_wait_page.dart",
+    DUEL + "presentation/widgets/duel_arena.dart",
+    DUEL + "presentation/widgets/duel_feedback.dart",
+    DUEL + "presentation/widgets/duel_frame.dart",
+    DUEL + "presentation/widgets/duel_option_card.dart",
+    DUEL + "presentation/widgets/duel_question_card.dart",
+    DUEL + "presentation/widgets/duel_result_loader.dart",
+    DUEL + "presentation/widgets/duel_surfaces.dart",
+    DUEL + "presentation/widgets/duel_texts.dart",
+    DUEL + "presentation/widgets/duel_tiles.dart",
+    DUEL + "presentation/widgets/duel_timer.dart",
+    DUEL + "presentation/widgets/invite_form.dart",
+    DUEL + "presentation/widgets/verdict_card.dart",
     HOME + "data/datasources/home_remote_data_source.dart",
+    # Moved to lib/core/; the deletion is part of its diff.
     HOME + "data/mappers/home_failure_mapper.dart",
     HOME + "data/mappers/home_mapper.dart",
     HOME + "data/models/home_overview_dto.dart",
@@ -85,6 +122,7 @@ FLUTTER_FILES = {
     # Replaced by home_page.dart; the deletion is part of its diff.
     HOME + "presentation/pages/home_entry_page.dart",
     PRACTICE + "data/datasources/practice_remote_data_source.dart",
+    # Moved to lib/core/; the deletion is part of its diff.
     PRACTICE + "data/mappers/practice_failure_mapper.dart",
     PRACTICE + "data/mappers/practice_mapper.dart",
     PRACTICE + "data/models/practice_wire.dart",
@@ -93,6 +131,7 @@ FLUTTER_FILES = {
     PRACTICE + "domain/entities/practice_review.dart",
     PRACTICE + "domain/entities/practice_session.dart",
     PRACTICE + "domain/repositories/practice_repository.dart",
+    # Moved to lib/core/; the deletion is part of its diff.
     PRACTICE + "domain/usecases/pending_operation.dart",
     PRACTICE + "domain/usecases/practice_actions.dart",
     PRACTICE + "domain/usecases/practice_reads.dart",
@@ -137,6 +176,10 @@ FLUTTER_FILES = {
     "test/features/auth/domain/auth_validation_test.dart",
     "test/features/auth/domain/resolve_access_test.dart",
     "test/features/auth/domain/verification_cooldown_test.dart",
+    "test/features/duel/data/duel_dto_test.dart",
+    "test/features/duel/duel_controllers_test.dart",
+    "test/features/duel/duel_fakes.dart",
+    "test/features/duel/duel_pages_test.dart",
     "test/features/home/data/home_dto_test.dart",
     "test/features/home/home_controller_test.dart",
     "test/features/home/home_fakes.dart",
@@ -159,6 +202,7 @@ BACKEND_FILES = {
     "functions/eslint.config.mjs",
     "functions/package-lock.json",
     "functions/package.json",
+    "functions/scripts/duel_worker_local.ts",
     "functions/scripts/seed_home_local.ts",
     "functions/scripts/seed_local.ts",
     "functions/src/index.ts",
@@ -170,7 +214,7 @@ BACKEND_FILES = {
 }
 BACKEND_SOURCE = re.compile(
     r"functions/(?:src/core/(?:auth|contract|errors|keys)"
-    r"|src/features/(?:auth|home|practice)/(?:application|data|domain|presentation)"
+    r"|src/features/(?:auth|duel|home|practice)/(?:application|data|domain|presentation)"
     r"|test/(?:fixtures|integration|rules|unit))/[a-z_.-]+\.ts"
 )
 # These change what both sides or the checks themselves accept.
@@ -178,6 +222,7 @@ FULL_FILES = {
     ".github/workflows/ci.yml",
     ".gitignore",
     "integration_test/auth_flow_test.dart",
+    "integration_test/duel_flow_test.dart",
     "integration_test/home_overview_test.dart",
     "integration_test/practice_flow_test.dart",
     "scripts/check_docs.py",

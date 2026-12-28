@@ -158,7 +158,7 @@ final class _Ring extends StatelessWidget {
             strokeWidth: 9,
             strokeAlign: BorderSide.strokeAlignInside,
             color: KarineColors.primary,
-            backgroundColor: KarineColors.successSurface,
+            backgroundColor: KarineColors.successOutline,
           ),
           Padding(
             padding: const EdgeInsets.all(9),

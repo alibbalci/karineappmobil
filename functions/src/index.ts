@@ -10,9 +10,12 @@ import { assertLocalEnvironment } from './core/auth/local-environment.js';
 import type { CallableDependencies } from './core/contract/callable-boundary.js';
 import {
   createFirestoreAccountStore,
+  readAccountHealth,
   readReadyAccount,
 } from './features/auth/data/firestore-account-store.js';
 import { buildAuthCallables } from './features/auth/presentation/auth-callables.js';
+import { createFirestoreDuelStore } from './features/duel/data/firestore-duel-store.js';
+import { buildDuelCallables } from './features/duel/presentation/duel-callables.js';
 import { createFirestoreHomeStore } from './features/home/data/firestore-home-store.js';
 import { buildHomeCallables } from './features/home/presentation/home-callables.js';
 import { createFirestorePracticeStore } from './features/practice/data/firestore-practice-store.js';
@@ -52,6 +55,20 @@ const practiceCallables = buildPracticeCallables({
   },
 });
 
+const duelCallables = buildDuelCallables({
+  ...callableDependencies,
+  duelStore: () =>
+    createFirestoreDuelStore(getFirestore(adminApp()), {
+      readReadyAccount,
+      readAccountHealth: (...target) => readAccountHealth(getAuth(adminApp()), ...target),
+    }),
+  randomInt: (limit) => randomInt(limit),
+  newDuelId: () => randomUUID(),
+  reportEvent: (eventCode) => {
+    logger.warn('integrity', { eventCode });
+  },
+});
+
 export const createUserProfile = authCallables.createUserProfile;
 export const getSessionState = authCallables.getSessionState;
 export const getHomeOverview = homeCallables.getHomeOverview;
@@ -63,3 +80,15 @@ export const advancePracticeQuestion = practiceCallables.advancePracticeQuestion
 export const abandonPracticeSession = practiceCallables.abandonPracticeSession;
 export const getPracticeHistory = practiceCallables.getPracticeHistory;
 export const getPracticeReview = practiceCallables.getPracticeReview;
+export const getDuelLobby = duelCallables.getDuelLobby;
+export const findDuelOpponent = duelCallables.findDuelOpponent;
+export const createDuelInvitation = duelCallables.createDuelInvitation;
+export const respondToDuelInvitation = duelCallables.respondToDuelInvitation;
+export const cancelDuelInvitation = duelCallables.cancelDuelInvitation;
+export const getDuelState = duelCallables.getDuelState;
+export const openDuelQuestion = duelCallables.openDuelQuestion;
+export const submitDuelAnswer = duelCallables.submitDuelAnswer;
+export const syncDuelState = duelCallables.syncDuelState;
+export const getDuelResult = duelCallables.getDuelResult;
+export const getDuelHistory = duelCallables.getDuelHistory;
+export const getDuelReview = duelCallables.getDuelReview;

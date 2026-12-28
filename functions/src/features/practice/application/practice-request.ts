@@ -1,15 +1,17 @@
+import type { MaintenanceMode } from '../../../core/auth/client-access.js';
 import { assertClientAccess } from '../../../core/auth/client-access.js';
 import type { VerifiedIdentity } from '../../../core/auth/verified-identity.js';
-import type { CallableEnvelope } from '../../../core/contract/callable-contract.js';
-import { CONTRACT_VERSION } from '../../../core/contract/callable-contract.js';
+import type { DocumentWrite } from '../../../core/contract/operation-record.js';
+import {
+  replayedResource,
+  requestedOperation,
+  succeededOperation,
+} from '../../../core/contract/operation-record.js';
+import type { ParsedRequest } from '../../../core/contract/payload-parser.js';
+import type { RandomInt } from '../../../core/contract/random-order.js';
 import type { Instant, StoredFields } from '../../../core/contract/stored-record.js';
-import { inconsistent, isText, requireValue } from '../../../core/contract/stored-record.js';
-import { AppError } from '../../../core/errors/app-error.js';
-import { key } from '../../../core/keys/key.js';
 import type { JsonObject } from '../../../core/keys/payload-hash.js';
-import { payloadHash } from '../../../core/keys/payload-hash.js';
-import type { RandomInt } from '../domain/question-selection.js';
-import type { DocumentWrite, Mutation, PracticeReader, PracticeStore } from './practice-store.js';
+import type { Mutation, PracticeReader, PracticeStore } from './practice-store.js';
 
 /** What one verified call works with. */
 export interface PracticeContext {
@@ -22,11 +24,7 @@ export interface PracticeContext {
   readonly reportEvent: (eventCode: 'PRACTICE_CANDIDATE_INVALID') => void;
 }
 
-export interface PracticeRequest<TInput> {
-  readonly client: CallableEnvelope['client'];
-  readonly operationId: string | null;
-  readonly input: TInput;
-}
+export type PracticeRequest<TInput> = ParsedRequest<TInput>;
 
 /** Everything a use case may read once the caller is accepted. */
 export interface PracticeScope<TInput> {
@@ -41,19 +39,28 @@ async function openScope<TInput>(
   reader: PracticeReader,
   identity: VerifiedIdentity,
   parse: () => PracticeRequest<TInput>,
+  maintenance: MaintenanceMode,
 ): Promise<{ scope: PracticeScope<TInput>; operationId: string | null }> {
   const { user } = await reader.readyAccount(identity);
   const { client, operationId, input } = parse();
-  assertClientAccess(await reader.document('app_config/mobile'), client);
+  assertClientAccess(await reader.document('app_config/mobile'), client, maintenance);
   return { scope: { reader, uid: identity.uid, user, input }, operationId };
 }
 
+/** Reads own practice data and never starts new work, so it stays open. */
 export function runRead<TInput, TData>(
   { store, identity }: PracticeContext,
   parse: () => PracticeRequest<TInput>,
   work: (scope: PracticeScope<TInput>) => Promise<TData>,
 ): Promise<TData> {
-  return store.read(async (reader) => work((await openScope(reader, identity, parse)).scope));
+  return store.read(async (reader) =>
+    work((await openScope(reader, identity, parse, 'ALLOW_EXISTING')).scope),
+  );
+}
+
+export interface PracticeOperation {
+  readonly functionName: string;
+  readonly maintenance: MaintenanceMode;
 }
 
 export interface PracticeEffect<TData> {
@@ -70,51 +77,20 @@ export interface PracticeEffect<TData> {
  */
 export function runMutation<TInput extends JsonObject, TData>(
   { store, identity, now }: PracticeContext,
-  functionName: string,
+  { functionName, maintenance }: PracticeOperation,
   parse: () => PracticeRequest<TInput>,
   perform: (scope: PracticeScope<TInput>, at: Instant) => Promise<PracticeEffect<TData>>,
   replay: (scope: PracticeScope<TInput>, sessionId: string) => Promise<TData>,
 ): Promise<TData> {
   return store.write(now, async (reader, at): Promise<Mutation<TData>> => {
-    const { scope, operationId } = await openScope(reader, identity, parse);
-    if (operationId === null) {
-      throw new AppError('INVALID_INPUT');
+    const { scope, operationId } = await openScope(reader, identity, parse, maintenance);
+    const operation = requestedOperation(scope.uid, operationId, functionName, scope.input);
+    const replayedId = replayedResource(operation, await reader.document(operation.path));
+    if (replayedId !== null) {
+      return { writes: [], result: await replay(scope, replayedId) };
     }
-    const requested = {
-      functionName,
-      contractVersion: CONTRACT_VERSION,
-      payloadHash: payloadHash(functionName, CONTRACT_VERSION, scope.input),
-    };
-    const path = `api_operations/${key('api-operation', scope.uid, operationId)}`;
-    const stored = await reader.document(path);
-    if (stored !== null) {
-      if (Object.entries(requested).some(([name, value]) => stored[name] !== value)) {
-        throw new AppError('OPERATION_ID_REUSED');
-      }
-      if (stored['status'] !== 'SUCCEEDED' || stored['actorUserId'] !== scope.uid) {
-        throw inconsistent();
-      }
-      const sessionId = requireValue(stored['resourceId'], isText);
-      return { writes: [], result: await replay(scope, sessionId) };
-    }
-    const effect = await perform(scope, at);
-    const operation: DocumentWrite = {
-      kind: 'create',
-      path,
-      fields: {
-        actorUserId: scope.uid,
-        operationId,
-        ...requested,
-        status: 'SUCCEEDED',
-        resourceType: 'PRACTICE_SESSION',
-        resourceId: effect.sessionId,
-        resultMeta: effect.resultMeta,
-        errorCode: null,
-        createdAt: at,
-        updatedAt: at,
-        completedAt: at,
-      },
-    };
-    return { writes: [...effect.writes, operation], result: effect.result };
+    const { sessionId, resultMeta, writes, result } = await perform(scope, at);
+    const resource = { type: 'PRACTICE_SESSION', id: sessionId, meta: resultMeta } as const;
+    return { writes: [...writes, succeededOperation(operation, resource, at)], result };
   });
 }

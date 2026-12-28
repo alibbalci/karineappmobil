@@ -1,22 +1,22 @@
+import { isActiveCourse, readCoursePool } from '../../../core/contract/course-pool.js';
 import type { PracticeSessionRecord } from '../../../core/contract/practice-session-record.js';
 import {
   requireActivePractice,
   toPracticeSession,
 } from '../../../core/contract/practice-session-record.js';
+import type { PoolQuestion } from '../../../core/contract/question-pool.js';
 import type { Instant, StoredFields, StoredRecord } from '../../../core/contract/stored-record.js';
 import { isText, requireValue } from '../../../core/contract/stored-record.js';
+import { toQuestionProgress } from '../../../core/contract/study-progress.js';
 import { ActivePracticeError, AppError } from '../../../core/errors/app-error.js';
 import type { PracticeSessionData } from '../domain/practice-data.js';
 import { toSessionData } from '../domain/practice-data.js';
 import { assembleSession } from '../domain/practice-session.js';
-import { toQuestionProgress } from '../domain/practice-statistics.js';
-import type { PoolQuestion } from '../domain/question-pool.js';
 import { selectQuestions } from '../domain/question-selection.js';
 import { readOwnSession, sessionPath } from './own-session.js';
 import type { PracticeContext, PracticeRequest, PracticeScope } from './practice-request.js';
 import { runMutation } from './practice-request.js';
 import type { PracticeReader } from './practice-store.js';
-import { isActiveCourse, readCoursePool } from './question-catalog.js';
 
 const RECENT_SESSIONS = 10;
 
@@ -32,7 +32,7 @@ export function startPracticeSession(
 ): Promise<PracticeSessionData> {
   return runMutation(
     context,
-    'startPracticeSession',
+    { functionName: 'startPracticeSession', maintenance: 'BLOCK_NEW' },
     parse,
     async (scope, at) => {
       const { reader, uid, user, input } = scope;
@@ -104,7 +104,9 @@ async function pickQuestions(
   { reader, uid, input }: PracticeScope<StartInput>,
 ): Promise<readonly PoolQuestion[]> {
   const { courseId, topicId, requestedCount } = input;
-  const course = await readCoursePool(reader, courseId, reportEvent);
+  const course = await readCoursePool(reader, courseId, () => {
+    reportEvent('PRACTICE_CANDIDATE_INVALID');
+  });
   const pool = course.questions.filter(
     (question) => topicId === null || question.topicId === topicId,
   );

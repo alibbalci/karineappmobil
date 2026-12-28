@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:karine_app/app/app.dart';
 import 'package:karine_app/app/di/auth_providers.dart';
+import 'package:karine_app/app/di/duel_providers.dart';
 import 'package:karine_app/app/di/home_providers.dart';
 import 'package:karine_app/app/di/practice_providers.dart';
 import 'package:karine_app/app/routing/app_router.dart';
@@ -20,6 +21,7 @@ import 'package:karine_app/features/auth/domain/entities/session_access.dart';
 import 'package:karine_app/features/auth/domain/repositories/auth_repository.dart';
 import 'package:karine_app/features/auth/domain/usecases/verification_cooldown.dart';
 
+import '../duel/duel_fakes.dart';
 import '../home/home_fakes.dart';
 import '../practice/practice_fakes.dart';
 
@@ -217,6 +219,7 @@ final class AppHarness {
   final FakeCooldownStore store;
   final home = FakeHomeRepository();
   final practice = FakePracticeRepository();
+  final duel = FakeDuelRepository();
   DateTime now = t0;
   int _operations = 0;
 
@@ -234,6 +237,7 @@ final class AppHarness {
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final started = tester.binding.clock.now();
     await tester.pumpWidget(
       ProviderScope(
         key: UniqueKey(),
@@ -241,8 +245,13 @@ final class AppHarness {
           authRepositoryProvider.overrideWithValue(repository),
           homeRepositoryProvider.overrideWithValue(home),
           practiceRepositoryProvider.overrideWithValue(practice),
+          duelRepositoryProvider.overrideWithValue(duel),
           verificationCooldownStoreProvider.overrideWithValue(store),
           clockProvider.overrideWithValue(() => now),
+          // Runs with the frames of the test and never with the wall clock.
+          monotonicClockProvider.overrideWithValue(
+            () => tester.binding.clock.now().difference(started),
+          ),
           operationIdProvider.overrideWithValue(
             () => operationId(++_operations),
           ),

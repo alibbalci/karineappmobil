@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:karine_app/app/routing/feature_preview_page.dart';
 import 'package:karine_app/app/routing/main_shell.dart';
+import 'package:karine_app/app/routing/running_work_panel.dart';
 import 'package:karine_app/features/auth/domain/usecases/resolve_access.dart';
 import 'package:karine_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:karine_app/features/auth/presentation/pages/auth_blocked_page.dart';
@@ -14,6 +15,14 @@ import 'package:karine_app/features/auth/presentation/pages/launch_page.dart';
 import 'package:karine_app/features/auth/presentation/pages/login_page.dart';
 import 'package:karine_app/features/auth/presentation/pages/register_page.dart';
 import 'package:karine_app/features/auth/presentation/pages/verify_email_page.dart';
+import 'package:karine_app/features/duel/presentation/controllers/duel_controller.dart';
+import 'package:karine_app/features/duel/presentation/controllers/duel_play_controller.dart';
+import 'package:karine_app/features/duel/presentation/pages/duel_detail_page.dart';
+import 'package:karine_app/features/duel/presentation/pages/duel_lobby_page.dart';
+import 'package:karine_app/features/duel/presentation/pages/duel_play_page.dart';
+import 'package:karine_app/features/duel/presentation/pages/duel_result_page.dart';
+import 'package:karine_app/features/duel/presentation/pages/duel_review_page.dart';
+import 'package:karine_app/features/duel/presentation/pages/duel_wait_page.dart';
 import 'package:karine_app/features/home/domain/entities/home_overview.dart';
 import 'package:karine_app/features/home/presentation/controllers/home_controller.dart';
 import 'package:karine_app/features/home/presentation/pages/home_page.dart';
@@ -58,20 +67,28 @@ String _resultLocation(String sessionId) =>
 String _reviewLocation(String sessionId, int questionIndex) =>
     '${_sessionLocation(sessionId)}/review/$questionIndex';
 
-/// A session page with a UUID v4. Whose session it is, only the server says.
-final _sessionPages = RegExp(
-  r'^/practice/session/'
-  '[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}'
-  r'(?:/result|/review/[0-9])?$',
+String _duelLocation(String duelId) => '/duel/$duelId';
+
+String _duelResultLocation(String duelId) => '${_duelLocation(duelId)}/result';
+
+/// The pages of one practice session or duel, named by a UUID v4. Whose it
+/// is, only the server says. During maintenance only these pages stay
+/// reachable, so running work can be finished (PDD-11 11.6).
+final _workPages = RegExp(
+  '^(?:/practice/session/$_uuid(?:/result|/review/[0-9])?'
+  '|/duel/$_uuid(?:/play|/wait|/result|/review/[0-4])?)\$',
 );
+
+const _uuid =
+    '[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
+
+bool _allowsRunningWork(AccessStatus status) =>
+    status == AccessStatus.ready || status == AccessStatus.maintenance;
 
 /// The replacement of a location outside the fixed list, or null when it is
 /// allowed. A preselected course must be one of the loaded overview.
 String? _redirectReady(Uri uri, HomeOverview? overview) {
   final location = uri.toString();
-  if (_sessionPages.hasMatch(location)) {
-    return null;
-  }
   final isCourseSelection =
       location.startsWith('/practice?') &&
       !uri.hasFragment &&
@@ -93,7 +110,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final access = ref.read(authControllerProvider);
       final allowed = _allowedLocations(access.status);
-      if (allowed.contains(state.uri.toString())) {
+      final location = state.uri.toString();
+      if (allowed.contains(location) ||
+          (_allowsRunningWork(access.status) &&
+              _workPages.hasMatch(location))) {
         return null;
       }
       final home = ref.read(homeControllerProvider);
@@ -145,11 +165,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               courseId: state.uri.queryParameters['courseId'],
             ),
           ),
-          _tab(
-            '/duel',
-            'ui-duel-001',
-            (_) => const FeaturePreviewPage(title: 'Düello lobisi', dark: true),
-          ),
+          _tab('/duel', 'ui-duel-001', (_) => const _DuelLobbySurface()),
           _tab(
             '/league',
             'ui-league-001',
@@ -171,64 +187,140 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
         ),
       ),
-      GoRoute(
-        path: '/practice/session/:id',
-        name: 'ui-practice-002',
-        builder: (context, state) => _SessionSurface(
-          sessionId: state.pathParameters['id']!,
-          builder: (context, ref, key) => PracticeSessionPage(
-            key: ValueKey(key),
-            sessionKey: key,
-            courseNameOf: _courseNames(ref),
-            onBack: () => context.go('/home'),
-            onFinished: () => context.go(_resultLocation(key.sessionId)),
-            onAccessLost: () => _recheck(ref),
-          ),
-        ),
-      ),
-      GoRoute(
-        path: '/practice/session/:id/result',
-        name: 'ui-practice-003',
-        builder: (context, state) => _SessionSurface(
-          sessionId: state.pathParameters['id']!,
-          builder: (context, ref, key) => PracticeResultPage(
-            key: ValueKey(key),
-            sessionKey: key,
-            courseNameOf: _courseNames(ref),
-            onHome: () => context.go('/home'),
-            onNewSession: () => context.go('/practice'),
-            onOpenAnswer: (questionIndex) =>
-                context.go(_reviewLocation(key.sessionId, questionIndex)),
-            onStillActive: () => context.go(_sessionLocation(key.sessionId)),
-            onAccessLost: () => _recheck(ref),
-          ),
-        ),
-      ),
-      GoRoute(
-        path: '/practice/session/:id/review/:questionIndex',
-        name: 'ui-practice-004',
-        builder: (context, state) => _SessionSurface(
-          sessionId: state.pathParameters['id']!,
-          builder: (context, ref, key) => PracticeReviewPage(
-            key: ValueKey(key),
-            sessionKey: key,
-            questionIndex: int.parse(state.pathParameters['questionIndex']!),
-            courseNameOf: _courseNames(ref),
-            onBack: () => context.go(_resultLocation(key.sessionId)),
-            onStillActive: () => context.go(_sessionLocation(key.sessionId)),
-            onAccessLost: () => _recheck(ref),
-          ),
-        ),
-      ),
+      _practicePage('', 'ui-practice-002', (context, ref, key, work, _) {
+        return PracticeSessionPage(
+          key: ValueKey(key),
+          sessionKey: key,
+          courseNameOf: work.courseNameOf,
+          backLabel: work.homeLabel,
+          onBack: () => context.go(work.homeLocation),
+          onFinished: () => context.go(_resultLocation(key.sessionId)),
+          onAccessLost: () => _recheck(ref),
+        );
+      }),
+      _practicePage('/result', 'ui-practice-003', (context, ref, key, work, _) {
+        return PracticeResultPage(
+          key: ValueKey(key),
+          sessionKey: key,
+          courseNameOf: work.courseNameOf,
+          backLabel: work.homeLabel,
+          onHome: () => context.go(work.homeLocation),
+          onNewSession: work.isMaintenance
+              ? null
+              : () => context.go('/practice'),
+          onOpenAnswer: (questionIndex) =>
+              context.go(_reviewLocation(key.sessionId, questionIndex)),
+          onStillActive: () => context.go(_sessionLocation(key.sessionId)),
+          onAccessLost: () => _recheck(ref),
+        );
+      }),
+      _practicePage('/review/:questionIndex', 'ui-practice-004', (
+        context,
+        ref,
+        key,
+        work,
+        state,
+      ) {
+        return PracticeReviewPage(
+          key: ValueKey(key),
+          sessionKey: key,
+          questionIndex: int.parse(state.pathParameters['questionIndex']!),
+          courseNameOf: work.courseNameOf,
+          onBack: () => context.go(_resultLocation(key.sessionId)),
+          onStillActive: () => context.go(_sessionLocation(key.sessionId)),
+          onAccessLost: () => _recheck(ref),
+        );
+      }),
+      _duelPage('', 'ui-duel-002', (context, ref, key, work, _) {
+        return DuelDetailPage(
+          key: ValueKey(key),
+          duelKey: key,
+          courseNameOf: work.courseNameOf,
+          isMaintenance: work.isMaintenance,
+          onBack: () => context.go(work.lobbyLocation),
+          onPlay: () => context.go('${_duelLocation(key.duelId)}/play'),
+          onWait: () => context.go('${_duelLocation(key.duelId)}/wait'),
+          onFinished: () => context.go(_duelResultLocation(key.duelId)),
+          onAccessLost: () => _recheck(ref),
+        );
+      }),
+      _duelPage('/play', 'ui-duel-004', (context, ref, key, work, _) {
+        return DuelPlayPage(
+          key: ValueKey(key),
+          duelKey: key,
+          courseNameOf: work.courseNameOf,
+          onBack: () => context.go(work.lobbyLocation),
+          onExit: (exit) => context.go(switch (exit) {
+            DuelPlayExit.detail => _duelLocation(key.duelId),
+            DuelPlayExit.wait => '${_duelLocation(key.duelId)}/wait',
+            DuelPlayExit.result => _duelResultLocation(key.duelId),
+          }),
+          onAccessLost: () => _recheck(ref),
+        );
+      }),
+      _duelPage('/wait', 'ui-duel-005', (context, ref, key, work, _) {
+        return DuelWaitPage(
+          key: ValueKey(key),
+          duelKey: key,
+          backLabel: work.lobbyLabel,
+          onBack: () => context.go(work.lobbyLocation),
+          onNotCompleted: () => context.go(_duelLocation(key.duelId)),
+          onFinished: () => context.go(_duelResultLocation(key.duelId)),
+          onAccessLost: () => _recheck(ref),
+        );
+      }),
+      _duelPage('/result', 'ui-duel-006', (context, ref, key, work, _) {
+        return DuelResultPage(
+          key: ValueKey(key),
+          duelKey: key,
+          courseNameOf: work.courseNameOf,
+          backLabel: work.lobbyLabel,
+          onBack: () => context.go(work.lobbyLocation),
+          onOpenAnswer: (questionIndex) =>
+              context.go('${_duelLocation(key.duelId)}/review/$questionIndex'),
+          onNotReady: () => context.go(_duelLocation(key.duelId)),
+          onAccessLost: () => _recheck(ref),
+        );
+      }),
+      _duelPage('/review/:questionIndex', 'ui-duel-007', (
+        context,
+        ref,
+        key,
+        work,
+        state,
+      ) {
+        return DuelReviewPage(
+          key: ValueKey(key),
+          duelKey: key,
+          questionIndex: int.parse(state.pathParameters['questionIndex']!),
+          courseNameOf: work.courseNameOf,
+          onBack: () => context.go(_duelResultLocation(key.duelId)),
+          onNotReady: () => context.go(_duelLocation(key.duelId)),
+          onAccessLost: () => _recheck(ref),
+        );
+      }),
     ],
   );
   // Replaces the whole stack, so no page of the old decision stays below.
+  // Only running work survives the start and the end of maintenance.
   ref.listen(
-    authControllerProvider.select((state) => state.status),
-    (_, status) => router.go(_allowedLocations(status).first),
+    authControllerProvider.select(
+      (state) => (status: state.status, uid: state.session?.uid),
+    ),
+    (previous, access) {
+      final keepsWork =
+          previous != null &&
+          previous.uid == access.uid &&
+          _allowsRunningWork(previous.status) &&
+          _allowsRunningWork(access.status) &&
+          _workPages.hasMatch(router.state.uri.toString());
+      if (previous?.status != access.status && !keepsWork) {
+        router.go(_allowedLocations(access.status).first);
+      }
+    },
   );
   // The private summary lives only as long as this account's access.
-  ref.listen(authControllerProvider.select(_readyUid), (_, _) {
+  ref.listen(authControllerProvider.select(_workUid), (_, _) {
     ref.read(homeControllerProvider.notifier).clear();
   });
   // A refusal by the server is judged again at the one central place.
@@ -254,7 +346,20 @@ final class _LaunchSurface extends ConsumerWidget {
       authControllerProvider.select((state) => state.status),
     );
     return AuthBlockedPage.covers(status)
-        ? const AuthBlockedPage()
+        ? AuthBlockedPage(
+            runningWork: switch (ref.watch(
+              authControllerProvider.select(_workUid),
+            )) {
+              final uid? => RunningWorkPanel(
+                key: ValueKey(uid),
+                uid: uid,
+                onOpenPractice: (sessionId) =>
+                    context.go(_sessionLocation(sessionId)),
+                onOpenDuel: (duelId) => context.go(_duelLocation(duelId)),
+              ),
+              null => null,
+            },
+          )
         : const LaunchPage();
   }
 }
@@ -262,6 +367,10 @@ final class _LaunchSurface extends ConsumerWidget {
 /// The account that may see protected pages now, or null.
 String? _readyUid(AuthState state) =>
     state.status == AccessStatus.ready ? state.session?.uid : null;
+
+/// The account whose running work may be shown, or null.
+String? _workUid(AuthState state) =>
+    _allowsRunningWork(state.status) ? state.session?.uid : null;
 
 GoRoute _tab(
   String path,
@@ -320,31 +429,112 @@ final class _PracticeSurface extends ConsumerWidget {
   );
 }
 
-/// Binds a session page to the account that may see it now.
-final class _SessionSurface extends ConsumerWidget {
-  const _SessionSurface({required this.sessionId, required this.builder});
+final class _DuelLobbySurface extends ConsumerWidget {
+  const _DuelLobbySurface();
 
-  final String sessionId;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => _ReadyOnly(
+    builder: (context, uid) => DuelLobbyPage(
+      key: ValueKey(uid),
+      uid: uid,
+      onOpenDuel: (duelId) => context.go(_duelLocation(duelId)),
+      onOpenResult: (duelId) => context.go(_duelResultLocation(duelId)),
+      onAccessLost: () => _recheck(ref),
+    ),
+  );
+}
+
+/// What a page of running work needs from the rest of the app.
+final class _WorkScope {
+  const _WorkScope({required this.isMaintenance, required this.courseNameOf});
+
+  final bool isMaintenance;
+
+  /// The course names of the overview; a record only carries the ID.
+  final String? Function(String courseId) courseNameOf;
+
+  String get homeLocation => isMaintenance ? '/launch' : '/home';
+  String get lobbyLocation => isMaintenance ? '/launch' : '/duel';
+  String get homeLabel => isMaintenance ? 'Geri dön' : 'Ana sayfaya dön';
+  String get lobbyLabel => isMaintenance ? 'Geri dön' : 'Lobiye dön';
+}
+
+typedef _WorkBuilder<TKey> = Widget Function(
+  BuildContext context,
+  WidgetRef ref,
+  TKey key,
+  _WorkScope work,
+  GoRouterState state,
+);
+
+GoRoute _practicePage(
+  String path,
+  String name,
+  _WorkBuilder<PracticeSessionKey> builder,
+) => GoRoute(
+  path: '/practice/session/:id$path',
+  name: name,
+  builder: (context, state) => _WorkOnly(
+    builder: (context, ref, uid, work) => builder(
+      context,
+      ref,
+      (uid: uid, sessionId: state.pathParameters['id']!),
+      work,
+      state,
+    ),
+  ),
+);
+
+GoRoute _duelPage(String path, String name, _WorkBuilder<DuelKey> builder) =>
+    GoRoute(
+      path: '/duel/:id$path',
+      name: name,
+      builder: (context, state) => _WorkOnly(
+        builder: (context, ref, uid, work) => builder(
+          context,
+          ref,
+          (uid: uid, duelId: state.pathParameters['id']!),
+          work,
+          state,
+        ),
+      ),
+    );
+
+/// Binds a page of running work to the account that may see it now.
+final class _WorkOnly extends ConsumerWidget {
+  const _WorkOnly({required this.builder});
+
   final Widget Function(
     BuildContext context,
     WidgetRef ref,
-    PracticeSessionKey key,
+    String uid,
+    _WorkScope work,
   )
   builder;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => _ReadyOnly(
-    builder: (context, uid) =>
-        builder(context, ref, (uid: uid, sessionId: sessionId)),
-  );
-}
-
-/// The course names of the overview; a session only carries the ID.
-String? Function(String courseId) _courseNames(WidgetRef ref) {
-  final overview = ref.watch(
-    homeControllerProvider.select((state) => state.overview),
-  );
-  return (courseId) => overview?.courseById(courseId)?.name;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final uid = ref.watch(authControllerProvider.select(_workUid));
+    final isMaintenance = ref.watch(
+      authControllerProvider.select(
+        (state) => state.status == AccessStatus.maintenance,
+      ),
+    );
+    final overview = ref.watch(
+      homeControllerProvider.select((state) => state.overview),
+    );
+    return uid == null
+        ? const LaunchPage()
+        : builder(
+            context,
+            ref,
+            uid,
+            _WorkScope(
+              isMaintenance: isMaintenance,
+              courseNameOf: (courseId) => overview?.courseById(courseId)?.name,
+            ),
+          );
+  }
 }
 
 /// A refusal by the server is judged again at the one central place.

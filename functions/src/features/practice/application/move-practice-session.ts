@@ -1,3 +1,4 @@
+import type { DocumentWrite } from '../../../core/contract/operation-record.js';
 import type { Instant } from '../../../core/contract/stored-record.js';
 import type { PracticeSessionData } from '../domain/practice-data.js';
 import { toSessionData } from '../domain/practice-data.js';
@@ -12,7 +13,6 @@ import type {
   PracticeScope,
 } from './practice-request.js';
 import { runMutation } from './practice-request.js';
-import type { DocumentWrite } from './practice-store.js';
 
 export type AdvanceInput = {
   readonly sessionId: string;
@@ -29,7 +29,7 @@ export function advancePracticeQuestion(
 ): Promise<PracticeSessionData> {
   return runMutation(
     context,
-    'advancePracticeQuestion',
+    { functionName: 'advancePracticeQuestion', maintenance: 'ALLOW_EXISTING' },
     parse,
     (scope, at) =>
       move(scope, at, (session) => advance(session, scope.input.fromQuestionIndex, at)),
@@ -43,7 +43,7 @@ export function abandonPracticeSession(
 ): Promise<PracticeSessionData> {
   return runMutation(
     context,
-    'abandonPracticeSession',
+    { functionName: 'abandonPracticeSession', maintenance: 'ALLOW_EXISTING' },
     parse,
     (scope, at) => move(scope, at, (session) => abandon(session, at)),
     replay,

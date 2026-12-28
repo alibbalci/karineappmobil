@@ -1,4 +1,6 @@
 import type { PracticeSessionRecord } from '../../../core/contract/practice-session-record.js';
+import type { AnswerResult, OptionKey } from '../../../core/contract/question-content.js';
+import { isOptionKey } from '../../../core/contract/question-content.js';
 import type { Instant, StoredFields } from '../../../core/contract/stored-record.js';
 import {
   hasInstant,
@@ -7,10 +9,6 @@ import {
   requireThat,
   requireValue,
 } from '../../../core/contract/stored-record.js';
-import type { OptionKey } from './question-content.js';
-import { isOptionKey } from './question-content.js';
-
-export type AnswerResult = 'CORRECT' | 'WRONG' | 'BLANK';
 
 export interface PracticeAnswer {
   /** Null when the question was left blank. */
@@ -19,13 +17,6 @@ export interface PracticeAnswer {
   readonly lockedAt: Instant;
   /** True once a withdrawal took the answer out of every counter. */
   readonly isExcluded: boolean;
-}
-
-export function judge(selected: OptionKey | null, correct: OptionKey): AnswerResult {
-  if (selected === null) {
-    return 'BLANK';
-  }
-  return selected === correct ? 'CORRECT' : 'WRONG';
 }
 
 /** Reads PDD-04 5.2 and checks that the answer belongs to its position. */

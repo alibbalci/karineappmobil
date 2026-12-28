@@ -32,6 +32,12 @@ Map<String, Object?> callableRequest({
 Map<String, Object?> parseCallableData(
   Object? response, {
   required String? operationId,
+}) => parseTimedCallableData(response, operationId: operationId).data;
+
+/// Like [parseCallableData], with the server's clock at the answer.
+({Map<String, Object?> data, DateTime serverTime}) parseTimedCallableData(
+  Object? response, {
+  required String? operationId,
 }) {
   final envelope = parseWireMap(response, const {
     'contractVersion',
@@ -43,8 +49,10 @@ Map<String, Object?> parseCallableData(
       envelope['operationId'] != operationId) {
     throw const FormatException('callable envelope');
   }
-  parseWireTime(envelope['serverTime']);
-  return parseWireMap(envelope['data'], null);
+  return (
+    data: parseWireMap(envelope['data'], null),
+    serverTime: parseWireTime(envelope['serverTime']),
+  );
 }
 
 /// Copies a wire map; with [keys] it must hold exactly those keys.
