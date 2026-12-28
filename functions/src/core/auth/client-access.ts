@@ -1,7 +1,7 @@
-import type { CallableEnvelope } from '../../../core/contract/callable-contract.js';
-import { AppError } from '../../../core/errors/app-error.js';
-import type { StoredFields } from './stored-record.js';
-import { isInstant, isInteger, isText } from './stored-record.js';
+import type { CallableEnvelope } from '../contract/callable-contract.js';
+import type { StoredFields } from '../contract/stored-record.js';
+import { isInstant, isInteger, isText } from '../contract/stored-record.js';
+import { AppError } from '../errors/app-error.js';
 
 /**
  * Applies `app_config/mobile` to this request (PDD-04 10.4). An unusable

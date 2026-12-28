@@ -1,7 +1,5 @@
-import type { CourseData } from './home-overview.js';
-import type { RecordsById, StoredRecord } from './stored-record.js';
+import type { RecordsById, StoredRecord } from '../../../core/contract/stored-record.js';
 import {
-  compareUtf8,
   inconsistent,
   isCount,
   isInstant,
@@ -9,19 +7,8 @@ import {
   isText,
   requireThat,
   requireValue,
-} from './stored-record.js';
-
-/** Active courses by display order, then ID. */
-export function sortCourses(courses: readonly StoredRecord[]): readonly StoredRecord[] {
-  return courses
-    .filter(({ fields }) => fields['isActive'] === true)
-    .map((course) => ({
-      course,
-      order: requireValue(course.fields['displayOrder'], isInteger),
-    }))
-    .sort((left, right) => left.order - right.order || compareUtf8(left.course.id, right.course.id))
-    .map(({ course }) => course);
-}
+} from '../../../core/contract/stored-record.js';
+import type { CourseData } from './home-overview.js';
 
 export interface PublishedQuestion {
   readonly questionId: string;

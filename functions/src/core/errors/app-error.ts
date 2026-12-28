@@ -16,6 +16,13 @@ export type AppCode =
   | 'USERNAME_TAKEN'
   | 'PROFILE_ALREADY_CREATED'
   | 'OPERATION_ID_REUSED'
+  | 'RESOURCE_NOT_FOUND'
+  | 'ACCESS_DENIED'
+  | 'INVALID_STATE'
+  | 'NO_ELIGIBLE_QUESTIONS'
+  | 'ACTIVE_PRACTICE_EXISTS'
+  | 'ANSWER_ALREADY_LOCKED'
+  | 'CONTENT_WITHDRAWN'
   | 'TEMPORARILY_UNAVAILABLE'
   | 'INTERNAL_ERROR';
 
@@ -34,6 +41,13 @@ export const TRANSPORT_CODES: Readonly<Record<AppCode, FunctionsErrorCode>> = {
   USERNAME_TAKEN: 'already-exists',
   PROFILE_ALREADY_CREATED: 'already-exists',
   OPERATION_ID_REUSED: 'failed-precondition',
+  RESOURCE_NOT_FOUND: 'not-found',
+  ACCESS_DENIED: 'permission-denied',
+  INVALID_STATE: 'failed-precondition',
+  NO_ELIGIBLE_QUESTIONS: 'failed-precondition',
+  ACTIVE_PRACTICE_EXISTS: 'failed-precondition',
+  ANSWER_ALREADY_LOCKED: 'failed-precondition',
+  CONTENT_WITHDRAWN: 'failed-precondition',
   TEMPORARILY_UNAVAILABLE: 'unavailable',
   INTERNAL_ERROR: 'internal',
 };
@@ -43,6 +57,8 @@ export interface AppErrorDetails {
   readonly operationId: string | null;
   readonly fieldErrors: Readonly<Record<string, string>>;
   readonly retryAfterSeconds: number | null;
+  /** Only with ACTIVE_PRACTICE_EXISTS: the caller's own session (PDD-11 6.3). */
+  readonly sessionId?: string;
 }
 
 /** An expected refusal. It carries only fixed codes, never user input. */
@@ -64,6 +80,20 @@ export class AppError extends Error {
       fieldErrors: this.fieldErrors,
       retryAfterSeconds: null,
     };
+  }
+}
+
+/** Refuses a second session and names the caller's own active one. */
+export class ActivePracticeError extends AppError {
+  readonly sessionId: string;
+
+  constructor(sessionId: string) {
+    super('ACTIVE_PRACTICE_EXISTS');
+    this.sessionId = sessionId;
+  }
+
+  override toDetails(operationId: string | null): AppErrorDetails {
+    return { ...super.toDetails(operationId), sessionId: this.sessionId };
   }
 }
 

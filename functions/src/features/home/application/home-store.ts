@@ -1,6 +1,10 @@
 import type { ReadyAccount } from '../../../core/auth/ready-account.js';
 import type { VerifiedIdentity } from '../../../core/auth/verified-identity.js';
-import type { RecordsById, StoredFields, StoredRecord } from '../domain/stored-record.js';
+import type {
+  RecordsById,
+  StoredFields,
+  StoredRecord,
+} from '../../../core/contract/stored-record.js';
 
 /** Reads of one moment. Queries may return a superset; the domain decides. */
 export interface HomeReader {

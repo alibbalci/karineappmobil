@@ -1,4 +1,4 @@
-import { AppError } from '../../../core/errors/app-error.js';
+import { AppError } from '../errors/app-error.js';
 
 export type StoredFields = Readonly<Record<string, unknown>>;
 
@@ -51,6 +51,12 @@ export const isFields = (value: unknown): value is StoredFields =>
 export const isInstant = (value: unknown): value is Instant =>
   isFields(value) && isInteger(value['seconds']) && isCount(value['nanoseconds']);
 
+/** Whether an optional mark such as `withdrawnAt` is set; null means no. */
+export function hasInstant(value: unknown): boolean {
+  requireThat(value === null || isInstant(value));
+  return value !== null;
+}
+
 export function instantOf(date: Date): Instant {
   const seconds = Math.floor(date.getTime() / 1000);
   return { seconds, nanoseconds: (date.getTime() - seconds * 1000) * 1_000_000 };
@@ -64,4 +70,18 @@ export function compareInstants(left: Instant, right: Instant): number {
 /** The order of Firestore document IDs. */
 export function compareUtf8(left: string, right: string): number {
   return Buffer.compare(Buffer.from(left, 'utf8'), Buffer.from(right, 'utf8'));
+}
+
+/** Active courses or topics by display order, then ID. */
+export function activeInDisplayOrder(records: readonly StoredRecord[]): readonly StoredRecord[] {
+  return records
+    .filter(({ fields }) => fields['isActive'] === true)
+    .map((record) => ({ record, order: requireValue(record.fields['displayOrder'], isInteger) }))
+    .sort((left, right) => left.order - right.order || compareUtf8(left.record.id, right.record.id))
+    .map(({ record }) => record);
+}
+
+/** The moment in milliseconds, as every DTO reports it. */
+export function toIsoTime({ seconds, nanoseconds }: Instant): string {
+  return new Date(seconds * 1000 + Math.floor(nanoseconds / 1_000_000)).toISOString();
 }
