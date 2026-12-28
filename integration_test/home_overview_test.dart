@@ -18,7 +18,13 @@ import 'auth_flow_test.dart'
         waitFor;
 
 const _courseId = 'anayasa-hukuku';
-const _sessionId = 'e2e-session';
+const _sessionId = '11111111-1111-4111-8111-111111111111';
+
+/// key('practice-answer', _sessionId, index) of the first two positions.
+const _answerIds = [
+  '1d6623054557d98275b7622d8b7a11bfcd152d9ece9974d4d541382ad07605f9',
+  'd7bd25080d97149843a4a6e9d98d96266a6be7da28f308e390cd78a7b81e0413',
+];
 
 /// The rows as the page shows them, in order.
 List<String> _courses(WidgetTester tester) => [
@@ -32,7 +38,7 @@ String _text(Map<String, Object?> document, String field) {
   return (fields[field]! as Map<String, Object?>)['stringValue']! as String;
 }
 
-/// What practice, duels and notifications will write once they exist.
+/// What practice, duels and notifications write.
 Future<void> _storeActivity(LocalEmulator emulator, String uid) async {
   final now = DateTime.now();
   final later = now.add(const Duration(hours: 1));
@@ -80,6 +86,19 @@ Future<void> _storeActivity(LocalEmulator emulator, String uid) async {
     'updatedAt': now,
     'finishedAt': null,
   });
+  for (final (index, answerId) in _answerIds.indexed) {
+    await emulator.write('practice_answers/$answerId', {
+      'sessionId': _sessionId,
+      'userId': uid,
+      'questionId': questions[index].id,
+      'versionId': questions[index].versionId,
+      'questionIndex': index,
+      'selectedOptionKey': 'A',
+      'result': 'CORRECT',
+      'lockedAt': now,
+      'excludedAt': null,
+    });
+  }
   await emulator.write('users/$uid', {'activePracticeSessionId': _sessionId});
   await emulator.write('duels/e2e-duel', {
     'type': 'FRIENDLY',
@@ -163,7 +182,7 @@ void main() {
 
     // Every tab, the bell, a course and the own session open their target.
     for (final (tab, title) in [
-      ('Soru çöz', 'Bu bölüm henüz hazırlanıyor.'),
+      ('Soru çöz', 'Ders seç'),
       ('Düello', 'Düello lobisi'),
       ('Lig', 'Haftalık sıralama'),
       ('Profil', 'Oturumu kapat'),
@@ -179,11 +198,14 @@ void main() {
     await tester.tap(find.byTooltip('Geri'));
     await waitFor(tester, find.text('Medeni Hukuk'));
     await tapText(tester, 'Medeni Hukuk');
-    await waitFor(tester, find.text('Seçilen ders: Medeni Hukuk'));
+    await waitFor(
+      tester,
+      find.text('Bu kapsamda 3 soru var. Oturum 3 soruyla başlatılacak.'),
+    );
     await selectTab(tester, 'Ana sayfa');
     await tapText(tester, 'Devam et');
-    await waitFor(tester, find.byTooltip('Geri'));
-    expect(find.text('Soru çöz'), findsOneWidget);
+    await waitFor(tester, find.text('3 / 5'));
+    expect(find.text('ANAYASA HUKUKU'), findsOneWidget);
     await tester.tap(find.byTooltip('Geri'));
     await waitFor(tester, find.text('Merhaba, Deniz.'));
 
@@ -205,7 +227,9 @@ void main() {
     expect(find.text('Düello lobisine git'), findsOneWidget);
     expect(badge, findsNothing);
     await openDirectly(tester, '/practice/session/$_sessionId');
-    expect(find.byType(HomePage), findsOneWidget);
+    await waitFor(tester, find.text('Bu içeriğe artık ulaşılamıyor.'));
+    await tapText(tester, 'Ana sayfaya dön');
+    await waitFor(tester, find.byType(HomePage));
     await signOutFromProfile(tester);
   }, timeout: const Timeout(Duration(minutes: 5)));
 }

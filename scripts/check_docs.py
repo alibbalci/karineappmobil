@@ -20,6 +20,7 @@ DOCS_FILES = {
 DOCS_PREFIXES = ("docs/",)
 AUTH = "lib/features/auth/"
 HOME = "lib/features/home/"
+PRACTICE = "lib/features/practice/"
 FLUTTER_FILES = {
     ".metadata",
     "pubspec.yaml",
@@ -30,6 +31,7 @@ FLUTTER_FILES = {
     "lib/app/bootstrap/firebase_bootstrap.dart",
     "lib/app/di/auth_providers.dart",
     "lib/app/di/home_providers.dart",
+    "lib/app/di/practice_providers.dart",
     "lib/app/routing/app_router.dart",
     "lib/app/routing/feature_preview_page.dart",
     "lib/app/routing/main_shell.dart",
@@ -82,6 +84,33 @@ FLUTTER_FILES = {
     HOME + "presentation/widgets/practice_card.dart",
     # Replaced by home_page.dart; the deletion is part of its diff.
     HOME + "presentation/pages/home_entry_page.dart",
+    PRACTICE + "data/datasources/practice_remote_data_source.dart",
+    PRACTICE + "data/mappers/practice_failure_mapper.dart",
+    PRACTICE + "data/mappers/practice_mapper.dart",
+    PRACTICE + "data/models/practice_wire.dart",
+    PRACTICE + "data/repositories/practice_repository_impl.dart",
+    PRACTICE + "domain/entities/practice_catalog.dart",
+    PRACTICE + "domain/entities/practice_review.dart",
+    PRACTICE + "domain/entities/practice_session.dart",
+    PRACTICE + "domain/repositories/practice_repository.dart",
+    PRACTICE + "domain/usecases/pending_operation.dart",
+    PRACTICE + "domain/usecases/practice_actions.dart",
+    PRACTICE + "domain/usecases/practice_reads.dart",
+    PRACTICE + "presentation/controllers/practice_review_controller.dart",
+    PRACTICE + "presentation/controllers/practice_session_controller.dart",
+    PRACTICE + "presentation/controllers/practice_setup_controller.dart",
+    PRACTICE + "presentation/pages/practice_result_page.dart",
+    PRACTICE + "presentation/pages/practice_review_page.dart",
+    PRACTICE + "presentation/pages/practice_session_page.dart",
+    PRACTICE + "presentation/pages/practice_setup_page.dart",
+    PRACTICE + "presentation/widgets/option_card.dart",
+    PRACTICE + "presentation/widgets/practice_feedback.dart",
+    PRACTICE + "presentation/widgets/practice_frame.dart",
+    PRACTICE + "presentation/widgets/practice_hero.dart",
+    PRACTICE + "presentation/widgets/question_view.dart",
+    PRACTICE + "presentation/widgets/result_view.dart",
+    PRACTICE + "presentation/widgets/review_loader.dart",
+    PRACTICE + "presentation/widgets/setup_form.dart",
     "lib/shared/theme/karine_colors.dart",
     "lib/shared/theme/karine_theme.dart",
     "lib/shared/widgets/karine_bottom_nav.dart",
@@ -112,6 +141,10 @@ FLUTTER_FILES = {
     "test/features/home/home_controller_test.dart",
     "test/features/home/home_fakes.dart",
     "test/features/home/home_page_test.dart",
+    "test/features/practice/data/practice_dto_test.dart",
+    "test/features/practice/practice_controllers_test.dart",
+    "test/features/practice/practice_fakes.dart",
+    "test/features/practice/practice_pages_test.dart",
 }
 FLUTTER_PREFIXES = ("android/", "ios/")
 BACKEND_FILES = {
@@ -137,7 +170,7 @@ BACKEND_FILES = {
 }
 BACKEND_SOURCE = re.compile(
     r"functions/(?:src/core/(?:auth|contract|errors|keys)"
-    r"|src/features/(?:auth|home)/(?:application|data|domain|presentation)"
+    r"|src/features/(?:auth|home|practice)/(?:application|data|domain|presentation)"
     r"|test/(?:fixtures|integration|rules|unit))/[a-z_.-]+\.ts"
 )
 # These change what both sides or the checks themselves accept.
@@ -146,6 +179,7 @@ FULL_FILES = {
     ".gitignore",
     "integration_test/auth_flow_test.dart",
     "integration_test/home_overview_test.dart",
+    "integration_test/practice_flow_test.dart",
     "scripts/check_docs.py",
     "scripts/check_toolchain.dart",
     "scripts/test_check_docs.py",

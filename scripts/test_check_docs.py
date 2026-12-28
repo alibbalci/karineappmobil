@@ -88,6 +88,7 @@ class CheckDocsTest(unittest.TestCase):
                 "docs/guide.md": "# Guide\n\nUpdated.\n",
                 "lib/main.dart": "void main() {}\n",
                 "lib/features/home/presentation/pages/home_page.dart": "// x\n",
+                "lib/app/di/practice_providers.dart": "// x\n",
                 "android/settings.gradle.kts": "// fixture\n",
             }
         )
@@ -101,6 +102,7 @@ class CheckDocsTest(unittest.TestCase):
                 "functions/src/index.ts": "// fixture\n",
                 "functions/src/features/auth/domain/profile-input.ts": "// x\n",
                 "functions/src/features/home/domain/course-progress.ts": "// x\n",
+                "functions/src/features/practice/domain/practice-session.ts": "// x\n",
                 "functions/scripts/seed_home_local.ts": "// fixture\n",
                 "functions/test/integration/auth.test.ts": "// fixture\n",
             }
@@ -113,6 +115,7 @@ class CheckDocsTest(unittest.TestCase):
             (".github/workflows/ci.yml",),
             ("integration_test/auth_flow_test.dart",),
             ("integration_test/home_overview_test.dart",),
+            ("integration_test/practice_flow_test.dart",),
             ("scripts/check_docs.py", "docs/guide.md"),
         ):
             with self.subTest(files=files):
@@ -147,7 +150,7 @@ class CheckDocsTest(unittest.TestCase):
             "functions/.env.local",
             "functions/lib/index.js",
             "functions/src/core/other/x.ts",
-            "functions/src/features/practice/domain/x.ts",
+            "functions/src/features/duel/domain/x.ts",
             "functions/src/features/auth/domain/x.js",
             "functions/service.json",
             "database.rules.json",
@@ -158,6 +161,7 @@ class CheckDocsTest(unittest.TestCase):
             "assets/fonts/Other.ttf",
             "lib/features/evil.dart",
             "lib/features/home/data/home_repository_impl.dart",
+            "lib/features/practice/practice_page.dart",
             "lib/features/auth/data/auth_repository_impl.dart",
             "lib/firebase_options.dart",
             "google-services.json",
