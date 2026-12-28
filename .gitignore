@@ -26,7 +26,7 @@ android/key.properties
 
 # Firebase / Functions outputs
 .firebase/
-firebase-debug*.log
+*-debug.log
 node_modules/
 
 # Flutter foundation (PDD-SETUP-001)

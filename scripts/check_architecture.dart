@@ -1,111 +1,150 @@
 import 'dart:io';
 
-/// Exact import headers of the only Dart files allowed in the app.
-/// The allowed graph is main -> app -> router and theme, router -> auth
-/// pages, pages -> auth widgets and shared, widgets -> shared. Any other
-/// edge, including a cycle, breaks a header comparison.
-const Map<String, String> _allowedHeaders = {
-  'lib/main.dart': '''
-import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+const _package = 'package:karine_app/';
+const _auth = 'lib/features/auth';
 
-import 'package:karine_app/app/app.dart';
-
-''',
-  'lib/app/app.dart': '''
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'package:karine_app/app/routing/app_router.dart';
-import 'package:karine_app/shared/theme/karine_theme.dart';
-
-''',
-  'lib/app/routing/app_router.dart': '''
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-
-import 'package:karine_app/features/auth/presentation/pages/forgot_password_page.dart';
-import 'package:karine_app/features/auth/presentation/pages/launch_page.dart';
-import 'package:karine_app/features/auth/presentation/pages/login_page.dart';
-import 'package:karine_app/features/auth/presentation/pages/register_page.dart';
-
-''',
-  'lib/features/auth/presentation/pages/forgot_password_page.dart': '''
-import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-
-import 'package:karine_app/features/auth/presentation/widgets/auth_field.dart';
-import 'package:karine_app/features/auth/presentation/widgets/auth_layout.dart';
-
-''',
-  'lib/features/auth/presentation/pages/launch_page.dart': '''
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-
-import 'package:karine_app/shared/theme/karine_colors.dart';
-import 'package:karine_app/shared/widgets/karine_brand.dart';
-
-''',
-  'lib/features/auth/presentation/pages/login_page.dart': '''
-import 'dart:async';
-
-import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-
-import 'package:karine_app/features/auth/presentation/widgets/auth_field.dart';
-import 'package:karine_app/features/auth/presentation/widgets/auth_layout.dart';
-
-''',
-  'lib/features/auth/presentation/pages/register_page.dart': '''
-import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-
-import 'package:karine_app/features/auth/presentation/widgets/auth_field.dart';
-import 'package:karine_app/features/auth/presentation/widgets/auth_layout.dart';
-
-''',
-  'lib/features/auth/presentation/widgets/auth_field.dart': '''
-import 'package:flutter/material.dart';
-
-''',
-  'lib/features/auth/presentation/widgets/auth_layout.dart': '''
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:go_router/go_router.dart';
-
-import 'package:karine_app/shared/theme/karine_colors.dart';
-import 'package:karine_app/shared/widgets/karine_brand.dart';
-
-''',
-  'lib/shared/theme/karine_colors.dart': '''
-import 'package:flutter/painting.dart';
-
-''',
-  'lib/shared/theme/karine_theme.dart': '''
-import 'package:flutter/material.dart';
-
-import 'package:karine_app/shared/theme/karine_colors.dart';
-
-''',
-  'lib/shared/widgets/karine_brand.dart': '''
-import 'dart:math' as math;
-
-import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-
-import 'package:karine_app/shared/theme/karine_colors.dart';
-
-''',
+/// Every Dart file of the approved prompts; anything else is refused.
+const Set<String> _allowedFiles = {
+  'lib/main.dart',
+  'lib/app/app.dart',
+  'lib/app/bootstrap/firebase_bootstrap.dart',
+  'lib/app/di/auth_providers.dart',
+  'lib/app/routing/app_router.dart',
+  'lib/core/errors/app_error_code.dart',
+  'lib/core/errors/app_failure.dart',
+  'lib/core/errors/result.dart',
+  '$_auth/data/datasources/auth_remote_data_source.dart',
+  '$_auth/data/datasources/secure_verification_cooldown_store.dart',
+  '$_auth/data/mappers/auth_failure_mapper.dart',
+  '$_auth/data/mappers/auth_mapper.dart',
+  '$_auth/data/models/auth_dto.dart',
+  '$_auth/data/models/callable_envelope.dart',
+  '$_auth/data/repositories/auth_repository_impl.dart',
+  '$_auth/domain/entities/app_config.dart',
+  '$_auth/domain/entities/auth_session.dart',
+  '$_auth/domain/entities/registration_input.dart',
+  '$_auth/domain/entities/session_access.dart',
+  '$_auth/domain/repositories/auth_repository.dart',
+  '$_auth/domain/usecases/auth_actions.dart',
+  '$_auth/domain/usecases/auth_validation.dart',
+  '$_auth/domain/usecases/resolve_access.dart',
+  '$_auth/domain/usecases/verification_cooldown.dart',
+  '$_auth/presentation/controllers/auth_controller.dart',
+  '$_auth/presentation/pages/auth_blocked_page.dart',
+  '$_auth/presentation/pages/forgot_password_page.dart',
+  '$_auth/presentation/pages/launch_page.dart',
+  '$_auth/presentation/pages/login_page.dart',
+  '$_auth/presentation/pages/register_page.dart',
+  '$_auth/presentation/pages/verify_email_page.dart',
+  '$_auth/presentation/widgets/auth_field.dart',
+  '$_auth/presentation/widgets/auth_layout.dart',
+  'lib/features/home/presentation/pages/home_entry_page.dart',
+  'lib/shared/theme/karine_colors.dart',
+  'lib/shared/theme/karine_theme.dart',
+  'lib/shared/widgets/karine_brand.dart',
 };
+
+/// What one layer may import (PDD-10 2.2). `<feature>` stands for the
+/// importing file's own feature, so no feature reaches into another one.
+typedef _Layer = ({RegExp files, List<String> internal, List<String> external});
+
+final List<_Layer> _layers = [
+  (
+    files: RegExp(r'^lib/main\.dart$'),
+    internal: ['app/app.dart', 'app/bootstrap/', 'app/di/'],
+    external: ['package:flutter/', 'package:flutter_riverpod/'],
+  ),
+  (
+    files: RegExp(r'^lib/app/bootstrap/'),
+    internal: ['core/'],
+    external: ['package:flutter/foundation.dart', ..._firebase],
+  ),
+  (
+    files: RegExp(r'^lib/app/di/'),
+    internal: ['core/', 'features/<any>/domain/', 'features/<any>/data/'],
+    external: [
+      'package:flutter/foundation.dart',
+      'package:flutter_riverpod/',
+      'package:firebase_core/',
+      'package:flutter_secure_storage/',
+      'package:uuid/',
+    ],
+  ),
+  (
+    files: RegExp(r'^lib/app/(app\.dart$|routing/)'),
+    internal: [
+      'app/routing/',
+      'features/<any>/domain/',
+      'features/<any>/presentation/',
+      'shared/',
+    ],
+    external: [
+      'package:flutter/',
+      'package:flutter_riverpod/',
+      'package:go_router/',
+    ],
+  ),
+  (files: RegExp(r'^lib/core/'), internal: ['core/'], external: []),
+  (
+    files: RegExp(r'^lib/shared/'),
+    internal: ['shared/'],
+    external: ['package:flutter/', 'package:flutter_svg/'],
+  ),
+  (
+    files: RegExp(r'^lib/features/[a-z_]+/domain/'),
+    internal: ['core/', 'features/<feature>/domain/'],
+    external: [],
+  ),
+  (
+    files: RegExp(r'^lib/features/[a-z_]+/data/'),
+    internal: [
+      'core/',
+      'features/<feature>/domain/',
+      'features/<feature>/data/',
+    ],
+    external: [
+      'package:flutter/services.dart',
+      'package:flutter_secure_storage/',
+      ..._firebase,
+    ],
+  ),
+  (
+    files: RegExp(r'^lib/features/[a-z_]+/presentation/'),
+    internal: [
+      'app/di/<feature>_providers.dart',
+      'core/',
+      'features/<feature>/domain/',
+      'features/<feature>/presentation/',
+      'shared/',
+    ],
+    external: [
+      'package:flutter/',
+      'package:flutter_riverpod/',
+      'package:flutter_svg/',
+      'package:go_router/',
+    ],
+  ),
+];
+
+const _firebase = [
+  'package:cloud_firestore/',
+  'package:cloud_functions/',
+  'package:firebase_auth/',
+  'package:firebase_core/',
+];
+
+/// The pure libraries every layer may use; `dart:io` is not one of them.
+const _dartLibraries = {'dart:async', 'dart:math'};
 
 /// Matches a directive at the start of a line, optionally behind a block
 /// comment, or directly after another statement on the same line.
 final RegExp _directive = RegExp(
-  r'(?:^|;|\*/)[ \t]*(?:import|export|part|library|augment)\b',
+  r'(?:^|;|\*/)[ \t]*(import|export|part|library|augment)\b([^;]*)',
   multiLine: true,
 );
+
+/// One plain URI with an optional prefix; no conditional import.
+final RegExp _importUri = RegExp(r"^\s*'([^'$\\]+)'(?:\s+as\s+\w+)?\s*$");
 
 void main(List<String> arguments) {
   final String root;
@@ -137,7 +176,7 @@ List<String> _check(Directory root) {
   }
 
   final violations = <String>[];
-  final found = <String>{};
+  final graph = <String, List<String>>{};
   final entities = Directory(libPath)
       .listSync(recursive: true, followLinks: false);
   for (final entity in entities) {
@@ -147,24 +186,66 @@ List<String> _check(Directory root) {
     if (entity is Link) {
       violations.add('$path: symlink');
     } else if (entity is File && path.endsWith('.dart')) {
-      found.add(path);
-      if (!_allowedHeaders.containsKey(path)) {
+      if (_allowedFiles.contains(path)) {
+        graph[path] = _checkImports(path, entity, violations);
+      } else {
         violations.add('$path: unexpected-file');
       }
     }
   }
-
-  for (final MapEntry(key: path, value: header) in _allowedHeaders.entries) {
-    if (!found.contains(path)) {
-      violations.add('$path: missing-file');
-      continue;
-    }
-    final source = File('${root.path}/$path').readAsStringSync();
-    if (!source.startsWith(header)) {
-      violations.add('$path: import-header');
-    } else if (_directive.hasMatch(source.substring(header.length))) {
-      violations.add('$path: extra-directive');
+  for (final path in _allowedFiles.difference(graph.keys.toSet())) {
+    violations.add('$path: missing-file');
+  }
+  for (final path in graph.keys) {
+    if (_reaches(graph, path, path)) {
+      violations.add('$path: import-cycle');
     }
   }
   return violations..sort();
+}
+
+/// Reports forbidden directives and returns the imported app files.
+List<String> _checkImports(String path, File file, List<String> violations) {
+  final layer = _layers.singleWhere((layer) => layer.files.hasMatch(path));
+  final feature = RegExp('^lib/features/([a-z_]+)/').firstMatch(path)?.group(1);
+  final imports = <String>[];
+  for (final match in _directive.allMatches(file.readAsStringSync())) {
+    final uri = _importUri.firstMatch(match.group(2)!)?.group(1);
+    if (match.group(1) != 'import' || uri == null) {
+      violations.add('$path: forbidden-directive ${match.group(1)}');
+    } else if (uri.startsWith(_package)) {
+      final target = uri.substring(_package.length);
+      if (layer.internal.any((rule) => _allows(rule, target, feature))) {
+        imports.add('lib/$target');
+      } else {
+        violations.add('$path: forbidden-import $uri');
+      }
+    } else if (!_dartLibraries.contains(uri) &&
+        !layer.external.any(uri.startsWith)) {
+      violations.add('$path: forbidden-import $uri');
+    }
+  }
+  return imports;
+}
+
+bool _allows(String rule, String target, String? feature) {
+  final pattern = RegExp.escape(rule)
+      .replaceAll('<feature>', feature ?? '<none>')
+      .replaceAll('<any>', '[a-z_]+');
+  return RegExp('^$pattern').hasMatch(target);
+}
+
+bool _reaches(Map<String, List<String>> graph, String from, String target) {
+  final seen = <String>{};
+  final open = [...?graph[from]];
+  while (open.isNotEmpty) {
+    final path = open.removeLast();
+    if (path == target) {
+      return true;
+    }
+    if (seen.add(path)) {
+      open.addAll(graph[path] ?? const []);
+    }
+  }
+  return false;
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared local and CI quality gate for the Flutter foundation (PDD-SETUP-001).
+# Shared local and CI quality gate for the Flutter app (PDD-SETUP-001).
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -9,6 +9,7 @@ readonly FLUTTER_REVISION='6a19cca56475dbfba1478ee68d7bd0c2ef891da1'
 readonly DART_SOURCES=(
   lib
   test
+  integration_test
   scripts/check_architecture.dart
   scripts/check_toolchain.dart
 )
@@ -37,6 +38,19 @@ assert_lock_unchanged() {
   fi
 }
 
+# PDD-08 4: at least 80% of the hand-written lines in domain and core.
+assert_domain_coverage() {
+  awk -F '[:,]' '
+    /^SF:/ { counted = $2 ~ /^lib\/(core|features\/[a-z_]+\/domain)\// }
+    /^DA:/ && counted { total++; if ($3 > 0) hit++ }
+    END {
+      if (total == 0) { print "domain coverage: no lines"; exit 1 }
+      printf "domain coverage: %d/%d lines, %.1f%%\n", hit, total, 100 * hit / total
+      exit hit * 100 < total * 80
+    }
+  ' coverage/lcov.info || fail 'domain coverage is below 80%'
+}
+
 step() {
   echo "==> $*"
   "$@"
@@ -57,8 +71,10 @@ step flutter pub get --enforce-lockfile
 step dart run scripts/check_toolchain.dart
 assert_lock_unchanged
 step dart format --output=none --set-exit-if-changed "${DART_SOURCES[@]}"
-step flutter analyze --fatal-infos --fatal-warnings
+# npm packages under functions/ carry Dart templates that are not ours.
+step flutter analyze --fatal-infos --fatal-warnings "${DART_SOURCES[@]}"
 step dart run scripts/check_architecture.dart
 step flutter test --coverage
+assert_domain_coverage
 assert_lock_unchanged
 echo 'FLUTTER CHECK OK'

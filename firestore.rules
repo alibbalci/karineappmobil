@@ -1,0 +1,16 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // The only client read (PDD-06 6.2, row 31): the anonymous start-up
+    // configuration. Listing and every write stay denied.
+    match /app_config/mobile {
+      allow get: if true;
+    }
+
+    // Everything else, including nested and unknown paths, is backend only.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

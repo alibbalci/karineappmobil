@@ -1,0 +1,24 @@
+import type { Auth } from 'firebase-admin/auth';
+
+import { AppError } from '../errors/app-error.js';
+import type { VerifiedIdentity } from './verified-identity.js';
+import { toIdentityError } from './verified-identity.js';
+
+/** Verifies the raw ID token with a revocation check (PDD-06 3.4). */
+export async function verifyIdentity(auth: Auth, rawToken: string): Promise<VerifiedIdentity> {
+  try {
+    const token = await auth.verifyIdToken(rawToken, true);
+    const user = await auth.getUser(token.uid);
+    const hasPassword = user.providerData.some((provider) => provider.providerId === 'password');
+    if (user.disabled || user.email === undefined || !hasPassword) {
+      throw new AppError('SESSION_INVALID');
+    }
+    return {
+      uid: token.uid,
+      emailVerified: user.emailVerified && token.email_verified === true,
+      authTimeSec: Number.isSafeInteger(token.auth_time) ? token.auth_time : null,
+    };
+  } catch (error) {
+    throw toIdentityError(error);
+  }
+}

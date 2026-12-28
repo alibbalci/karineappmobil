@@ -2,127 +2,23 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-const _pages = 'lib/features/auth/presentation/pages';
-const _widgets = 'lib/features/auth/presentation/widgets';
+const _auth = 'lib/features/auth';
 const _main = 'lib/main.dart';
-const _app = 'lib/app/app.dart';
 const _router = 'lib/app/routing/app_router.dart';
-const _forgotPage = '$_pages/forgot_password_page.dart';
-const _launchPage = '$_pages/launch_page.dart';
-const _loginPage = '$_pages/login_page.dart';
-const _registerPage = '$_pages/register_page.dart';
-const _authField = '$_widgets/auth_field.dart';
-const _authLayout = '$_widgets/auth_layout.dart';
-const _colors = 'lib/shared/theme/karine_colors.dart';
-const _theme = 'lib/shared/theme/karine_theme.dart';
+const _providers = 'lib/app/di/auth_providers.dart';
+const _result = 'lib/core/errors/result.dart';
 const _brand = 'lib/shared/widgets/karine_brand.dart';
+const _validation = '$_auth/domain/usecases/auth_validation.dart';
+const _repository = '$_auth/data/repositories/auth_repository_impl.dart';
+const _controller = '$_auth/presentation/controllers/auth_controller.dart';
+const _loginPage = '$_auth/presentation/pages/login_page.dart';
+const _homePage = 'lib/features/home/presentation/pages/home_entry_page.dart';
 
-const _fixture = {
-  _main: '''
-import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'package:karine_app/app/app.dart';
-
-void main() {}
-''',
-  _app: '''
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'package:karine_app/app/routing/app_router.dart';
-import 'package:karine_app/shared/theme/karine_theme.dart';
-
-final class KarineApp {}
-''',
-  _router: '''
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-
-import 'package:karine_app/features/auth/presentation/pages/forgot_password_page.dart';
-import 'package:karine_app/features/auth/presentation/pages/launch_page.dart';
-import 'package:karine_app/features/auth/presentation/pages/login_page.dart';
-import 'package:karine_app/features/auth/presentation/pages/register_page.dart';
-
-final Object? appRouterProvider = null;
-''',
-  _forgotPage: '''
-import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-
-import 'package:karine_app/features/auth/presentation/widgets/auth_field.dart';
-import 'package:karine_app/features/auth/presentation/widgets/auth_layout.dart';
-
-final class ForgotPasswordPage {}
-''',
-  _launchPage: '''
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-
-import 'package:karine_app/shared/theme/karine_colors.dart';
-import 'package:karine_app/shared/widgets/karine_brand.dart';
-
-final class LaunchPage {}
-''',
-  _loginPage: '''
-import 'dart:async';
-
-import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-
-import 'package:karine_app/features/auth/presentation/widgets/auth_field.dart';
-import 'package:karine_app/features/auth/presentation/widgets/auth_layout.dart';
-
-final class LoginPage {}
-''',
-  _registerPage: '''
-import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-
-import 'package:karine_app/features/auth/presentation/widgets/auth_field.dart';
-import 'package:karine_app/features/auth/presentation/widgets/auth_layout.dart';
-
-final class RegisterPage {}
-''',
-  _authField: '''
-import 'package:flutter/material.dart';
-
-final class AuthField {}
-''',
-  _authLayout: '''
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:go_router/go_router.dart';
-
-import 'package:karine_app/shared/theme/karine_colors.dart';
-import 'package:karine_app/shared/widgets/karine_brand.dart';
-
-final class AuthLayout {}
-''',
-  _colors: '''
-import 'package:flutter/painting.dart';
-
-abstract final class KarineColors {}
-''',
-  _theme: '''
-import 'package:flutter/material.dart';
-
-import 'package:karine_app/shared/theme/karine_colors.dart';
-
-abstract final class KarineTheme {}
-''',
-  _brand: '''
-import 'dart:math' as math;
-
-import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-
-import 'package:karine_app/shared/theme/karine_colors.dart';
-
-final class KarineBrand {}
-''',
+/// The real sources, so the accepted graph is the one that ships.
+final Map<String, String> _sources = {
+  for (final file in Directory('lib').listSync(recursive: true))
+    if (file is File && file.path.endsWith('.dart'))
+      file.path: file.readAsStringSync(),
 };
 
 Future<ProcessResult> _check(
@@ -150,110 +46,121 @@ Future<ProcessResult> _check(
   }
 }
 
-Map<String, String> _replace(String path, String from, String to) {
-  final source = _fixture[path]!;
-  expect(source, contains(from));
-  return {..._fixture, path: source.replaceFirst(from, to)};
-}
+Map<String, String> _prepend(String path, String directive) => {
+  ..._sources,
+  path: '$directive\n${_sources[path]!}',
+};
 
 void main() {
   // TC-UI-FOUNDATION-008
-  test('accepts the auth preview graph', () async {
-    final result = await _check(_fixture);
+  test('accepts the auth graph', () async {
+    final result = await _check(_sources);
 
     expect(result.exitCode, 0, reason: '${result.stderr}');
     expect(result.stdout, contains('ARCHITECTURE OK'));
   });
 
   // TC-UI-FOUNDATION-008
-  test('rejects extra or forbidden directives and files', () async {
-    Map<String, String> addImport(String path, String uri) => _replace(
-      path,
-      "import 'package:flutter/material.dart';\n",
-      "import 'package:flutter/material.dart';\nimport '$uri';\n",
-    );
+  test('rejects forbidden imports, directives and files', () async {
+    (Map<String, String>, String) refused(String path, String uri) =>
+        (_prepend(path, "import '$uri';"), '$path: forbidden-import $uri');
+    const app = 'package:karine_app';
 
     final mutations = <String, (Map<String, String>, String)>{
-      'relative import': (
-        _replace(_main, 'package:karine_app/app/app.dart', 'app/app.dart'),
-        '$_main: import-header',
+      'relative import': refused(_main, 'app/app.dart'),
+      'firebase in a page': refused(
+        _loginPage,
+        'package:firebase_auth/firebase_auth.dart',
       ),
-      'firebase import': (
-        addImport(_loginPage, 'package:firebase_auth/firebase_auth.dart'),
-        '$_loginPage: import-header',
+      'data in a page': refused(
+        _loginPage,
+        '$app/features/auth/data/repositories/auth_repository_impl.dart',
       ),
-      'data import': (
-        addImport(
-          _loginPage,
-          'package:karine_app/features/auth/data/auth_repository_impl.dart',
-        ),
-        '$_loginPage: import-header',
+      'router in a page': refused(
+        _loginPage,
+        '$app/app/routing/app_router.dart',
       ),
-      'shared to feature': (
-        addImport(
-          _brand,
-          'package:karine_app/features/auth/presentation/widgets/auth_field.dart',
-        ),
-        '$_brand: import-header',
+      'another feature': refused(
+        _homePage,
+        '$app/features/auth/presentation/controllers/auth_controller.dart',
       ),
-      'extra export': (
-        _replace(
-          _app,
-          'final class',
-          "export 'package:karine_app/main.dart';\n\nfinal class",
-        ),
-        '$_app: extra-directive',
+      'providers of another feature': refused(
+        _homePage,
+        '$app/app/di/auth_providers.dart',
+      ),
+      'flutter in domain': refused(
+        _validation,
+        'package:flutter/foundation.dart',
+      ),
+      'riverpod in domain': refused(
+        _validation,
+        'package:flutter_riverpod/flutter_riverpod.dart',
+      ),
+      'data in domain': refused(
+        _validation,
+        '$app/features/auth/data/models/auth_dto.dart',
+      ),
+      'presentation in data': refused(
+        _repository,
+        '$app/features/auth/presentation/widgets/auth_field.dart',
+      ),
+      'presentation in di': refused(
+        _providers,
+        '$app/features/auth/presentation/controllers/auth_controller.dart',
+      ),
+      'data in the router': refused(
+        _router,
+        '$app/features/auth/data/models/auth_dto.dart',
+      ),
+      'feature in core': refused(
+        _result,
+        '$app/features/auth/domain/entities/auth_session.dart',
+      ),
+      'feature in shared': refused(
+        _brand,
+        '$app/features/auth/presentation/widgets/auth_field.dart',
+      ),
+      'dart:io': refused(_controller, 'dart:io'),
+      'export': (
+        _prepend(_result, "export '$app/core/errors/app_failure.dart';"),
+        '$_result: forbidden-directive export',
+      ),
+      'conditional import': (
+        _prepend(_main, "import 'a.dart' if (dart.library.io) 'b.dart';"),
+        '$_main: forbidden-directive import',
       ),
       'part': (
-        _replace(
-          _authField,
-          'final class',
-          "part 'auth_field.g.dart';\n\nfinal class",
-        ),
-        '$_authField: extra-directive',
+        {..._sources, _result: "${_sources[_result]}\npart 'x.g.dart';\n"},
+        '$_result: forbidden-directive part',
       ),
-      'import order': (
-        _replace(
-          _router,
-          "import 'package:flutter_riverpod/flutter_riverpod.dart';\n"
-              "import 'package:go_router/go_router.dart';\n",
-          "import 'package:go_router/go_router.dart';\n"
-              "import 'package:flutter_riverpod/flutter_riverpod.dart';\n",
+      'cycle': (
+        _prepend(
+          'lib/core/errors/app_error_code.dart',
+          "import '$app/core/errors/result.dart';",
         ),
-        '$_router: import-header',
+        '$_result: import-cycle',
       ),
-      'extra feature file': (
-        {..._fixture, 'lib/features/evil.dart': 'final class Evil {}\n'},
+      'extra file': (
+        {..._sources, 'lib/features/evil.dart': 'final class Evil {}\n'},
         'lib/features/evil.dart: unexpected-file',
       ),
       'missing file': (
-        {..._fixture}..remove(_launchPage),
-        '$_launchPage: missing-file',
-      ),
-      'cycle to router': (
-        _replace(
-          _launchPage,
-          'final class',
-          "import 'package:karine_app/app/routing/app_router.dart';\n\n"
-              'final class',
-        ),
-        '$_launchPage: extra-directive',
+        {..._sources}..remove(_homePage),
+        '$_homePage: missing-file',
       ),
     };
 
-    await Future.wait([
-      for (final MapEntry(key: name, value: (files, violation))
-          in mutations.entries)
-        _check(files).then((result) {
-          expect(result.exitCode, 1, reason: name);
-          expect(result.stderr, contains(violation), reason: name);
-        }),
-    ]);
-  });
+    for (final MapEntry(key: name, value: (files, violation))
+        in mutations.entries) {
+      final result = await _check(files);
+      expect(result.exitCode, 1, reason: name);
+      expect(result.stderr, contains(violation), reason: name);
+    }
+  }, timeout: const Timeout(Duration(minutes: 2)));
 
   // TC-UI-FOUNDATION-008
   test('rejects a symlink inside lib', () async {
-    final result = await _check(_fixture, symlink: 'lib/app/linked.dart');
+    final result = await _check(_sources, symlink: 'lib/app/linked.dart');
 
     expect(result.exitCode, 1);
     expect(result.stderr, contains('lib/app/linked.dart: symlink'));
