@@ -1,12 +1,16 @@
 import type { FunctionsErrorCode } from 'firebase-functions/v2/https';
 
-/** Wire application codes of PDD-11 2.4 and 5.2 used by the auth callables. */
+/** Wire application codes of PDD-11 2.4 and 5.2 used by the callables. */
 export type AppCode =
   | 'AUTH_REQUIRED'
   | 'SESSION_INVALID'
   | 'ACCOUNT_SUSPENDED'
   | 'ACCOUNT_DELETING'
   | 'ROLE_NOT_ALLOWED'
+  | 'EMAIL_NOT_VERIFIED'
+  | 'PROFILE_REQUIRED'
+  | 'UPDATE_REQUIRED'
+  | 'MAINTENANCE'
   | 'INVALID_INPUT'
   | 'INVALID_CONTRACT_VERSION'
   | 'USERNAME_TAKEN'
@@ -21,6 +25,10 @@ export const TRANSPORT_CODES: Readonly<Record<AppCode, FunctionsErrorCode>> = {
   ACCOUNT_SUSPENDED: 'permission-denied',
   ACCOUNT_DELETING: 'permission-denied',
   ROLE_NOT_ALLOWED: 'permission-denied',
+  EMAIL_NOT_VERIFIED: 'permission-denied',
+  PROFILE_REQUIRED: 'failed-precondition',
+  UPDATE_REQUIRED: 'failed-precondition',
+  MAINTENANCE: 'failed-precondition',
   INVALID_INPUT: 'invalid-argument',
   INVALID_CONTRACT_VERSION: 'invalid-argument',
   USERNAME_TAKEN: 'already-exists',

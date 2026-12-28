@@ -2,14 +2,15 @@ import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
 
+import 'package:karine_app/core/config/client_build.dart';
 import 'package:karine_app/core/errors/app_error_code.dart';
 import 'package:karine_app/core/errors/app_failure.dart';
 import 'package:karine_app/core/errors/result.dart';
+import 'package:karine_app/core/firebase/callable_envelope.dart';
 import 'package:karine_app/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:karine_app/features/auth/data/mappers/auth_failure_mapper.dart';
 import 'package:karine_app/features/auth/data/mappers/auth_mapper.dart';
 import 'package:karine_app/features/auth/data/models/auth_dto.dart';
-import 'package:karine_app/features/auth/data/models/callable_envelope.dart';
 import 'package:karine_app/features/auth/domain/entities/app_config.dart';
 import 'package:karine_app/features/auth/domain/entities/auth_session.dart';
 import 'package:karine_app/features/auth/domain/entities/registration_input.dart';

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Rules and callable tests on the local Firebase emulators (PDD-AUTH-001).
-# With a device ID it also runs the app's end-to-end flow on that device.
+# With a device ID it runs the app's two end-to-end suites on that device.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -28,11 +28,17 @@ echo "$java_version"
 
 npm --prefix functions run build
 
+# Each call starts empty emulators, so no suite sees the data of another one.
+with_emulators() {
+  "$FIREBASE" emulators:exec --project "$PROJECT" \
+    --only auth,firestore,functions,storage "$1"
+}
+
 if [[ -z "$DEVICE" ]]; then
-  suite='npm --prefix functions run test:rules && npm --prefix functions run test:integration'
+  with_emulators 'npm --prefix functions run test:rules && npm --prefix functions run test:integration'
 else
-  suite="npm --prefix functions run seed:local && flutter test integration_test/auth_flow_test.dart -d $DEVICE --dart-define=APP_ENV=local --dart-define=FIREBASE_PROJECT_ID=$PROJECT"
+  readonly DEFINES="--dart-define=APP_ENV=local --dart-define=FIREBASE_PROJECT_ID=$PROJECT"
+  with_emulators "npm --prefix functions run seed:local && flutter test integration_test/auth_flow_test.dart -d $DEVICE $DEFINES"
+  with_emulators "npm --prefix functions run seed:local && npm --prefix functions run seed:home:local && flutter test integration_test/home_overview_test.dart -d $DEVICE $DEFINES"
 fi
-"$FIREBASE" emulators:exec --project "$PROJECT" \
-  --only auth,firestore,functions,storage "$suite"
 echo 'EMULATOR CHECK OK'

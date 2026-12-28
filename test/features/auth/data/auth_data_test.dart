@@ -5,12 +5,12 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:karine_app/core/config/client_build.dart';
 import 'package:karine_app/core/errors/app_error_code.dart';
+import 'package:karine_app/core/firebase/callable_envelope.dart';
 import 'package:karine_app/features/auth/data/mappers/auth_failure_mapper.dart';
 import 'package:karine_app/features/auth/data/mappers/auth_mapper.dart';
 import 'package:karine_app/features/auth/data/models/auth_dto.dart';
-import 'package:karine_app/features/auth/data/models/callable_envelope.dart';
-import 'package:karine_app/features/auth/domain/entities/app_config.dart';
 import 'package:karine_app/features/auth/domain/entities/session_access.dart';
 
 import '../auth_fakes.dart';

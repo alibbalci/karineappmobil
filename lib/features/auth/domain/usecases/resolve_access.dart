@@ -1,3 +1,4 @@
+import 'package:karine_app/core/config/client_build.dart';
 import 'package:karine_app/core/errors/app_error_code.dart';
 import 'package:karine_app/core/errors/app_failure.dart';
 import 'package:karine_app/core/errors/result.dart';

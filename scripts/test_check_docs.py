@@ -87,6 +87,7 @@ class CheckDocsTest(unittest.TestCase):
             {
                 "docs/guide.md": "# Guide\n\nUpdated.\n",
                 "lib/main.dart": "void main() {}\n",
+                "lib/features/home/presentation/pages/home_page.dart": "// x\n",
                 "android/settings.gradle.kts": "// fixture\n",
             }
         )
@@ -99,6 +100,8 @@ class CheckDocsTest(unittest.TestCase):
                 "firestore.rules": "// fixture\n",
                 "functions/src/index.ts": "// fixture\n",
                 "functions/src/features/auth/domain/profile-input.ts": "// x\n",
+                "functions/src/features/home/domain/course-progress.ts": "// x\n",
+                "functions/scripts/seed_home_local.ts": "// fixture\n",
                 "functions/test/integration/auth.test.ts": "// fixture\n",
             }
         )
@@ -109,6 +112,7 @@ class CheckDocsTest(unittest.TestCase):
             ("lib/main.dart", "functions/src/index.ts"),
             (".github/workflows/ci.yml",),
             ("integration_test/auth_flow_test.dart",),
+            ("integration_test/home_overview_test.dart",),
             ("scripts/check_docs.py", "docs/guide.md"),
         ):
             with self.subTest(files=files):
@@ -120,6 +124,7 @@ class CheckDocsTest(unittest.TestCase):
         head = self.commit(
             {
                 "assets/brand/mark-full-dark.svg": "<svg/>\n",
+                "assets/art/gavel.png": "fixture\n",
                 "assets/fonts/Inter.ttf": "fixture\n",
                 # The upstream license text contains trailing spaces.
                 "assets/fonts/Inter-OFL.txt": "License \n",
@@ -147,10 +152,12 @@ class CheckDocsTest(unittest.TestCase):
             "functions/service.json",
             "database.rules.json",
             "integration_test/app_test.dart",
+            "assets/art/other.png",
             "assets/logo.svg",
             "assets/brand/app-icon-dark.svg",
             "assets/fonts/Other.ttf",
             "lib/features/evil.dart",
+            "lib/features/home/data/home_repository_impl.dart",
             "lib/features/auth/data/auth_repository_impl.dart",
             "lib/firebase_options.dart",
             "google-services.json",

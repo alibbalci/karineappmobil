@@ -19,6 +19,7 @@ DOCS_FILES = {
 }
 DOCS_PREFIXES = ("docs/",)
 AUTH = "lib/features/auth/"
+HOME = "lib/features/home/"
 FLUTTER_FILES = {
     ".metadata",
     "pubspec.yaml",
@@ -28,15 +29,22 @@ FLUTTER_FILES = {
     "lib/app/app.dart",
     "lib/app/bootstrap/firebase_bootstrap.dart",
     "lib/app/di/auth_providers.dart",
+    "lib/app/di/home_providers.dart",
     "lib/app/routing/app_router.dart",
+    "lib/app/routing/feature_preview_page.dart",
+    "lib/app/routing/main_shell.dart",
+    "lib/core/config/client_build.dart",
     "lib/core/errors/app_error_code.dart",
     "lib/core/errors/app_failure.dart",
     "lib/core/errors/result.dart",
+    "lib/core/firebase/callable_envelope.dart",
+    "lib/core/firebase/callable_failure.dart",
     AUTH + "data/datasources/auth_remote_data_source.dart",
     AUTH + "data/datasources/secure_verification_cooldown_store.dart",
     AUTH + "data/mappers/auth_failure_mapper.dart",
     AUTH + "data/mappers/auth_mapper.dart",
     AUTH + "data/models/auth_dto.dart",
+    # Moved to lib/core/firebase/; the deletion is part of its diff.
     AUTH + "data/models/callable_envelope.dart",
     AUTH + "data/repositories/auth_repository_impl.dart",
     AUTH + "domain/entities/app_config.dart",
@@ -57,10 +65,29 @@ FLUTTER_FILES = {
     AUTH + "presentation/pages/verify_email_page.dart",
     AUTH + "presentation/widgets/auth_field.dart",
     AUTH + "presentation/widgets/auth_layout.dart",
-    "lib/features/home/presentation/pages/home_entry_page.dart",
+    HOME + "data/datasources/home_remote_data_source.dart",
+    HOME + "data/mappers/home_failure_mapper.dart",
+    HOME + "data/mappers/home_mapper.dart",
+    HOME + "data/models/home_overview_dto.dart",
+    HOME + "data/repositories/home_repository_impl.dart",
+    HOME + "domain/entities/home_overview.dart",
+    HOME + "domain/repositories/home_repository.dart",
+    HOME + "domain/usecases/get_home_overview.dart",
+    HOME + "presentation/controllers/home_controller.dart",
+    HOME + "presentation/pages/home_page.dart",
+    HOME + "presentation/widgets/continue_card.dart",
+    HOME + "presentation/widgets/course_row.dart",
+    HOME + "presentation/widgets/duel_hero.dart",
+    HOME + "presentation/widgets/home_skeleton.dart",
+    HOME + "presentation/widgets/practice_card.dart",
+    # Replaced by home_page.dart; the deletion is part of its diff.
+    HOME + "presentation/pages/home_entry_page.dart",
     "lib/shared/theme/karine_colors.dart",
     "lib/shared/theme/karine_theme.dart",
+    "lib/shared/widgets/karine_bottom_nav.dart",
     "lib/shared/widgets/karine_brand.dart",
+    "assets/art/gavel.png",
+    "assets/art/items-sprite.png",
     "assets/brand/mark-full-dark.svg",
     "assets/brand/mark-small-light.svg",
     "assets/brand/mark-small-dark.svg",
@@ -81,6 +108,10 @@ FLUTTER_FILES = {
     "test/features/auth/domain/auth_validation_test.dart",
     "test/features/auth/domain/resolve_access_test.dart",
     "test/features/auth/domain/verification_cooldown_test.dart",
+    "test/features/home/data/home_dto_test.dart",
+    "test/features/home/home_controller_test.dart",
+    "test/features/home/home_fakes.dart",
+    "test/features/home/home_page_test.dart",
 }
 FLUTTER_PREFIXES = ("android/", "ios/")
 BACKEND_FILES = {
@@ -95,6 +126,7 @@ BACKEND_FILES = {
     "functions/eslint.config.mjs",
     "functions/package-lock.json",
     "functions/package.json",
+    "functions/scripts/seed_home_local.ts",
     "functions/scripts/seed_local.ts",
     "functions/src/index.ts",
     "functions/tsconfig.json",
@@ -105,7 +137,7 @@ BACKEND_FILES = {
 }
 BACKEND_SOURCE = re.compile(
     r"functions/(?:src/core/(?:auth|contract|errors|keys)"
-    r"|src/features/auth/(?:application|data|domain|presentation)"
+    r"|src/features/(?:auth|home)/(?:application|data|domain|presentation)"
     r"|test/(?:fixtures|integration|rules|unit))/[a-z_.-]+\.ts"
 )
 # These change what both sides or the checks themselves accept.
@@ -113,6 +145,7 @@ FULL_FILES = {
     ".github/workflows/ci.yml",
     ".gitignore",
     "integration_test/auth_flow_test.dart",
+    "integration_test/home_overview_test.dart",
     "scripts/check_docs.py",
     "scripts/check_toolchain.dart",
     "scripts/test_check_docs.py",

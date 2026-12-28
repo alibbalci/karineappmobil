@@ -66,6 +66,8 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/art/gavel.png
+    - assets/art/items-sprite.png
     - assets/brand/mark-full-dark.svg
     - assets/brand/mark-small-light.svg
     - assets/brand/mark-small-dark.svg
@@ -123,6 +125,10 @@ const Map<String, int> _emulatorPorts = {
 const Map<String, String> _pinnedHashes = {
   'android/gradle/wrapper/gradle-wrapper.jar':
       '621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8',
+  'assets/art/gavel.png':
+      'e4965f6bf7365bd4348eeeee7058ff8c4d7288f2d715d5b0ca320d71be222c92',
+  'assets/art/items-sprite.png':
+      '150b9ed988fd9d42a4a4ad6ea3b0aed5ec6796c5858f5a46790ef49c6b95ba42',
   'assets/brand/mark-full-dark.svg':
       'ba103fe22225230d4c99fc34cc2506fbd95b074899e3bd227cae453f9335f1b7',
   'assets/brand/mark-small-light.svg':
