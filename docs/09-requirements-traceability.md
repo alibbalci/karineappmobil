@@ -14,7 +14,7 @@ Her FR/BR, gelecekte PDD görev kimliği, kesin TC kimliği, test dosyası ve PR
 | [Authentication](modules/authentication.md) | FR-AUTH-001–FR-AUTH-009 | BR-AUTH-001–BR-AUTH-009 | TC-AUTH-001–TC-AUTH-023 | Taslak; uygulama ve test çalıştırması yok |
 | [Ana Sayfa](modules/home.md) | FR-HOME-001–FR-HOME-010 | BR-HOME-001–BR-HOME-016 | TC-HOME-001–TC-HOME-023 | Kısmi uygulama; kanıt ve açık kalanlar PDD-HOME-001 bölümünde |
 | [Soru Çözümü](modules/practice.md) | FR-PRACTICE-001–FR-PRACTICE-009 | BR-PRACTICE-001–BR-PRACTICE-026 | TC-PRACTICE-001–TC-PRACTICE-034 | Kısmi uygulama (çevrimiçi); kanıt ve açık kalanlar PDD-PRACTICE-001 bölümünde |
-| [Hukuk Düellosu](modules/duel.md) | FR-DUEL-001–FR-DUEL-012 | BR-DUEL-001–BR-DUEL-046 | TC-DUEL-001–TC-DUEL-046 | Taslak; uygulama ve test çalıştırması yok |
+| [Hukuk Düellosu](modules/duel.md) | FR-DUEL-001–FR-DUEL-012 | BR-DUEL-001–BR-DUEL-046 | TC-DUEL-001–TC-DUEL-046 | Kısmi uygulama (arkadaş düellosu); kanıt ve açık kalanlar PDD-DUEL-001 bölümünde |
 | [Lig Sistemi](modules/league.md) | FR-LEAGUE-001–FR-LEAGUE-004 | BR-LEAGUE-001–BR-LEAGUE-018 | TC-LEAGUE-001–TC-LEAGUE-021 | Taslak; uygulama ve test çalıştırması yok |
 | [Profil ve İstatistikler](modules/profile.md) | FR-PROFILE-001–FR-PROFILE-010 | BR-PROFILE-001–BR-PROFILE-016 | TC-PROFILE-001–TC-PROFILE-016 | Taslak; uygulama ve test çalıştırması yok |
 | [Unvan ve Rozetler](modules/achievements.md) | FR-ACH-001–FR-ACH-003 | BR-ACH-001–BR-ACH-010 | TC-ACH-001–TC-ACH-017 | Taslak; uygulama ve test çalıştırması yok |
@@ -251,5 +251,38 @@ Aşağıdakiler bu görevle kapanmaz:
 - TC-PRACTICE-026: geçmiş listesi sunucuda ve istemci sözleşmesinde test edildi; profil geçmişi ekranı yoktur.
 - Rozet ve unvan üretimi, gerçek içerik stüdyosu, gerçek dev Firebase projesi, Firestore indekslerinin buluta kurulumu, üretim p95 süresi ve App Check NOT RUN.
 - Her cevap kilidinde dersin güncel soru havuzu sunucuda yeniden okunur. Bunun büyük havuzdaki maliyeti ve süresi ölçülmedi.
+
+Test edilen SHA, komutlar, exit code, sayılar, coverage, CI bağlantısı ve simülatör görüntüleri görev PR'ının açıklamasındadır.
+
+## PDD-DUEL-001 — Arkadaş düellosu
+
+[Görev promptu](prompts/duel/01-friendly-duel.md) v1.0, proje sahibinin 28 Aralık 2026 tarihli yürütme talimatıyla `feature/duel-friendly` branch'inde uygulandı. Bütün kanıt yerel `demo-karine-test` emülatörlerine ve sentetik veriye aittir.
+
+| İlgili test ID | Test dosyası | Kapsam | Koşum |
+|---|---|---|---|
+| TC-DUEL-001–008/009–014/019/021–023/025–027/035–042/045/046 (FRIENDLY) | `functions/test/unit/duel.test.ts` | Tam kullanıcı adı, davet, 3 düello sınırı, soru öncelik grupları, kabulden önce oynama, süre eşitliği, karar, hükmen sonuç, iki tarafın da tamamlamaması, tek sefer sonuçlandırma, istek sınırları | PASS |
+| Hesap uygunluğu | `functions/test/unit/account_health.test.ts` | Doğrulanmış ve eksiksiz hesap; silinen, askıdaki ve yalnız uygun olmayan hesap ayrımı | PASS |
+| API-DUEL-INV-TC-001–012; API-DUEL-PLAY-TC-001–011/014–021 (FRIENDLY) | `functions/test/integration/duel.test.ts` | Gerçek SDK ve callable: arama sınırı, karşılıklı davet yarışı, kabul/ret/geri çekme yarışı, aynı 5 soru, puan ve cevap sızıntısı yok, eşzamanlı son kilitler, çalışanın iki kez koşması, içerik ve hesap iptali, sayfalama | PASS (emülatör) |
+| SEC-RULES ilgili satırlar | `functions/test/rules/duel.rules.test.ts` | Hiçbir kullanıcı düello, katılımcı, cevap ve ilgili kayıtlara doğrudan erişemez | PASS (emülatör) |
+| Bakımda süren çalışma (PDD-11 11.6) | `functions/test/unit/practice.test.ts`, `functions/test/integration/practice.test.ts`, `functions/test/integration/duel.test.ts` | Yeni oturum, davet ve kabul reddedilir; süren oturum ve kabul edilmiş düello bitirilir; ret ve geri çekme açık; eski sürüm ve bozuk ayar reddi önceliklidir | PASS (emülatör) |
+| API-DUEL sözleşmesi (istemci) | `test/features/duel/data/duel_dto_test.dart` | Katı DTO, çelişkili alan reddi, yalnız kendi isteğinin yanıtı, güvenli hata eşlemesi | PASS |
+| UI-DUEL-TC-003/004/006–008/013–021 (FRIENDLY) | `test/features/duel/duel_controllers_test.dart` | Yapay monoton saat, 0'da kilit, geç gelen yanıt, tek istek, belirsiz sonuçta aynı işlem kimliği, bağlantı kaybında kilit iddiası yok | PASS |
+| UI-DUEL-TC-001/003–008/014/016/018–021/023–028 (FRIENDLY) | `test/features/duel/duel_pages_test.dart` | Altı ekran, boş/hata/yükleme, 10 saniye uyarısı, geri uyarısı, 15 saniyelik yoklama ve arka planda durma, bütün karar metinleri, geri çekilen cevap, 320 dp ve 2.0 yazı | PASS |
+| UI-DUEL rotaları; bakım paneli | `test/app/app_router_test.dart` | Bozuk bağlantı reddi, bakımda soğuk açılış, yeni iş kapalı, süren iş bakım başında ve sonunda korunur, hesap değişiminde kapanır | PASS |
+| UI-PRACTICE görsel düzeltmeleri | `test/features/practice/practice_pages_test.dart` | Sonuç halkasının boş kısmı en az 3:1, yanlış cevap kartındaki kaynak satırı en az 4.5:1 | PASS |
+| E2E-TC-004 | `integration_test/duel_flow_test.dart`: `friendly duel on the local emulators` | İki yeni hesap; kabulden önce 4 doğru 1 yanlış; diğer hesapta davet, kabul, 2 doğru 3 yanlış; iki tarafta karar ve kendi incelemesi; aynı sorular, tek bildirim, lig kaydı yok; gerçek 30 saniye ve ayrılınca işleyen süre | sonuç görev PR'ında (iOS simülatörü ve CI Android emülatörü) |
+| Hesap, Home ve soru çözme regresyonu | `integration_test/auth_flow_test.dart`, `integration_test/home_overview_test.dart`, `integration_test/practice_flow_test.dart` | Önceki akışlar; Home artık gerçek lobiyi açar | sonuç görev PR'ında |
+| NFR-028 (kısmi)/030–032/035/036 | `scripts/check_*.sh`, `scripts/check_*.dart`, `scripts/check_docs.py`, CI | Düello katman kuralları, yeni yollar, dört ayrı uçtan uca test | sonuç görev PR'ında |
+
+PR #16'daki "bakımda bütün soru çözme çağrıları reddedilir" davranışı PDD-11 11.6 ile çelişiyordu. Bu görev onu düzeltir: yalnız yeni çalışma reddedilir, süren çalışma güvenle bitirilir. Düşük `minBuild` için `UPDATE_REQUIRED` engeli değişmedi.
+
+Aşağıdakiler bu görevle kapanmaz:
+
+- Ligden rakip bulma, eşleştirme kuyruğu ve lig puanı: E2E-TC-005, API-DUEL-MATCH-TC (ortak soru seçimi dışında), API-DUEL-PLAY-TC-012/013 ve UI-DUEL-TC-009–012/022 NOT RUN. RANKED kayıtlar bu sürümde bulunamadı sayılır.
+- Yapay zekâ açıklaması ve soru bildirme NOT RUN; kart yalnız kapalı durumunu gösterir.
+- Bildirim kayıtları oluşur ve Home sayısına girer. Bildirim ekranı, anlık bildirim ve hatırlatma NOT RUN.
+- Süre kapanışını bulutta tetikleyen zamanlanmış görev NOT RUN; yalnız yerel çalışan denendi.
+- Hesap silme çalışanı ve üretimde içerik geri çekme işlemi NOT RUN; düellonun bu durumlara tepkisi hazır veriyle test edildi.
+- Gerçek dev Firebase projesi, Firestore indekslerinin buluta kurulumu, üretim p95 süresi ve App Check NOT RUN.
 
 Test edilen SHA, komutlar, exit code, sayılar, coverage, CI bağlantısı ve simülatör görüntüleri görev PR'ının açıklamasındadır.

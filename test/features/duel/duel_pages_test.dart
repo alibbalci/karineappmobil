@@ -186,7 +186,7 @@ void main() {
       expect(find.text('Sulh Ligi · Stajyer'), findsOneWidget);
 
       // The field, not its hint, takes the touch.
-      await _tap(tester, find.byType(DropdownButtonFormField<String>));
+      await _tap(tester, find.byType(DropdownButton<String>));
       await tester.tap(find.text('Medeni Hukuk').last);
       await _settle(tester);
       expect(

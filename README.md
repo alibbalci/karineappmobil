@@ -8,9 +8,11 @@ Geliştirme Prompt Driven Development (PDD) yaklaşımıyla yürütülür. Gerek
 
 E-posta ve şifreyle kayıt, profil oluşturma, e-posta doğrulama, giriş, oturumun korunması, şifre sıfırlama ve çıkış çalışır (PDD-AUTH-001). Uygulama gerçek Firebase SDK'larını kullanır, ancak yalnız bilgisayardaki Firebase Emulator Suite'e bağlanır; canlı bir Firebase projesi yoktur ve gerçek e-posta gönderilmez.
 
-Girişten sonra gerçek ana sayfa açılır (PDD-HOME-001): ad, ders ilerlemesi, yarım kalan çalışma, lig durumu, davet ve bildirim sayısı `getHomeOverview` fonksiyonundan gelir. Düello, lig, profil ve bildirim ekranları henüz yoktur; bu sekmeler geçici bir sayfa gösterir. Çıkış, Profil sekmesindedir.
+Girişten sonra gerçek ana sayfa açılır (PDD-HOME-001): ad, ders ilerlemesi, yarım kalan çalışma, lig durumu, davet ve bildirim sayısı `getHomeOverview` fonksiyonundan gelir. Lig, profil ve bildirim ekranları henüz yoktur; bu sekmeler geçici bir sayfa gösterir. Çıkış, Profil sekmesindedir.
 
 Soru çöz sekmesi çevrimiçi bireysel çalışmayı açar (PDD-PRACTICE-001): ders, konu ve 5 ya da 10 soruluk hedef seçilir, cevap kilitlenince doğru şık ve onaylı açıklama görünür, oturum yarıda kalırsa ana sayfadan sürdürülür ve sonunda sonuç özetiyle salt okunur inceleme açılır. Soru seçimini, doğruluğu ve sayaçları yalnız sunucu belirler. Çevrimdışı çözme ve yapay zekâ açıklaması henüz yoktur.
+
+Düello sekmesi arkadaş düellosunu açar (PDD-DUEL-001): rakip tam kullanıcı adıyla bulunur, en az 5 uygun sorusu olan bir ders için davet gönderilir ve iki taraf aynı 5 soruyu farklı zamanlarda çözer. Her sorunun 30 saniyesini, doğruluğu ve kararı yalnız sunucu belirler; iki taraf da bitirmeden puan görünmez. Lig puanı değişmez. Ligden rakip bulma henüz yoktur. Bakım sırasında yeni çalışma ve düello başlamaz, ama başlamış olanlar bakım ekranından sürdürülüp bitirilebilir.
 
 Uygulama yalnız debug modunda ve aşağıdaki iki `--dart-define` değeriyle açılır. Değerler eksik veya farklıysa Firebase'e bağlanmadan `StateError` verir. Fiziksel cihaz desteklenmez.
 
@@ -58,6 +60,24 @@ flutter run -d DEVICE_ID --dart-define=APP_ENV=local --dart-define=FIREBASE_PROJ
 
 Doğrulama ve şifre sıfırlama bağlantıları e-postayla gelmez: emülatör onları birinci terminale yazar, hesaplar <http://127.0.0.1:4000/auth> adresinde görünür. Emülatörler kapanınca bütün veriler silinir.
 
+### İki hesapla arkadaş düellosu
+
+Yukarıdaki iki hazırlık komutundan sonra iki hesap gerekir. Bunlar iki ayrı simülatörde ya da tek simülatörde Profil sekmesinden çıkış yapılarak kullanılabilir.
+
+1. İki hesap oluşturulur ve ikisi de doğrulama bağlantısıyla onaylanır.
+2. Birinci hesap Düello sekmesinde Anayasa Hukuku dersini seçer, ikinci hesabın kullanıcı adını yazıp "Rakibi bul", sonra "Tebligat gönder" der. Kabulü beklemeden "Düelloya başla" ile çözebilir.
+3. İkinci hesap ana sayfadaki tebligat sayısından lobiye geçer, daveti kabul eder ve kendi 5 sorusunu çözer. Test sorularında doğru şık her zaman A'dır.
+4. İki taraf da bitirince karar iki hesapta da "Son düellolar" bölümünde görünür.
+
+Süresi dolan soruları, davetleri ve düelloları kimse uygulamayı açmadan da kapatan çalışan ayrıca başlatılabilir. 15 saniyede bir bakar; `-- --once` ile bir kez çalışıp çıkar. Bulutta zamanlanmış bir görev henüz yoktur.
+
+```sh
+GCLOUD_PROJECT=demo-karine-test \
+FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 \
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 \
+npm --prefix functions run worker:duel:local
+```
+
 Logo SVG'leri `docs/design-reference/` kaynaklarıyla, Inter ve Playfair Display fontları sabitlenmiş Google Fonts commit'iyle bayt düzeyinde aynıdır; `check_toolchain.dart` hash'lerini doğrular. Font lisansları (SIL OFL) `assets/fonts/` altındadır.
 
 ## Doğrulama
@@ -75,7 +95,7 @@ flutter build ios --simulator --debug --no-pub --dart-define=APP_ENV=local --dar
 
 - `check_flutter.sh`: sürüm ve lock kontrolü, format, analiz, mimari kontrolü, Flutter testleri ve domain/core için %80 coverage sınırı.
 - `check_backend.sh`: temiz `npm ci`, tip kontrolü, lint, birim testleri (%80 sınırı) ve derleme.
-- `check_emulator.sh`: kural ve callable testleri; cihaz kimliği verilirse hesap, ana sayfa ve soru çözme uçtan uca testleri, her biri boş emülatörlerle, o cihazda çalışır.
+- `check_emulator.sh`: kural ve callable testleri; cihaz kimliği verilirse hesap, ana sayfa, soru çözme ve düello uçtan uca testleri, her biri boş emülatörlerle, o cihazda çalışır.
 
 CI aynı scriptleri kullanır. Android uçtan uca testleri CI'da gerçek bir Android emülatöründe, iOS testleri yerelde macOS üzerinde çalışır.
 
