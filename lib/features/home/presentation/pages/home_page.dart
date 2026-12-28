@@ -169,7 +169,7 @@ final class _AppBar extends StatelessWidget {
               isLabelVisible: unreadCount > 0,
               backgroundColor: KarineColors.bronze,
               textColor: KarineColors.surface,
-              label: Text('$unreadCount'),
+              label: Text(unreadCount > 99 ? '99+' : '$unreadCount'),
               child: const Icon(
                 Icons.notifications_none,
                 size: 27,

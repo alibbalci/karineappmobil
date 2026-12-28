@@ -12,6 +12,7 @@ import {
   readAccountHealth,
   readReadyAccount,
 } from '../src/features/auth/data/firestore-account-store.js';
+import { remindDeadlines } from '../src/features/duel/application/remind-deadlines.js';
 import {
   newQueueRoundState,
   runRankedQueueRound,
@@ -30,7 +31,8 @@ const POLL_MS = 15_000;
 /**
  * The one worker that local development needs, every 15 seconds or only once
  * with `--once`: it closes ended weeks, settles overdue duels of both types,
- * gives ranked verdicts that waited for the league, and matches the queue.
+ * gives ranked verdicts that waited for the league, reminds the players of
+ * duels in their last hour, and matches the queue.
  * The order matters: a verdict and a match may need the week just closed.
  */
 async function runWorker(isOnce: boolean): Promise<void> {
@@ -60,6 +62,7 @@ async function runWorker(isOnce: boolean): Promise<void> {
   };
   const queue = newQueueRoundState();
   const verdicts = { position: null };
+  const reminders = { position: null };
   const stop = new AbortController();
   for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     process.once(signal, () => {
@@ -74,13 +77,15 @@ async function runWorker(isOnce: boolean): Promise<void> {
       const seasons = await closeDueSeasons(league);
       const overdue = await settleOverdueDuels(services);
       const awaited = await settleAwaitedVerdicts(services, verdicts);
+      const reminded = await remindDeadlines(services, reminders);
       const requests = await runRankedQueueRound(services, queue);
-      const reports = [seasons, overdue, awaited, requests];
+      const reports = [seasons, overdue, awaited, reminded, requests];
       const failedCount = reports.reduce((total, report) => total + report.failedCount, 0);
       const counts = {
         'closed seasons': seasons.closedSeasonCount,
         'closed groups': seasons.closedGroupCount,
         settled: overdue.settledCount,
+        reminders: reminded.remindedCount,
         'expired requests': requests.expiredCount,
         matches: requests.matchedCount,
         failed: failedCount,

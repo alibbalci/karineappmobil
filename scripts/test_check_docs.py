@@ -17,6 +17,7 @@ SUITES = {
     "duel": "duel_flow_test.dart",
     "ranked": "ranked_flow_test.dart",
     "profile": "profile_flow_test.dart",
+    "notifications": "notifications_flow_test.dart",
 }
 
 
@@ -101,6 +102,7 @@ class CheckDocsTest(unittest.TestCase):
                 "lib/app/di/practice_providers.dart": "// x\n",
                 "lib/features/duel/presentation/pages/duel_play_page.dart": "// x\n",
                 "lib/features/league/domain/entities/league.dart": "// x\n",
+                "lib/features/notifications/presentation/pages/notifications_page.dart": "// x\n",
                 "lib/features/profile/presentation/pages/profile_page.dart": "// x\n",
                 "android/settings.gradle.kts": "// fixture\n",
             }
@@ -117,6 +119,7 @@ class CheckDocsTest(unittest.TestCase):
                 "functions/src/features/duel/domain/duel-moves.ts": "// x\n",
                 "functions/src/features/home/domain/course-progress.ts": "// x\n",
                 "functions/src/features/league/domain/league-closing.ts": "// x\n",
+                "functions/src/features/notifications/domain/bulk-read.ts": "// x\n",
                 "functions/src/features/practice/domain/practice-session.ts": "// x\n",
                 "functions/src/features/profile/domain/answer-totals.ts": "// x\n",
                 "functions/src/features/achievements/domain/badge-catalog.ts": "// x\n",
@@ -136,6 +139,7 @@ class CheckDocsTest(unittest.TestCase):
             ("integration_test/auth_flow_test.dart",),
             ("integration_test/duel_flow_test.dart",),
             ("integration_test/home_overview_test.dart",),
+            ("integration_test/notifications_flow_test.dart",),
             ("integration_test/practice_flow_test.dart",),
             ("integration_test/profile_flow_test.dart",),
             ("integration_test/ranked_flow_test.dart",),

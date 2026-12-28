@@ -15,6 +15,7 @@ import 'package:karine_app/features/duel/presentation/controllers/ranked_queue_c
 import 'package:karine_app/features/home/presentation/controllers/home_controller.dart';
 import 'package:karine_app/features/league/presentation/controllers/league_controller.dart';
 import 'package:karine_app/features/league/presentation/controllers/league_history_controller.dart';
+import 'package:karine_app/features/notifications/presentation/controllers/notification_controller.dart';
 import 'package:karine_app/features/practice/presentation/controllers/practice_history_controller.dart';
 import 'package:karine_app/features/practice/presentation/controllers/practice_review_controller.dart';
 import 'package:karine_app/features/practice/presentation/controllers/practice_session_controller.dart';
@@ -100,6 +101,10 @@ final class _KarineAppState extends ConsumerState<KarineApp>
       'ui-league-001' => ref.read(leagueControllerProvider.notifier).load(uid),
       'ui-league-002' =>
         ref.read(leagueHistoryControllerProvider(uid).notifier).load(),
+      'ui-notif-001' =>
+        ref.read(notificationControllerProvider.notifier).load(uid),
+      'ui-notif-002' =>
+        ref.read(notificationControllerProvider.notifier).checkAnnouncement(id),
       'ui-practice-001' =>
         ref.read(practiceSetupControllerProvider(uid).notifier).load(),
       'ui-practice-002' =>

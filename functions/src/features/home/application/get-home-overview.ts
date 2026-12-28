@@ -2,6 +2,7 @@ import { assertClientAccess } from '../../../core/auth/client-access.js';
 import type { VerifiedIdentity } from '../../../core/auth/verified-identity.js';
 import type { CallableEnvelope } from '../../../core/contract/callable-contract.js';
 import { membershipIdOf, openMembershipOf } from '../../../core/contract/league-records.js';
+import { countUnread } from '../../../core/contract/notification-record.js';
 import { requireActivePractice } from '../../../core/contract/practice-session-record.js';
 import type { StoredRecord } from '../../../core/contract/stored-record.js';
 import {
@@ -23,7 +24,7 @@ import type {
   LeagueStanding,
 } from '../domain/home-overview.js';
 import { pendingStanding, readyStanding } from '../domain/league-standing.js';
-import { countIncomingInvites, countUnread } from '../domain/own-counters.js';
+import { countIncomingInvites } from '../domain/own-counters.js';
 import type { HomeReader, HomeStore } from './home-store.js';
 
 /**

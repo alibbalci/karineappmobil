@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:karine_app/app/routing/feature_preview_page.dart';
 import 'package:karine_app/core/errors/app_error_code.dart';
 import 'package:karine_app/core/errors/app_failure.dart';
 import 'package:karine_app/core/errors/result.dart';
@@ -30,6 +29,7 @@ import 'package:karine_app/features/home/domain/entities/home_overview.dart';
 import 'package:karine_app/features/home/presentation/pages/home_page.dart';
 import 'package:karine_app/features/league/presentation/pages/league_history_page.dart';
 import 'package:karine_app/features/league/presentation/pages/league_page.dart';
+import 'package:karine_app/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:karine_app/features/practice/presentation/pages/practice_history_page.dart';
 import 'package:karine_app/features/practice/presentation/pages/practice_result_page.dart';
 import 'package:karine_app/features/practice/presentation/pages/practice_review_page.dart';
@@ -71,6 +71,7 @@ const _everyLocation = [
   ...['/profile/statistics', '/profile/practice-history'],
   ...['/profile/duel-history', '/profile/edit', '/profile/uid-b'],
   ...['/profile?uid=uid-b', '/profile/edit?x=1', '/profile/edit#x'],
+  ...['/notifications?x=1', '/notifications/1', '/notifications#x'],
 ];
 
 Future<AppHarness> _openReady(
@@ -168,6 +169,7 @@ void main() {
       ('ui-auth-004', '/verify-email', 0),
       ('ui-auth-005', '/forgot-password', 0),
       ('ui-notif-001', '/notifications', 0),
+      ('ui-notif-002', '/notifications/:id', 0),
       ('ui-league-002', '/league/history', 0),
       ('ui-profile-002', '/profile/statistics', 0),
       ('ui-profile-003', '/profile/practice-history', 0),
@@ -271,7 +273,7 @@ void main() {
       '/profile/duel-history': DuelHistoryPage,
       '/profile/settings': SettingsPage,
       '/profile/edit': EditProfilePage,
-      '/notifications': FeaturePreviewPage,
+      '/notifications': NotificationsPage,
       '/practice': PracticeSetupPage,
       _session: PracticeSessionPage,
       '$_session/result': PracticeResultPage,
@@ -292,7 +294,7 @@ void main() {
       for (final location in _everyLocation) {
         await _go(tester, location);
         expect(find.byType(HomePage), findsNothing);
-        expect(find.byType(FeaturePreviewPage), findsNothing);
+        expect(find.byType(NotificationsPage), findsNothing);
         expect(find.byType(KarineBottomNav), findsNothing);
       }
       expect(harness.home.calls, 0);
@@ -300,6 +302,7 @@ void main() {
       expect(harness.duel.calls, isEmpty);
       expect(harness.league.calls, isEmpty);
       expect(harness.profile.calls, isEmpty);
+      expect(harness.notifications.calls, isEmpty);
     }
   });
 

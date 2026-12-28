@@ -5,6 +5,7 @@ const _auth = 'lib/features/auth';
 const _duel = 'lib/features/duel';
 const _home = 'lib/features/home';
 const _league = 'lib/features/league';
+const _notifications = 'lib/features/notifications';
 const _practice = 'lib/features/practice';
 const _profile = 'lib/features/profile';
 
@@ -17,10 +18,10 @@ const Set<String> _allowedFiles = {
   'lib/app/di/duel_providers.dart',
   'lib/app/di/home_providers.dart',
   'lib/app/di/league_providers.dart',
+  'lib/app/di/notifications_providers.dart',
   'lib/app/di/practice_providers.dart',
   'lib/app/di/profile_providers.dart',
   'lib/app/routing/app_router.dart',
-  'lib/app/routing/feature_preview_page.dart',
   'lib/app/routing/main_shell.dart',
   'lib/app/routing/running_work_panel.dart',
   'lib/core/config/client_build.dart',
@@ -122,6 +123,16 @@ const Set<String> _allowedFiles = {
   '$_league/presentation/widgets/league_ranking.dart',
   '$_league/presentation/widgets/league_texts.dart',
   '$_league/presentation/widgets/league_tiers.dart',
+  '$_notifications/data/datasources/notification_remote_data_source.dart',
+  '$_notifications/data/mappers/notification_mapper.dart',
+  '$_notifications/data/repositories/notification_repository_impl.dart',
+  '$_notifications/domain/entities/app_notification.dart',
+  '$_notifications/domain/repositories/notification_repository.dart',
+  '$_notifications/domain/usecases/notification_actions.dart',
+  '$_notifications/presentation/controllers/notification_controller.dart',
+  '$_notifications/presentation/pages/announcement_page.dart',
+  '$_notifications/presentation/pages/notifications_page.dart',
+  '$_notifications/presentation/widgets/notification_row.dart',
   '$_practice/data/datasources/practice_remote_data_source.dart',
   '$_practice/data/mappers/practice_mapper.dart',
   '$_practice/data/models/practice_wire.dart',
@@ -174,6 +185,7 @@ const Set<String> _allowedFiles = {
   'lib/shared/widgets/light_feedback.dart',
   'lib/shared/widgets/light_frame.dart',
   'lib/shared/widgets/light_surfaces.dart',
+  'lib/shared/widgets/scroll_into_view.dart',
 };
 
 /// What one layer may import (PDD-10 2.2). `<feature>` stands for the

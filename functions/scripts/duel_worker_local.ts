@@ -10,6 +10,7 @@ import {
   readAccountHealth,
   readReadyAccount,
 } from '../src/features/auth/data/firestore-account-store.js';
+import { remindDeadlines } from '../src/features/duel/application/remind-deadlines.js';
 import { settleOverdueDuels } from '../src/features/duel/application/settle-overdue-duels.js';
 import { createFirestoreDuelStore } from '../src/features/duel/data/firestore-duel-store.js';
 import { enrollInternally } from '../src/features/league/application/enroll-member.js';
@@ -18,8 +19,9 @@ import { createFirestoreLeagueStore } from '../src/features/league/data/firestor
 const POLL_MS = 15_000;
 
 /**
- * Settles overdue friendly and ranked duels in the local emulator, every 15
- * seconds or only once with `--once`. No cloud schedule exists for it yet;
+ * Settles overdue friendly and ranked duels in the local emulator and reminds
+ * the players of duels in their last hour, every 15 seconds or only once with
+ * `--once`. No cloud schedule exists for it yet;
  * without it every request still checks the deadlines itself. The league
  * worker does the same and more, so running that one alone is enough.
  */
@@ -39,6 +41,7 @@ async function runWorker(isOnce: boolean): Promise<void> {
     awardAchievements,
     enrollMember: (uid: string) => enrollInternally(league, uid),
   };
+  const reminders = { position: null };
   const stop = new AbortController();
   for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     process.once(signal, () => {
@@ -50,10 +53,16 @@ async function runWorker(isOnce: boolean): Promise<void> {
   }
   await runPolling(
     async () => {
-      const { settledCount, failedCount } = await settleOverdueDuels(services);
-      process.stdout.write(
-        `duel_worker_local: settled ${String(settledCount)}, failed ${String(failedCount)}\n`,
-      );
+      const settled = await settleOverdueDuels(services);
+      const reminded = await remindDeadlines(services, reminders);
+      const failedCount = settled.failedCount + reminded.failedCount;
+      const counts = {
+        settled: settled.settledCount,
+        reminders: reminded.remindedCount,
+        failed: failedCount,
+      };
+      const line = Object.entries(counts).map(([name, count]) => `${name} ${String(count)}`);
+      process.stdout.write(`duel_worker_local: ${line.join(', ')}\n`);
       if (isOnce && failedCount > 0) {
         process.exitCode = 1;
       }

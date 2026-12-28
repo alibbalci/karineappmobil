@@ -64,6 +64,15 @@ export function createFirestoreDuelStore(database: Firestore, accounts: DuelAcco
       return recordsOf(inOrder(running, 'createdAt', previous).limit(limit));
     },
 
+    activeEndingAfter: async (now, until, previous, limit) => {
+      const ending = database
+        .collection('duels')
+        .where('status', '==', 'ACTIVE')
+        .where('completionDeadlineAt', '>', Timestamp.fromDate(now))
+        .where('completionDeadlineAt', '<=', Timestamp.fromDate(until));
+      return recordsOf(inOrder(ending, 'completionDeadlineAt', previous).limit(limit));
+    },
+
     // QRY-13
     expiredQueueUids: async (now, limit) => {
       const expired = database

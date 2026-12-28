@@ -97,6 +97,16 @@ void main() {
     await tester.tap(find.byIcon(Icons.notifications_none));
     expect(harness.opened, ['notifications']);
 
+    // UI-NOTIF-TC-002
+    for (final (unread, text) in [(99, '99'), (100, '99+')]) {
+      await harness.pump(tester, overview: overviewOf(unread: unread));
+      expect(find.text(text), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Bildirimler, $unread okunmamış'),
+        findsOneWidget,
+      );
+    }
+
     await harness.pump(tester, overview: overviewOf());
     expect(find.text('0'), findsNothing);
     expect(find.bySemanticsLabel('Bildirimler'), findsOneWidget);

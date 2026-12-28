@@ -1,18 +1,29 @@
 import type { AccountHealth } from '../../../core/auth/account-health.js';
+import {
+  notificationIdOf,
+  notificationPath,
+  RETENTION_MS,
+} from '../../../core/contract/notification-record.js';
 import type { DocumentWrite } from '../../../core/contract/operation-record.js';
 import { inconsistent } from '../../../core/contract/stored-record.js';
 import { key } from '../../../core/keys/key.js';
 import { recipientOf } from './duel-board.js';
 import type { DuelRecord } from './duel-record.js';
 
-const RETENTION_MS = 90 * 24 * 3_600_000;
-
 type DuelNotificationType =
   | 'DUEL_INVITE'
   | 'DUEL_INVITE_ACCEPTED'
   | 'DUEL_INVITE_REJECTED'
   | 'RANKED_MATCH_FOUND'
-  | 'DUEL_RESULT';
+  | 'DUEL_RESULT'
+  | 'DUEL_DEADLINE_REMINDER';
+
+export const REMINDER = 'DUEL_DEADLINE_REMINDER';
+
+export const reminderEventIdOf = (duelId: string): string => eventIdOf(REMINDER, duelId);
+
+const eventIdOf = (type: DuelNotificationType, duelId: string): string =>
+  key('notification-event', type, duelId);
 
 export interface DuelNotice {
   readonly type: DuelNotificationType;
@@ -71,10 +82,10 @@ export function notificationWrite(
   username: string | null,
   at: Date,
 ): DocumentWrite {
-  const eventId = key('notification-event', type, duel.duelId);
+  const eventId = eventIdOf(type, duel.duelId);
   return {
     kind: 'create',
-    path: `notifications/${key('notification', userId, eventId)}`,
+    path: notificationPath(notificationIdOf(userId, eventId)),
     fields: {
       userId,
       eventId,
@@ -104,6 +115,11 @@ function textOf(type: DuelNotificationType, duel: DuelRecord, username: string |
       return { title: 'Düello daveti reddedildi', body: `${name} davetini reddetti.` };
     case 'RANKED_MATCH_FOUND':
       return { title: 'Lig rakibin bulundu', body: 'Lig düellonu 24 saat içinde tamamla.' };
+    case 'DUEL_DEADLINE_REMINDER':
+      return {
+        title: 'Düellonu tamamlamayı unutma',
+        body: 'Düellonun bitişine bir saatten az kaldı.',
+      };
     case 'DUEL_RESULT':
       return duel.status === 'RESOLVED'
         ? {

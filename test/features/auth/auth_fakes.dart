@@ -10,6 +10,7 @@ import 'package:karine_app/app/di/auth_providers.dart';
 import 'package:karine_app/app/di/duel_providers.dart';
 import 'package:karine_app/app/di/home_providers.dart';
 import 'package:karine_app/app/di/league_providers.dart';
+import 'package:karine_app/app/di/notifications_providers.dart';
 import 'package:karine_app/app/di/practice_providers.dart';
 import 'package:karine_app/app/di/profile_providers.dart';
 import 'package:karine_app/app/routing/app_router.dart';
@@ -26,6 +27,7 @@ import 'package:karine_app/features/auth/domain/usecases/verification_cooldown.d
 import '../duel/duel_fakes.dart';
 import '../home/home_fakes.dart';
 import '../league/league_fakes.dart';
+import '../notifications/notification_fakes.dart';
 import '../practice/practice_fakes.dart';
 import '../profile/profile_fakes.dart';
 
@@ -229,6 +231,7 @@ final class AppHarness {
   final duel = FakeDuelRepository();
   final league = FakeLeagueRepository();
   final profile = FakeProfileRepository();
+  final notifications = FakeNotificationRepository();
   DateTime now = t0;
   int _operations = 0;
 
@@ -257,6 +260,7 @@ final class AppHarness {
           duelRepositoryProvider.overrideWithValue(duel),
           leagueRepositoryProvider.overrideWithValue(league),
           profileRepositoryProvider.overrideWithValue(profile),
+          notificationRepositoryProvider.overrideWithValue(notifications),
           verificationCooldownStoreProvider.overrideWithValue(store),
           clockProvider.overrideWithValue(() => now),
           // Runs with the frames of the test and never with the wall clock.
