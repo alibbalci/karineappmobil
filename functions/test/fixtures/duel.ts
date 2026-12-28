@@ -228,6 +228,19 @@ export class MemoryDuelStore implements DuelStore {
       .slice(0, limit);
   }
 
+  /** Ranked results of one user, the newest first. */
+  pointEventsOf(uid: string): StoredRecord[] {
+    return this.list('league_point_events')
+      .filter(({ fields }) => fields['userId'] === uid)
+      .sort(
+        (left, right) =>
+          compareInstants(
+            right.fields['appliedAt'] as Instant,
+            left.fields['appliedAt'] as Instant,
+          ) || compareUtf8(right.id, left.id),
+      );
+  }
+
   list(collection: string): StoredRecord[] {
     return Object.entries(this.documents)
       .filter(([path]) => path.slice(0, path.lastIndexOf('/')) === collection)
@@ -279,6 +292,7 @@ export class MemoryDuelStore implements DuelStore {
               compareInstants(fields['createdAt'] as Instant, instantOf(since)) > 0,
           ),
         ),
+      latestPointEvents: (uid, limit) => Promise.resolve(this.pointEventsOf(uid).slice(0, limit)),
       waitingAfter: (courseId, leagueTier, previous, limit) => {
         const values = { courseId, leagueTier, status: 'WAITING' };
         return Promise.resolve(this.page('match_queue', values, 'requestedAt', previous, limit));

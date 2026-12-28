@@ -24,7 +24,7 @@ final class DuelLobbyState {
 
   /// The finished duels. They fail on their own, so a missing history never
   /// hides a running duel.
-  final DuelHistoryPage? history;
+  final DuelHistory? history;
   final AppFailure? historyFailure;
   final bool isHistoryLoading;
 
@@ -46,7 +46,7 @@ final class DuelLobbyState {
   );
 
   DuelLobbyState _withHistory({
-    DuelHistoryPage? history,
+    DuelHistory? history,
     AppFailure? failure,
     bool isLoading = false,
   }) => DuelLobbyState(

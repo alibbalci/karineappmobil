@@ -6,9 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:karine_app/core/errors/app_error_code.dart';
 import 'package:karine_app/features/practice/presentation/controllers/practice_setup_controller.dart';
 import 'package:karine_app/features/practice/presentation/widgets/practice_feedback.dart';
-import 'package:karine_app/features/practice/presentation/widgets/practice_frame.dart';
 import 'package:karine_app/features/practice/presentation/widgets/practice_hero.dart';
 import 'package:karine_app/features/practice/presentation/widgets/setup_form.dart';
+import 'package:karine_app/shared/widgets/light_feedback.dart';
+import 'package:karine_app/shared/widgets/light_frame.dart';
 
 /// UI-PRACTICE-001. The router supplies the verified [uid].
 final class PracticeSetupPage extends ConsumerStatefulWidget {
@@ -156,7 +157,7 @@ final class _PracticeSetupPageState extends ConsumerState<PracticeSetupPage> {
       }
     });
     final state = ref.watch(provider);
-    return PracticeFrame(
+    return LightFrame(
       title: 'Soru çöz',
       onBack: widget.onBack,
       child: Column(
@@ -176,9 +177,9 @@ final class _PracticeSetupPageState extends ConsumerState<PracticeSetupPage> {
     if (courses == null) {
       return [
         if (failure == null || state.isLoading)
-          const PracticeSkeleton(blockHeights: [290, 49])
+          const LightSkeleton(blockHeights: [290, 49])
         else
-          PracticeMessage(
+          LightMessage(
             text: practiceFailureText(failure),
             actionLabel: 'Tekrar dene',
             onAction: _controller.load,
@@ -187,7 +188,7 @@ final class _PracticeSetupPageState extends ConsumerState<PracticeSetupPage> {
     }
     if (courses.courses.isEmpty) {
       return [
-        PracticeMessage(
+        LightMessage(
           text: 'Henüz aktif ders yok.',
           actionLabel: 'Tekrar dene',
           onAction: _controller.load,
@@ -209,10 +210,10 @@ final class _PracticeSetupPageState extends ConsumerState<PracticeSetupPage> {
       ),
       const SizedBox(height: 16),
       if (failure != null) ...[
-        PracticeNotice(text: practiceFailureText(failure), isError: true),
+        LightNotice(text: practiceFailureText(failure), isError: true),
         const SizedBox(height: 12),
       ] else if (state.wasAbandoned) ...[
-        const PracticeNotice(text: 'Önceki oturum sonlandırıldı.'),
+        const LightNotice(text: 'Önceki oturum sonlandırıldı.'),
         const SizedBox(height: 12),
       ],
       if (mustReload)
@@ -225,7 +226,7 @@ final class _PracticeSetupPageState extends ConsumerState<PracticeSetupPage> {
           onPressed: state.canStart ? _start : null,
           iconAlignment: IconAlignment.end,
           icon: state.isSending
-              ? const PracticeSpinner()
+              ? const LightSpinner()
               : const Icon(Icons.arrow_forward, size: 20),
           label: Text(
             state.isSending

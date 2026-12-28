@@ -1,4 +1,7 @@
 import type { AccountHealth } from '../../../core/auth/account-health.js';
+import type { AchievementEvent } from '../../../core/contract/achievement-events.js';
+import { studyEvents } from '../../../core/contract/achievement-events.js';
+import { toPointEvent, winStreakOf } from '../../../core/contract/league-points.js';
 import type { DocumentWrite } from '../../../core/contract/operation-record.js';
 import type { StoredFields } from '../../../core/contract/stored-record.js';
 import { isText, requireValue } from '../../../core/contract/stored-record.js';
@@ -7,10 +10,10 @@ import { AppError } from '../../../core/errors/app-error.js';
 import { dayKeyAt } from '../../../core/keys/day-key.js';
 import type { DuelBoard, DuelSeat } from '../domain/duel-board.js';
 import { awaitsVerdict, giveVerdict, recipientOf, settle } from '../domain/duel-board.js';
-import { progressGain, statisticsGain } from '../domain/duel-gains.js';
+import { outcomeOf, progressGain, statisticsGain } from '../domain/duel-gains.js';
 import { noticesOf, notificationWrite } from '../domain/duel-notification.js';
 import { pointWrites } from '../domain/duel-points.js';
-import type { DuelAnswer, DuelRecord } from '../domain/duel-record.js';
+import type { DuelAnswer, DuelParticipant, DuelRecord } from '../domain/duel-record.js';
 import {
   answerIdOf,
   duelPath,
@@ -23,6 +26,9 @@ import type { DuelReader } from './duel-store.js';
 import { readBoard, readHealths, readOwnDuel, slotsOf } from './load-duel.js';
 import type { WeekMemberships } from './week-memberships.js';
 import { readWeekMemberships } from './week-memberships.js';
+
+/** The longest row of wins that any badge asks for, without the new one. */
+const WINS_BEFORE = 4;
 
 export interface DuelMove {
   /** The duel after this move, or after what time decided when refused. */
@@ -60,7 +66,7 @@ async function decide(
  * last answer also gives the verdict. A refused move keeps what time decided.
  */
 export async function moveDuel(
-  { clock }: DuelServices,
+  services: DuelServices,
   scope: DuelScope<unknown>,
   duelId: string,
   move: (board: DuelBoard, now: Date) => DuelBoard | Promise<DuelBoard>,
@@ -69,7 +75,7 @@ export async function moveDuel(
   const duel = await readOwnDuel(scope, duelId);
   const before = await readBoard(reader, duel);
   const healthOf = await readHealths(reader, duel, uid);
-  const now = clock();
+  const now = services.clock();
   const settled = await decide(reader, before, healthOf, now);
   let decision = settled;
   let refusal: AppError | null = null;
@@ -82,7 +88,7 @@ export async function moveDuel(
     }
     refusal = error;
   }
-  const writes = await writesOf(reader, before, decision, healthOf, now);
+  const writes = await writesOf(services, reader, before, decision, healthOf, now);
   return { board: decision.board, refusal, now, writes };
 }
 
@@ -90,11 +96,8 @@ export async function moveDuel(
  * Lets time decide about one duel without a caller; repeating it is safe.
  * Gives the players whose ranked verdict still waits for the league.
  */
-export function settleDuel(
-  { store, clock }: DuelServices,
-  duelId: string,
-): Promise<readonly string[]> {
-  return store.write(async (reader) => {
+export function settleDuel(services: DuelServices, duelId: string): Promise<readonly string[]> {
+  return services.store.write(async (reader) => {
     const fields = await reader.document(duelPath(duelId));
     const duel = fields === null ? null : toDuel(duelId, fields);
     if (duel === null || isTerminal(duel)) {
@@ -102,11 +105,11 @@ export function settleDuel(
     }
     const before = await readBoard(reader, duel);
     const healthOf = await readHealths(reader, duel, null);
-    const now = clock();
+    const now = services.clock();
     const decision = await decide(reader, before, healthOf, now);
     const waiting = awaitsVerdict(decision.board, now) ? duel.participantIds : [];
     return {
-      writes: await writesOf(reader, before, decision, healthOf, now),
+      writes: await writesOf(services, reader, before, decision, healthOf, now),
       respond: () => waiting,
     };
   });
@@ -114,6 +117,7 @@ export function settleDuel(
 
 /** Every document that differs between the two boards, with its effects. */
 async function writesOf(
+  services: DuelServices,
   reader: DuelReader,
   before: DuelBoard,
   { board: after, memberships }: Decision,
@@ -128,7 +132,7 @@ async function writesOf(
       return [
         ...(seat === previous ? [] : [participantWrite(duel, seat, now)]),
         ...added.map((answer) => answerWrite(duel, seat.participant.userId, answer)),
-        ...(await gainWrites(reader, before.duel, duel, seat, added, now)),
+        ...(await gainWrites(services, reader, before.duel, duel, seat, added, now)),
         ...(memberships === null
           ? []
           : pointWrites(duel, seat.participant, memberships.get(seat.participant.userId), now)),
@@ -189,15 +193,20 @@ const answerWrite = (
   fields: { duelId, userId, ...questionRefs[answer.questionIndex], ...answer },
 });
 
-/** The study day of a new choice, and all counters once at the verdict. */
+/**
+ * The study day of a new choice, and all counters once at the verdict. Titles
+ * and badges follow the same change, so nothing correct shows before it.
+ */
 async function gainWrites(
+  { awardAchievements }: DuelServices,
   reader: DuelReader,
   before: DuelRecord,
   after: DuelRecord,
-  { participant: { userId }, answers }: DuelSeat,
+  { participant, answers }: DuelSeat,
   added: readonly DuelAnswer[],
   now: Date,
 ): Promise<readonly DocumentWrite[]> {
+  const { userId } = participant;
   const chosen = added.find(({ result }) => result !== 'BLANK');
   const isResolvedNow = before.status !== 'RESOLVED' && after.status === 'RESOLVED';
   if (chosen === undefined && !isResolvedNow) {
@@ -237,12 +246,36 @@ async function gainWrites(
     verdict: isResolvedNow ? { duel: after, uid: userId } : null,
     firstCorrectCount: gains.filter(({ isFirstCorrect }) => isFirstCorrect).length,
   };
-  writes.push({
-    kind: 'update',
-    path: `user_statistics/${userId}`,
-    fields: statisticsGain(statistics, gain, now),
-  });
-  return writes;
+  const fields = statisticsGain(statistics, gain, now);
+  const events = [
+    ...studyEvents(statistics, fields, after.duelId),
+    ...(isResolvedNow ? await verdictEvents(reader, after, participant) : []),
+  ];
+  return [
+    ...writes,
+    { kind: 'update', path: `user_statistics/${userId}`, fields },
+    ...(await awardAchievements(reader, userId, events, now)),
+  ];
+}
+
+/** What a verdict proves beyond the counters. */
+async function verdictEvents(
+  reader: DuelReader,
+  duel: DuelRecord,
+  { userId, status, correctCount }: DuelParticipant,
+): Promise<readonly AchievementEvent[]> {
+  const sourceEventId = duel.duelId;
+  const events: AchievementEvent[] = [];
+  if (status === 'COMPLETED') {
+    events.push({ metric: 'DUEL_CORRECT', value: correctCount, sourceEventId });
+  }
+  if (duel.type === 'RANKED' && outcomeOf(duel, userId) === 'WIN') {
+    // A user has one ranked duel at a time, so this win is the newest result.
+    const earlier = await reader.latestPointEvents(userId, WINS_BEFORE);
+    const streak = winStreakOf(earlier.map(({ id, fields }) => toPointEvent(id, fields)));
+    events.push({ metric: 'RANKED_WIN_STREAK', value: streak + 1, sourceEventId });
+  }
+  return events;
 }
 
 /** The recipient's slot starts with the acceptance; the end frees both. */

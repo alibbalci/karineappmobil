@@ -69,7 +69,7 @@ export function replayedResource(
 export function succeededOperation(
   { path, uid, operationId, identity }: RequestedOperation,
   resource: {
-    readonly type: 'PRACTICE_SESSION' | 'DUEL' | 'RANKED_REQUEST' | 'LEAGUE_MEMBERSHIP';
+    readonly type: 'PRACTICE_SESSION' | 'DUEL' | 'RANKED_REQUEST' | 'LEAGUE_MEMBERSHIP' | 'PROFILE';
     readonly id: string;
     /** Fixed safe values only; never an answer or its key. */
     readonly meta: ResultMeta;

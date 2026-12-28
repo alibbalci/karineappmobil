@@ -30,13 +30,13 @@ List<OptionMark> _marks(WidgetTester tester) => [
 ];
 
 /// Selects [letter] and locks it; the seeded right option is always A.
-Future<void> _lock(WidgetTester tester, String letter) async {
+Future<void> lockAnswer(WidgetTester tester, String letter) async {
   await tapText(tester, '$_optionPrefix $letter');
   await tapText(tester, 'Cevabı kilitle');
   await waitFor(tester, find.text('Yerel test açıklaması'));
 }
 
-Future<void> _startMedeni(WidgetTester tester) async {
+Future<void> startMedeni(WidgetTester tester) async {
   await tapText(tester, 'Medeni Hukuk');
   await waitFor(tester, find.byType(PracticeSetupPage));
   await waitFor(tester, find.text('Tüm konular'));
@@ -84,14 +84,14 @@ void main() {
     expect(find.byType(ContinueCard), findsNothing);
 
     // Ten were asked for, the server offers three.
-    await _startMedeni(tester);
+    await startMedeni(tester);
     await waitFor(tester, find.text('1 / 3'));
     expect(find.text('MEDENİ HUKUK'), findsOneWidget);
     expect(_marks(tester), List.filled(5, OptionMark.none));
 
     // A choice may change until it is locked; only then is it judged.
     await tapText(tester, '$_optionPrefix C');
-    await _lock(tester, 'A');
+    await lockAnswer(tester, 'A');
     expect(_marks(tester).first, OptionMark.correct);
     expect(_marks(tester).skip(1), List.filled(4, OptionMark.none));
 
@@ -106,7 +106,7 @@ void main() {
     await tapText(tester, 'İleri');
     await waitFor(tester, find.text('2 / 3'));
     expect(_marks(tester), List.filled(5, OptionMark.none));
-    await _lock(tester, 'B');
+    await lockAnswer(tester, 'B');
     expect(_marks(tester).take(2), [OptionMark.correct, OptionMark.wrong]);
 
     await tapText(tester, 'İleri');
@@ -146,19 +146,19 @@ void main() {
     expect(find.byType(ContinueCard), findsNothing);
 
     // Only one session runs at a time; ending it starts no other one.
-    await _startMedeni(tester);
+    await startMedeni(tester);
     await waitFor(tester, find.text('1 / 3'));
     final session = tester
         .widget<PracticeSessionPage>(find.byType(PracticeSessionPage))
         .sessionKey
         .sessionId;
     await _back(tester, HomePage);
-    await _startMedeni(tester);
+    await startMedeni(tester);
     await waitFor(tester, find.byType(AlertDialog));
     await tester.tap(find.text('Devam et').last);
     await waitFor(tester, find.text('1 / 3'));
     await _back(tester, HomePage);
-    await _startMedeni(tester);
+    await startMedeni(tester);
     await waitFor(tester, find.byType(AlertDialog));
     await tapText(tester, 'Oturumu sonlandır');
     await tapText(tester, 'Sonlandır');
@@ -170,7 +170,7 @@ void main() {
 
     await tapText(tester, 'Yeni oturum');
     await selectTab(tester, 'Ana sayfa');
-    await _startMedeni(tester);
+    await startMedeni(tester);
     await waitFor(tester, find.text('1 / 3'));
     final open = tester
         .widget<PracticeSessionPage>(find.byType(PracticeSessionPage))

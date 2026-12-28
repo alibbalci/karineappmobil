@@ -11,6 +11,7 @@ import 'package:karine_app/app/di/duel_providers.dart';
 import 'package:karine_app/app/di/home_providers.dart';
 import 'package:karine_app/app/di/league_providers.dart';
 import 'package:karine_app/app/di/practice_providers.dart';
+import 'package:karine_app/app/di/profile_providers.dart';
 import 'package:karine_app/app/routing/app_router.dart';
 import 'package:karine_app/core/errors/app_error_code.dart';
 import 'package:karine_app/core/errors/app_failure.dart';
@@ -26,6 +27,7 @@ import '../duel/duel_fakes.dart';
 import '../home/home_fakes.dart';
 import '../league/league_fakes.dart';
 import '../practice/practice_fakes.dart';
+import '../profile/profile_fakes.dart';
 
 /// The fixed test time T0 of PDD-08 3.1.
 final t0 = DateTime.utc(2026, 1, 15, 9);
@@ -104,6 +106,7 @@ final class FakeAuthRepository implements AuthRepository {
   Result<Unit> profileResult = const Success(Unit.value);
   Result<Unit> mailResult = const Success(Unit.value);
   Result<Unit> resetResult = const Success(Unit.value);
+  Result<Unit> signOutResult = const Success(Unit.value);
   Result<AuthSession>? identityResult;
   Result<SessionAccess> access = accessOf(SessionState.profileRequired);
   Result<AppConfig> config = configOf();
@@ -205,9 +208,11 @@ final class FakeAuthRepository implements AuthRepository {
   @override
   Future<Result<Unit>> signOut() async {
     await _record('signOut');
-    current = null;
-    emit(const Success(null));
-    return const Success(Unit.value);
+    if (signOutResult is Success<Unit>) {
+      current = null;
+      emit(const Success(null));
+    }
+    return signOutResult;
   }
 }
 
@@ -223,6 +228,7 @@ final class AppHarness {
   final practice = FakePracticeRepository();
   final duel = FakeDuelRepository();
   final league = FakeLeagueRepository();
+  final profile = FakeProfileRepository();
   DateTime now = t0;
   int _operations = 0;
 
@@ -250,6 +256,7 @@ final class AppHarness {
           practiceRepositoryProvider.overrideWithValue(practice),
           duelRepositoryProvider.overrideWithValue(duel),
           leagueRepositoryProvider.overrideWithValue(league),
+          profileRepositoryProvider.overrideWithValue(profile),
           verificationCooldownStoreProvider.overrideWithValue(store),
           clockProvider.overrideWithValue(() => now),
           // Runs with the frames of the test and never with the wall clock.
@@ -283,10 +290,24 @@ Future<void> settle(WidgetTester tester) => tester.pumpAndSettle(
   const Duration(seconds: 5),
 );
 
-Future<void> tapText(WidgetTester tester, String text) async {
-  final finder = find.text(text);
+Future<void> tapText(WidgetTester tester, String text) =>
+    tapOn(tester, find.text(text));
+
+Future<void> tapOn(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
   await settle(tester);
   await tester.tap(finder);
   await settle(tester);
+}
+
+/// Presses "Oturumu kapat" on the page and then in the question about it.
+Future<void> signOutFromPage(WidgetTester tester) async {
+  await tapText(tester, 'Oturumu kapat');
+  await tapOn(
+    tester,
+    find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.text('Oturumu kapat'),
+    ),
+  );
 }

@@ -217,6 +217,13 @@ Future<void> selectTab(WidgetTester tester, String label) async {
 Future<void> signOutFromProfile(WidgetTester tester) async {
   await selectTab(tester, 'Profil');
   await tapText(tester, 'Oturumu kapat');
+  await waitFor(tester, find.text('Oturumu kapatmak istiyor musun?'));
+  await tester.tap(
+    find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.text('Oturumu kapat'),
+    ),
+  );
   await waitFor(tester, find.byType(LoginPage));
 }
 

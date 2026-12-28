@@ -1,7 +1,8 @@
 import { hasExactKeys, isUuidV4, parseEnvelope } from '../../../core/contract/callable-contract.js';
+import { normalizeName } from '../../../core/contract/person-name.js';
 import { AppError } from '../../../core/errors/app-error.js';
 import type { ProfileInput } from '../domain/profile-input.js';
-import { isUsername, normalizeName } from '../domain/profile-input.js';
+import { isUsername } from '../domain/profile-input.js';
 
 const INVALID_FORMAT = 'INVALID_FORMAT';
 

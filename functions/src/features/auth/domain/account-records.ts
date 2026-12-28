@@ -1,5 +1,6 @@
 import { isUuidV4 } from '../../../core/contract/callable-contract.js';
-import { isUsername, normalizeName } from './profile-input.js';
+import { normalizeName } from '../../../core/contract/person-name.js';
+import { isUsername } from './profile-input.js';
 
 /** Raw documents keyed by the UID; null means that a document is missing. */
 export interface AccountRecords {

@@ -148,12 +148,6 @@ abstract final class DuelWire {
     'IN_PROGRESS': DuelProgress.inProgress,
     'COMPLETED': DuelProgress.completed,
   };
-  static const titles = {
-    'STAJYER': PlayerTitle.trainee,
-    'AVUKAT': PlayerTitle.lawyer,
-    'KIDEMLI_AVUKAT': PlayerTitle.seniorLawyer,
-    'HAKIM': PlayerTitle.judge,
-  };
   static const queueStatuses = {
     'NONE': RankedQueueStatus.none,
     'WAITING': RankedQueueStatus.waiting,

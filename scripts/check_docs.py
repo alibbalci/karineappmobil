@@ -23,6 +23,7 @@ DUEL = "lib/features/duel/"
 HOME = "lib/features/home/"
 LEAGUE = "lib/features/league/"
 PRACTICE = "lib/features/practice/"
+PROFILE = "lib/features/profile/"
 FLUTTER_FILES = {
     ".metadata",
     "pubspec.yaml",
@@ -36,12 +37,16 @@ FLUTTER_FILES = {
     "lib/app/di/home_providers.dart",
     "lib/app/di/league_providers.dart",
     "lib/app/di/practice_providers.dart",
+    "lib/app/di/profile_providers.dart",
     "lib/app/routing/app_router.dart",
     "lib/app/routing/feature_preview_page.dart",
     "lib/app/routing/main_shell.dart",
     "lib/app/routing/running_work_panel.dart",
     "lib/core/config/client_build.dart",
+    "lib/core/config/istanbul_time.dart",
     "lib/core/config/league.dart",
+    "lib/core/config/person_name.dart",
+    "lib/core/config/player_title.dart",
     "lib/core/errors/app_error_code.dart",
     "lib/core/errors/app_failure.dart",
     "lib/core/errors/pending_operation.dart",
@@ -91,6 +96,7 @@ FLUTTER_FILES = {
     DUEL + "presentation/controllers/duel_result_controller.dart",
     DUEL + "presentation/controllers/ranked_queue_controller.dart",
     DUEL + "presentation/pages/duel_detail_page.dart",
+    DUEL + "presentation/pages/duel_history_page.dart",
     DUEL + "presentation/pages/duel_lobby_page.dart",
     DUEL + "presentation/pages/duel_play_page.dart",
     DUEL + "presentation/pages/duel_result_page.dart",
@@ -160,21 +166,40 @@ FLUTTER_FILES = {
     PRACTICE + "domain/usecases/pending_operation.dart",
     PRACTICE + "domain/usecases/practice_actions.dart",
     PRACTICE + "domain/usecases/practice_reads.dart",
+    PRACTICE + "presentation/controllers/practice_history_controller.dart",
     PRACTICE + "presentation/controllers/practice_review_controller.dart",
     PRACTICE + "presentation/controllers/practice_session_controller.dart",
     PRACTICE + "presentation/controllers/practice_setup_controller.dart",
+    PRACTICE + "presentation/pages/practice_history_page.dart",
     PRACTICE + "presentation/pages/practice_result_page.dart",
     PRACTICE + "presentation/pages/practice_review_page.dart",
     PRACTICE + "presentation/pages/practice_session_page.dart",
     PRACTICE + "presentation/pages/practice_setup_page.dart",
     PRACTICE + "presentation/widgets/option_card.dart",
     PRACTICE + "presentation/widgets/practice_feedback.dart",
+    # Moved to lib/shared/widgets/; the deletion is part of its diff.
     PRACTICE + "presentation/widgets/practice_frame.dart",
     PRACTICE + "presentation/widgets/practice_hero.dart",
     PRACTICE + "presentation/widgets/question_view.dart",
     PRACTICE + "presentation/widgets/result_view.dart",
     PRACTICE + "presentation/widgets/review_loader.dart",
     PRACTICE + "presentation/widgets/setup_form.dart",
+    PROFILE + "data/datasources/profile_remote_data_source.dart",
+    PROFILE + "data/mappers/profile_mapper.dart",
+    PROFILE + "data/repositories/profile_repository_impl.dart",
+    PROFILE + "domain/entities/achievements.dart",
+    PROFILE + "domain/entities/profile_overview.dart",
+    PROFILE + "domain/repositories/profile_repository.dart",
+    PROFILE + "domain/usecases/update_profile_name.dart",
+    PROFILE + "presentation/controllers/profile_controller.dart",
+    PROFILE + "presentation/pages/edit_profile_page.dart",
+    PROFILE + "presentation/pages/profile_page.dart",
+    PROFILE + "presentation/pages/settings_page.dart",
+    PROFILE + "presentation/pages/statistics_page.dart",
+    PROFILE + "presentation/widgets/badge_showcase.dart",
+    PROFILE + "presentation/widgets/profile_frame.dart",
+    PROFILE + "presentation/widgets/profile_parts.dart",
+    PROFILE + "presentation/widgets/title_path.dart",
     "lib/shared/theme/karine_colors.dart",
     "lib/shared/theme/karine_theme.dart",
     "lib/shared/widgets/dark_feedback.dart",
@@ -182,6 +207,9 @@ FLUTTER_FILES = {
     "lib/shared/widgets/dark_surfaces.dart",
     "lib/shared/widgets/karine_bottom_nav.dart",
     "lib/shared/widgets/karine_brand.dart",
+    "lib/shared/widgets/light_feedback.dart",
+    "lib/shared/widgets/light_frame.dart",
+    "lib/shared/widgets/light_surfaces.dart",
     "assets/art/gavel.png",
     "assets/art/items-sprite.png",
     "assets/brand/mark-full-dark.svg",
@@ -207,6 +235,7 @@ FLUTTER_FILES = {
     "test/features/duel/data/duel_dto_test.dart",
     "test/features/duel/duel_controllers_test.dart",
     "test/features/duel/duel_fakes.dart",
+    "test/features/duel/duel_history_test.dart",
     "test/features/duel/duel_pages_test.dart",
     "test/features/home/data/home_dto_test.dart",
     "test/features/home/home_controller_test.dart",
@@ -219,7 +248,12 @@ FLUTTER_FILES = {
     "test/features/practice/data/practice_dto_test.dart",
     "test/features/practice/practice_controllers_test.dart",
     "test/features/practice/practice_fakes.dart",
+    "test/features/practice/practice_history_test.dart",
     "test/features/practice/practice_pages_test.dart",
+    "test/features/profile/data/profile_dto_test.dart",
+    "test/features/profile/profile_controller_test.dart",
+    "test/features/profile/profile_fakes.dart",
+    "test/features/profile/profile_pages_test.dart",
 }
 FLUTTER_PREFIXES = ("android/", "ios/")
 BACKEND_FILES = {
@@ -234,6 +268,7 @@ BACKEND_FILES = {
     "functions/eslint.config.mjs",
     "functions/package-lock.json",
     "functions/package.json",
+    "functions/scripts/backfill_achievements_local.ts",
     "functions/scripts/duel_worker_local.ts",
     "functions/scripts/league_worker_local.ts",
     "functions/scripts/seed_home_local.ts",
@@ -247,7 +282,7 @@ BACKEND_FILES = {
 }
 BACKEND_SOURCE = re.compile(
     r"functions/(?:src/core/(?:auth|contract|errors|keys)"
-    r"|src/features/(?:auth|duel|home|league|practice)/(?:application|data|domain|presentation)"
+    r"|src/features/(?:achievements|auth|duel|home|league|practice|profile)/(?:application|data|domain|presentation)"
     r"|test/(?:fixtures|integration|rules|unit))/[a-z_.-]+\.ts"
 )
 # These change what both sides or the checks themselves accept.
@@ -258,6 +293,7 @@ FULL_FILES = {
     "integration_test/duel_flow_test.dart",
     "integration_test/home_overview_test.dart",
     "integration_test/practice_flow_test.dart",
+    "integration_test/profile_flow_test.dart",
     "integration_test/ranked_flow_test.dart",
     "scripts/check_docs.py",
     "scripts/check_toolchain.dart",

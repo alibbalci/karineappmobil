@@ -5,6 +5,7 @@ import { instantOf } from '../../src/core/contract/stored-record.js';
 import type { AppError } from '../../src/core/errors/app-error.js';
 import { RateLimitedError } from '../../src/core/errors/app-error.js';
 import { key } from '../../src/core/keys/key.js';
+import { awardAchievements } from '../../src/features/achievements/application/award-achievements.js';
 import {
   cancelDuelInvitation,
   createDuelInvitation,
@@ -54,6 +55,7 @@ import {
 } from '../fixtures/duel.js';
 import type { Documents, Fields } from '../fixtures/home.js';
 import { appConfig, progress, progressPath, questionIdOf, versionIdOf } from '../fixtures/home.js';
+import { awardNoticePath, awardPath } from '../fixtures/profile.js';
 
 const [A, B, C, D, E] = ['uid-a', 'uid-b', 'uid-c', 'uid-d', 'uid-e'] as const;
 const USERS = [A, B, C, D, E];
@@ -110,6 +112,7 @@ class World {
       store: this.store,
       identity: { uid, emailVerified: true, authTimeSec: T0_SEC },
       clock: () => this.now,
+      awardAchievements,
       randomInt: this.randomInt,
       newDuelId: () => duelUuid(++this.#duels),
       reportEvent: (eventCode) => this.events.push(eventCode),
@@ -879,6 +882,39 @@ describe('verdict', () => {
     expect(world.read(`duel_participants/${participantIdOf(duelId, A)}`)['completedAt']).toEqual(
       instantOf(new Date(T0.getTime() + 24 * HOUR)),
     );
+  });
+
+  // TC-ACH-004, TC-ACH-005
+  it('awards correct answers only with the verdict', async () => {
+    const world = new World();
+    world.change(`user_statistics/${A}`, { distinctCorrectCount: 99 });
+    const duelId = await world.accepted();
+    await world.solve(A, duelId, 'AAAAA');
+    expect(world.statistics(A)).toMatchObject({ distinctCorrectCount: 99, currentStreak: 1 });
+    expect(world.store.list('user_badges')).toEqual([]);
+    expect(world.read(`public_profiles/${A}`)['title']).toBe('STAJYER');
+    // The opponent leaves; the own five of five still count.
+    world.pass(24 * HOUR);
+    await world.work();
+    expect(world.read(awardPath(A, 'PRECEDENT'))['sourceEventId']).toBe(duelId);
+    expect(world.store.documents).toHaveProperty([awardPath(A, 'LAW_SCHOLAR')]);
+    expect(world.read(`public_profiles/${A}`)['title']).toBe('AVUKAT');
+    expect(world.store.documents).toHaveProperty([awardNoticePath(A, 'BADGE_EARNED', 'PRECEDENT')]);
+    expect(world.store.list('user_badges')).toHaveLength(2);
+  });
+
+  it('gives the week badge for a choice of the seventh day, even if cancelled later', async () => {
+    const world = new World();
+    const streak = { currentStreak: 6, lastActivityDayKey: '2026-01-14' };
+    world.change(`user_statistics/${A}`, streak);
+    const duelId = await world.accepted();
+    await world.solve(A, duelId, 'A');
+    expect(world.store.documents).toHaveProperty([awardPath(A, 'CONSISTENT_LAWYER')]);
+    world.pass(24 * HOUR);
+    await world.work();
+    expect(world.read(`duels/${duelId}`)['status']).toBe('CANCELLED');
+    expect(world.statistics(A)).toMatchObject({ distinctCorrectCount: 0, currentStreak: 7 });
+    expect(world.store.list('user_badges')).toHaveLength(1);
   });
 
   it('settles only once, however often the worker runs', async () => {

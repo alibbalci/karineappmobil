@@ -1,5 +1,6 @@
 import { expect } from 'vitest';
 
+import { awardAchievements } from '../../src/features/achievements/application/award-achievements.js';
 import {
   readAccountHealth,
   readReadyAccount,
@@ -7,7 +8,7 @@ import {
 import type { SettleServices } from '../../src/features/duel/application/settle-overdue-duels.js';
 import { createFirestoreDuelStore } from '../../src/features/duel/data/firestore-duel-store.js';
 import type { DuelStateData } from '../../src/features/duel/domain/duel-data.js';
-import type { LeagueServices } from '../../src/features/league/application/enroll-member.js';
+import type { ClosingServices } from '../../src/features/league/application/enroll-member.js';
 import { enrollInternally } from '../../src/features/league/application/enroll-member.js';
 import { createFirestoreLeagueStore } from '../../src/features/league/data/firestore-league-store.js';
 import { operationUuid } from './accounts.js';
@@ -83,15 +84,17 @@ type SettleHealth = Parameters<typeof createFirestoreDuelStore>[1]['readAccountH
 
 /** The internal services over the emulator, at a time the test chooses. */
 export function servicesAt(clock: () => Date): {
-  readonly league: LeagueServices;
+  readonly league: ClosingServices;
   readonly duel: SettleServices;
 } {
-  const league = { store: createFirestoreLeagueStore(database, accounts), clock };
+  const store = createFirestoreLeagueStore(database, accounts);
+  const league = { store, clock, awardAchievements };
   return {
     league,
     duel: {
       store: createFirestoreDuelStore(database, accounts),
       clock,
+      awardAchievements,
       enrollMember: (uid) => enrollInternally(league, uid),
     },
   };

@@ -122,7 +122,7 @@ final class PracticeRepositoryImpl implements PracticeRepository {
   );
 
   @override
-  Future<Result<PracticeHistoryPage>> getHistory(String? cursor) =>
+  Future<Result<PracticeHistory>> getHistory(String? cursor) =>
       _call('getPracticeHistory', {'cursor': cursor}, parsePracticeHistory);
 
   @override

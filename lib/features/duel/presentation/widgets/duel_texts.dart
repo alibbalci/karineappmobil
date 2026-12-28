@@ -53,13 +53,6 @@ String duelFailureText(AppFailure failure) => switch (failure.code) {
   _ => 'İşlem tamamlanamadı. Lütfen tekrar dene.',
 };
 
-String playerTitleText(PlayerTitle title) => switch (title) {
-  PlayerTitle.trainee => 'Stajyer',
-  PlayerTitle.lawyer => 'Avukat',
-  PlayerTitle.seniorLawyer => 'Kıdemli Avukat',
-  PlayerTitle.judge => 'Hâkim',
-};
-
 /// Where the viewer stands; the opponent's progress is not told.
 String ownProgressText(DuelItem item) => switch (item.ownProgress) {
   DuelProgress.notStarted => 'Henüz başlamadın',

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { AppError } from '../../src/core/errors/app-error.js';
-import { isUsername, normalizeName } from '../../src/features/auth/domain/profile-input.js';
+import { normalizeName } from '../../src/core/contract/person-name.js';
+import { isUsername } from '../../src/features/auth/domain/profile-input.js';
 import {
   parseCreateUserProfile,
   parseGetSessionState,

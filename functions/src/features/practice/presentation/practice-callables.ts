@@ -31,7 +31,7 @@ import {
 export interface PracticeCallableDependencies
   extends
     CallableDependencies,
-    Pick<PracticeContext, 'randomInt' | 'newSessionId' | 'reportEvent'> {
+    Pick<PracticeContext, 'randomInt' | 'newSessionId' | 'awardAchievements' | 'reportEvent'> {
   /** Built on first use, after the environment check has passed. */
   readonly practiceStore: () => PracticeStore;
 }
@@ -39,7 +39,7 @@ export interface PracticeCallableDependencies
 export function buildPracticeCallables(dependencies: PracticeCallableDependencies) {
   // App Check enforcement stays off until its own dev gate (PDD-06 10.1).
   const options = { region: 'us-central1', enforceAppCheck: false };
-  const { randomInt, newSessionId, reportEvent } = dependencies;
+  const { randomInt, newSessionId, awardAchievements, reportEvent } = dependencies;
 
   const callable = <TInput, TData>(
     functionName: string,
@@ -55,7 +55,15 @@ export function buildPracticeCallables(dependencies: PracticeCallableDependencie
         { ...dependencies, now: () => now },
         (identity, data) => {
           const store = dependencies.practiceStore();
-          const context = { store, identity, now, randomInt, newSessionId, reportEvent };
+          const context = {
+            store,
+            identity,
+            now,
+            randomInt,
+            newSessionId,
+            awardAchievements,
+            reportEvent,
+          };
           return useCase(context, () => parse(data));
         },
       );

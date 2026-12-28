@@ -6,6 +6,7 @@ import type { AppError } from '../../src/core/errors/app-error.js';
 import { OwnRankedDuelError } from '../../src/core/errors/app-error.js';
 import { key } from '../../src/core/keys/key.js';
 import { seasonWeekAt } from '../../src/core/keys/season-week.js';
+import { awardAchievements } from '../../src/features/achievements/application/award-achievements.js';
 import {
   cancelDuelInvitation,
   createDuelInvitation,
@@ -76,6 +77,7 @@ import {
   versionIdOf,
 } from '../fixtures/home.js';
 import { MemoryLeagueStore } from '../fixtures/league.js';
+import { awardPath, pointEvent } from '../fixtures/profile.js';
 
 const uidOf = (index: number) => `uid-${String(index).padStart(3, '0')}`;
 const [A, B, C, D] = [1, 2, 3, 4].map(uidOf) as [string, string, string, string];
@@ -139,7 +141,11 @@ class World {
   }
 
   closeWeek() {
-    return closeDueSeasons({ store: this.#league, clock: () => this.now });
+    return closeDueSeasons({
+      store: this.#league,
+      clock: () => this.now,
+      awardAchievements,
+    });
   }
 
   read(path: string): Fields {
@@ -163,6 +169,7 @@ class World {
       store: this.store,
       identity: { uid, emailVerified: true, authTimeSec: T0_SEC },
       clock: () => this.now,
+      awardAchievements,
       randomInt: keepOrder,
       newDuelId: () => duelUuid(++this.#duels),
       reportEvent: () => undefined,
@@ -712,6 +719,28 @@ describe('ranked verdict', () => {
     await world.settleAwaited();
     await expect(world.submit(A, duelId, 4, 'A')).rejects.toEqual(refuses('ANSWER_ALREADY_LOCKED'));
     expect(world.store.documents).toEqual(after);
+  });
+
+  // TC-ACH-007..010
+  it.each([
+    [['WIN', 'WIN', 'WIN', 'WIN'], true],
+    [['LOSS', 'WIN', 'WIN', 'WIN', 'WIN'], true],
+    [['WIN', 'WIN', 'WIN', 'WIN', 'DRAW'], false],
+    [['WIN', 'WIN', 'WIN'], false],
+  ])('after %j a ranked win completes the row of five: %s', async (outcomes, isEarned) => {
+    const earlier = outcomes.map((outcome, index) => {
+      // The row goes on over the end of a week.
+      const at = new Date(T0.getTime() - (outcomes.length - index) * 24 * HOUR);
+      return pointEvent(A, `earlier-${String(index)}`, outcome, instantOf(at));
+    });
+    const world = await World.enrolled(2, Object.assign({}, ...earlier) as Documents);
+    const duelId = await world.matched();
+    await world.solve(A, duelId, 'BBBBB');
+    // Winning because the opponent never finished counts as well.
+    world.pass(24 * HOUR);
+    await world.settleOverdue();
+    expect(world.ranked(A)).toMatchObject({ wins: 1, forfeitWins: 1 });
+    expect(awardPath(A, 'CASE_LAW_STREAK') in world.store.documents).toBe(isEarned);
   });
 
   it('gives +1 each for a draw, whoever was faster', async () => {

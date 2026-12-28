@@ -10,7 +10,6 @@ final class FeaturePreviewPage extends StatelessWidget {
     required this.title,
     this.dark = false,
     this.onBack,
-    this.action,
   });
 
   final String title;
@@ -18,7 +17,6 @@ final class FeaturePreviewPage extends StatelessWidget {
 
   /// Set for a page without the bottom navigation.
   final VoidCallback? onBack;
-  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -66,10 +64,6 @@ final class FeaturePreviewPage extends StatelessWidget {
                     color: dark ? KarineColors.darkMuted : KarineColors.muted,
                   ),
                 ),
-                if (action case final action?) ...[
-                  const SizedBox(height: 28),
-                  action,
-                ],
               ],
             ),
           ),

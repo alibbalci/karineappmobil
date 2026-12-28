@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:karine_app/core/config/league.dart';
+import 'package:karine_app/core/config/player_title.dart';
 import 'package:karine_app/core/errors/app_error_code.dart';
 import 'package:karine_app/core/errors/app_failure.dart';
 import 'package:karine_app/core/errors/result.dart';
@@ -264,6 +265,7 @@ DuelHistoryItem historyItemOf({
   String duelId = duelIdA,
   String? username = 'bora_test',
   DuelOutcome? outcome = DuelOutcome.win,
+  DuelResolution resolution = DuelResolution.normal,
   int? lpDelta,
 }) => DuelHistoryItem(
   duelId: duelId,
@@ -273,12 +275,12 @@ DuelHistoryItem historyItemOf({
   opponentUsername: username,
   resolvedAt: duelT0,
   outcome: outcome,
-  resolution: outcome == null ? null : DuelResolution.normal,
+  resolution: outcome == null ? null : resolution,
   lpDelta: lpDelta,
 );
 
-DuelHistoryPage historyOf(List<DuelHistoryItem> items, {String? cursor}) =>
-    DuelHistoryPage(items: items, nextCursor: cursor);
+DuelHistory historyOf(List<DuelHistoryItem> items, {String? cursor}) =>
+    DuelHistory(items: items, nextCursor: cursor);
 
 /// The right option is always A.
 AvailableDuelAnswer reviewedOf(int index, OptionKey? selected) =>
@@ -313,7 +315,7 @@ final class FakeDuelRepository implements DuelRepository {
   /// Null locks whatever was asked.
   List<Result<DuelLock>?> locks = [null];
   List<Result<DuelResult>> results = [Success(duelResultOf())];
-  List<Result<DuelHistoryPage>> histories = [Success(historyOf(const []))];
+  List<Result<DuelHistory>> histories = [Success(historyOf(const []))];
   List<Result<List<ReviewedDuelAnswer>>> reviews = [
     Success([
       for (var index = 0; index < 4; index++) reviewedOf(index, OptionKey.a),
@@ -418,7 +420,7 @@ final class FakeDuelRepository implements DuelRepository {
       _answer('result $duelId', results);
 
   @override
-  Future<Result<DuelHistoryPage>> getHistory(String? cursor) =>
+  Future<Result<DuelHistory>> getHistory(String? cursor) =>
       _answer('history $cursor', histories);
 
   @override

@@ -116,7 +116,7 @@ final class DuelResultController extends Notifier<DuelResultState> {
     }
   }
 
-  DuelHistoryItem? _itemOf(DuelHistoryPage page) {
+  DuelHistoryItem? _itemOf(DuelHistory page) {
     for (final item in page.items) {
       if (item.duelId == key.duelId) {
         return item;

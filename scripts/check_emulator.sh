@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Rules and callable tests on the local Firebase emulators (PDD-AUTH-001).
-# With a device ID it runs the app's five end-to-end suites on that device, or
+# With a device ID it runs the app's six end-to-end suites on that device, or
 # only the one named by --suite (PDD-LEAGUE-001, 10).
 set -euo pipefail
 
@@ -14,14 +14,14 @@ fail() {
   exit 1
 }
 
-readonly USAGE='usage: check_emulator.sh [DEVICE_ID [--suite auth|home|practice|duel|ranked]]'
+readonly USAGE='usage: check_emulator.sh [DEVICE_ID [--suite auth|home|practice|duel|ranked|profile]]'
 readonly DEVICE="${1:-}"
-suites=(auth home practice duel ranked)
+suites=(auth home practice duel ranked profile)
 if (($# > 0)); then
   [[ "$DEVICE" =~ ^[A-Za-z0-9._:][A-Za-z0-9._:-]*$ ]] || fail "$USAGE"
 fi
 if (($# > 1)); then
-  [[ $# == 3 && "$2" == '--suite' && "$3" =~ ^(auth|home|practice|duel|ranked)$ ]] ||
+  [[ $# == 3 && "$2" == '--suite' && "$3" =~ ^(auth|home|practice|duel|ranked|profile)$ ]] ||
     fail "$USAGE"
   suites=("$3")
 fi
@@ -53,6 +53,7 @@ run_suite() {
     practice) file=practice_flow_test.dart ;;
     duel) file=duel_flow_test.dart ;;
     ranked) file=ranked_flow_test.dart ;;
+    profile) file=profile_flow_test.dart ;;
   esac
   echo "==> suite $1"
   with_emulators "$seeds && flutter test integration_test/$file -d $DEVICE --dart-define=APP_ENV=local --dart-define=FIREBASE_PROJECT_ID=$PROJECT"

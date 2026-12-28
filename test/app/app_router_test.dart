@@ -18,6 +18,7 @@ import 'package:karine_app/features/auth/presentation/pages/login_page.dart';
 import 'package:karine_app/features/auth/presentation/pages/register_page.dart';
 import 'package:karine_app/features/auth/presentation/pages/verify_email_page.dart';
 import 'package:karine_app/features/duel/presentation/pages/duel_detail_page.dart';
+import 'package:karine_app/features/duel/presentation/pages/duel_history_page.dart';
 import 'package:karine_app/features/duel/presentation/pages/duel_lobby_page.dart';
 import 'package:karine_app/features/duel/presentation/pages/duel_play_page.dart';
 import 'package:karine_app/features/duel/presentation/pages/duel_result_page.dart';
@@ -29,16 +30,22 @@ import 'package:karine_app/features/home/domain/entities/home_overview.dart';
 import 'package:karine_app/features/home/presentation/pages/home_page.dart';
 import 'package:karine_app/features/league/presentation/pages/league_history_page.dart';
 import 'package:karine_app/features/league/presentation/pages/league_page.dart';
+import 'package:karine_app/features/practice/presentation/pages/practice_history_page.dart';
 import 'package:karine_app/features/practice/presentation/pages/practice_result_page.dart';
 import 'package:karine_app/features/practice/presentation/pages/practice_review_page.dart';
 import 'package:karine_app/features/practice/presentation/pages/practice_session_page.dart';
 import 'package:karine_app/features/practice/presentation/pages/practice_setup_page.dart';
+import 'package:karine_app/features/profile/presentation/pages/edit_profile_page.dart';
+import 'package:karine_app/features/profile/presentation/pages/profile_page.dart';
+import 'package:karine_app/features/profile/presentation/pages/settings_page.dart';
+import 'package:karine_app/features/profile/presentation/pages/statistics_page.dart';
 import 'package:karine_app/shared/widgets/karine_bottom_nav.dart';
 
 import '../features/auth/auth_fakes.dart';
 import '../features/duel/duel_fakes.dart';
 import '../features/home/home_fakes.dart';
 import '../features/league/league_fakes.dart';
+import '../features/profile/profile_fakes.dart';
 
 const _session = '/practice/session/$practiceIdA';
 const _duel = '/duel/$duelIdA';
@@ -61,6 +68,9 @@ const _everyLocation = [
   ...['/duel?mode=ranked#x', '/duel/queue', '/duel/queue?x=1'],
   ...['/duel/queue/play', '/league/history', '/league/history?x=1'],
   ...['/league?x=1', '/league/2026-01-12', '/league/history/2026-01-12'],
+  ...['/profile/statistics', '/profile/practice-history'],
+  ...['/profile/duel-history', '/profile/edit', '/profile/uid-b'],
+  ...['/profile?uid=uid-b', '/profile/edit?x=1', '/profile/edit#x'],
 ];
 
 Future<AppHarness> _openReady(
@@ -159,6 +169,11 @@ void main() {
       ('ui-auth-005', '/forgot-password', 0),
       ('ui-notif-001', '/notifications', 0),
       ('ui-league-002', '/league/history', 0),
+      ('ui-profile-002', '/profile/statistics', 0),
+      ('ui-profile-003', '/profile/practice-history', 0),
+      ('ui-profile-004', '/profile/duel-history', 0),
+      ('ui-profile-005', '/profile/settings', 0),
+      ('ui-profile-006', '/profile/edit', 0),
       ('ui-practice-002', '/practice/session/:id', 0),
       ('ui-practice-003', '/practice/session/:id/result', 0),
       ('ui-practice-004', '/practice/session/:id/review/:questionIndex', 0),
@@ -250,8 +265,13 @@ void main() {
       '/duel/queue': RankedQueuePage,
       '/league': LeaguePage,
       '/league/history': LeagueHistoryPage,
-      for (final location in ['/profile', '/notifications'])
-        location: FeaturePreviewPage,
+      '/profile': ProfilePage,
+      '/profile/statistics': StatisticsPage,
+      '/profile/practice-history': PracticeHistoryPage,
+      '/profile/duel-history': DuelHistoryPage,
+      '/profile/settings': SettingsPage,
+      '/profile/edit': EditProfilePage,
+      '/notifications': FeaturePreviewPage,
       '/practice': PracticeSetupPage,
       _session: PracticeSessionPage,
       '$_session/result': PracticeResultPage,
@@ -279,6 +299,7 @@ void main() {
       expect(harness.practice.calls, isEmpty);
       expect(harness.duel.calls, isEmpty);
       expect(harness.league.calls, isEmpty);
+      expect(harness.profile.calls, isEmpty);
     }
   });
 
@@ -286,12 +307,12 @@ void main() {
   testWidgets('five tabs show their page and the selected tab', (tester) async {
     final harness = await _openReady(tester);
     expect(harness.home.calls, 1);
-    for (final (index, (label, title, path)) in [
-      ('Ana sayfa', null, '/home'),
-      ('Soru çöz', null, '/practice'),
-      ('Düello', null, '/duel'),
-      ('Lig', null, '/league'),
-      ('Profil', 'Profil', '/profile'),
+    for (final (index, (label, path)) in [
+      ('Ana sayfa', '/home'),
+      ('Soru çöz', '/practice'),
+      ('Düello', '/duel'),
+      ('Lig', '/league'),
+      ('Profil', '/profile'),
     ].indexed) {
       await _tapTab(tester, label);
       expect(AppHarness.location(tester), path);
@@ -302,11 +323,6 @@ void main() {
         SystemChrome.latestStyle,
         nav.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       );
-      if (title != null) {
-        final page = find.byType(FeaturePreviewPage);
-        expect(tester.widget<FeaturePreviewPage>(page).title, title);
-        expect(find.text('Bu bölüm henüz hazırlanıyor.'), findsOneWidget);
-      }
     }
     // Coming back to Home loads the summary again (UI-HOME-TC-015).
     final calls = harness.home.calls;
@@ -410,7 +426,7 @@ void main() {
   ) async {
     final harness = await _openReady(tester);
     await _tapTab(tester, 'Profil');
-    await tapText(tester, 'Oturumu kapat');
+    await signOutFromPage(tester);
 
     expect(harness.repository.count('signOut'), 1);
     expect(AppHarness.location(tester), '/login');
@@ -420,6 +436,64 @@ void main() {
       expect(find.byType(LoginPage), findsOneWidget);
       expect(find.byType(HomePage), findsNothing);
       expect(find.text('Merhaba, Ada.'), findsNothing);
+    }
+  });
+
+  // UI-PROFILE-TC-002
+  testWidgets('another account never sees the earlier profile', (tester) async {
+    final harness = await _openReady(tester);
+    await _tapTab(tester, 'Profil');
+    expect(find.text('Ada Test'), findsOneWidget);
+    final late = harness.profile.gate = Completer();
+    AppHarness.router(tester).go('/profile/settings');
+    await tester.pump();
+    await tester.pump();
+    harness.profile
+      ..gate = null
+      ..overview = Success(profileOf(firstName: 'Bora'));
+    const other = AuthSession(
+      uid: 'uid-b',
+      email: 'karine_test_002@example.test',
+      emailVerified: true,
+    );
+    harness.repository
+      ..current = other
+      ..emit(const Success(other));
+    await settle(tester);
+    late.complete();
+    await settle(tester);
+    await _go(tester, '/profile');
+    expect(find.text('Bora Test'), findsOneWidget);
+    expect(find.text('Ada Test'), findsNothing);
+  });
+
+  testWidgets('a refusal by the profile is judged by the access check', (
+    tester,
+  ) async {
+    final harness = await _openReady(tester);
+    harness.profile.overview = profileFailed(AppErrorCode.accountSuspended);
+    harness.repository.access = accessOf(SessionState.accountSuspended);
+    await _tapTab(tester, 'Profil');
+    expect(find.byType(AuthBlockedPage), findsOneWidget);
+  });
+
+  testWidgets('returning to the app refreshes the open profile page', (
+    tester,
+  ) async {
+    final harness = await _openReady(tester);
+    for (final (location, calls) in [
+      ('/profile', () => harness.profile.count('achievements')),
+      ('/profile/statistics', () => harness.profile.count('overview')),
+      ('/profile/settings', () => harness.profile.count('overview')),
+      ('/profile/edit', () => harness.profile.count('overview')),
+      ('/profile/practice-history', () => harness.practice.count('history')),
+      ('/profile/duel-history', () => harness.duel.count('history')),
+    ]) {
+      await _go(tester, location);
+      final before = calls();
+      await _resume(tester);
+      expect(calls(), before + 1, reason: location);
+      expect(AppHarness.location(tester), location);
     }
   });
 

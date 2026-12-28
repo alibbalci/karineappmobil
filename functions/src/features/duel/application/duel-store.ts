@@ -21,6 +21,8 @@ export interface DuelReader extends CatalogReader {
   ): Promise<readonly StoredRecord[]>;
   /** Every ranked duel of the user that was created after `since`. */
   rankedDuelsSince(uid: string, since: Date): Promise<readonly StoredRecord[]>;
+  /** The newest ranked results of the user, the last one first. */
+  latestPointEvents(uid: string, limit: number): Promise<readonly StoredRecord[]>;
   /** Requests for one tier and course, longest waiting first, after `previous`. */
   waitingAfter(
     courseId: string,

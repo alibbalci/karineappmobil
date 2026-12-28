@@ -50,7 +50,7 @@ abstract interface class DuelRepository {
 
   Future<Result<DuelResult>> getResult(String duelId);
 
-  Future<Result<DuelHistoryPage>> getHistory(String? cursor);
+  Future<Result<DuelHistory>> getHistory(String? cursor);
 
   Future<Result<List<ReviewedDuelAnswer>>> getReview(String duelId);
 

@@ -87,18 +87,16 @@ final class DuelHistoryItem {
   final int? lpDelta;
 }
 
-final class DuelHistoryPage {
-  DuelHistoryPage({
-    required List<DuelHistoryItem> items,
-    required this.nextCursor,
-  }) : items = List.unmodifiable(items);
+final class DuelHistory {
+  DuelHistory({required List<DuelHistoryItem> items, required this.nextCursor})
+    : items = List.unmodifiable(items);
 
   final List<DuelHistoryItem> items;
   final String? nextCursor;
 
-  DuelHistoryPage followedBy(DuelHistoryPage next) {
+  DuelHistory followedBy(DuelHistory next) {
     final known = {for (final item in items) item.duelId};
-    return DuelHistoryPage(
+    return DuelHistory(
       items: [
         ...items,
         ...next.items.where((item) => !known.contains(item.duelId)),

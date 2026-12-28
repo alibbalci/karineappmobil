@@ -22,7 +22,6 @@ final getPracticeSessionProvider = Provider<GetPracticeSession>(
   (ref) => GetPracticeSession(ref.watch(practiceRepositoryProvider)),
 );
 
-/// No screen shows the history yet; the profile task will read it.
 final getPracticeHistoryProvider = Provider<GetPracticeHistory>(
   (ref) => GetPracticeHistory(ref.watch(practiceRepositoryProvider)),
 );

@@ -36,7 +36,7 @@ Birinci terminalde emülatörler:
 ./functions/node_modules/.bin/firebase emulators:start --project demo-karine-test --only auth,firestore,functions,storage
 ```
 
-İkinci terminalde, emülatörler her başladığında bir kez, sistem ayarı belgesi (`app_config/mobile`) oluşturulur. Bu belge yoksa uygulama Home ekranını açmaz. Var olan belge değiştirilmez.
+İkinci terminalde, emülatörler her başladığında bir kez, sistem ayarı belgesi (`app_config/mobile`) oluşturulur. Bu belge yoksa uygulama Home ekranını açmaz. Aynı komut altı rozetin tanımını da (`badge_definitions`) ekler. Var olan belgeler değiştirilmez.
 
 ```sh
 GCLOUD_PROJECT=demo-karine-test \
@@ -91,6 +91,17 @@ npm --prefix functions run worker:league:local
 
 `worker:duel:local` yalnız düello sürelerini kapatan eski çalışandır; ikisi birlikte de çalışabilir, ama gerekmez.
 
+### Eski sonuçlardan unvan ve rozet
+
+Yeni sonuçlar unvan ve rozeti sonuçla aynı işlemde verir. Rozetlerden önce oluşmuş yerel kayıtlar için aşağıdaki komut her hesabın gerçek sonuçlarını okur ve hak edilmiş olanları ekler. Tekrar çalıştırmak ikinci bir ödül veya bildirim oluşturmaz; yalnız `demo-karine-test` emülatörlerinde çalışır.
+
+```sh
+GCLOUD_PROJECT=demo-karine-test \
+FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 \
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 \
+npm --prefix functions run backfill:achievements:local
+```
+
 Logo SVG'leri `docs/design-reference/` kaynaklarıyla, Inter ve Playfair Display fontları sabitlenmiş Google Fonts commit'iyle bayt düzeyinde aynıdır; `check_toolchain.dart` hash'lerini doğrular. Font lisansları (SIL OFL) `assets/fonts/` altındadır.
 
 ## Doğrulama
@@ -99,7 +110,7 @@ Logo SVG'leri `docs/design-reference/` kaynaklarıyla, Inter ve Playfair Display
 ./scripts/check_flutter.sh
 ./scripts/check_backend.sh
 ./scripts/check_emulator.sh
-./scripts/check_emulator.sh DEVICE_ID --suite ranked
+./scripts/check_emulator.sh DEVICE_ID --suite profile
 ./scripts/check_emulator.sh DEVICE_ID
 python3 -m unittest discover -s scripts -p test_check_docs.py
 python3 scripts/check_docs.py --base <base SHA> --head <head SHA>
@@ -109,9 +120,9 @@ flutter build ios --simulator --debug --no-pub --dart-define=APP_ENV=local --dar
 
 - `check_flutter.sh`: sürüm ve lock kontrolü, format, analiz, mimari kontrolü, Flutter testleri ve domain/core için %80 coverage sınırı.
 - `check_backend.sh`: temiz `npm ci`, tip kontrolü, lint, birim testleri (%80 sınırı) ve derleme.
-- `check_emulator.sh`: kural ve callable testleri; cihaz kimliği verilirse beş uçtan uca test (`auth`, `home`, `practice`, `duel`, `ranked`), her biri boş emülatörlerle, o cihazda çalışır. `--suite` yalnız adı verilen testi çalıştırır; geliştirirken bu kullanılır.
+- `check_emulator.sh`: kural ve callable testleri; cihaz kimliği verilirse altı uçtan uca test (`auth`, `home`, `practice`, `duel`, `ranked`, `profile`), her biri boş emülatörlerle, o cihazda çalışır. `--suite` yalnız adı verilen testi çalıştırır; geliştirirken bu kullanılır.
 
-CI aynı scriptleri kullanır. Beş testin tamamı Android'de yalnız PR'ın CI koşusunda çalışır; yerelde tekrarlanmaz. iOS'ta yerelde yalnız değişen akışın testi çalışır. Ayrıntı: [PDD-08 4.5](docs/08-testing-strategy.md).
+CI aynı scriptleri kullanır. Altı testin tamamı Android'de yalnız PR'ın CI koşusunda çalışır; yerelde tekrarlanmaz. iOS'ta yerelde yalnız değişen akışın testi çalışır. Ayrıntı: [PDD-08 4.5](docs/08-testing-strategy.md).
 
 ## Geliştirme akışı
 

@@ -1,3 +1,4 @@
+import { studyEvents } from '../../../core/contract/achievement-events.js';
 import { isActiveCourse, readCoursePool } from '../../../core/contract/course-pool.js';
 import type { DocumentWrite } from '../../../core/contract/operation-record.js';
 import type { OptionKey } from '../../../core/contract/question-content.js';
@@ -84,10 +85,10 @@ function sessionWrites(
   ];
 }
 
-/** Statistics, progress and activity change together with the answer. */
+/** Statistics, progress, activity and awards change together with the answer. */
 async function projectionWrites(
-  { now, reportEvent }: PracticeContext,
-  { reader, uid, input: { questionId } }: PracticeScope<SubmitInput>,
+  { now, awardAchievements, reportEvent }: PracticeContext,
+  { reader, uid, input: { sessionId, questionIndex, questionId } }: PracticeScope<SubmitInput>,
   { result }: PracticeAnswer,
   { record: { courseId } }: PracticeSession,
   at: Instant,
@@ -122,6 +123,11 @@ async function projectionWrites(
     progressOf: (id) => progress.get(id),
     eligibleQuestionIds,
   });
+  const events = studyEvents(
+    userStatistics,
+    projections.userStatistics,
+    answerIdOf(sessionId, questionIndex),
+  );
   const upsert = (exists: boolean, path: string, fields: DocumentWrite['fields'] | null) =>
     fields === null ? [] : [{ kind: exists ? 'update' : 'create', path, fields } as const];
   return [
@@ -129,5 +135,6 @@ async function projectionWrites(
     ...upsert(courseStatistics !== null, paths.courseStatistics, projections.courseStatistics),
     ...upsert(progress.has(questionId), paths.questionProgress, projections.questionProgress),
     ...upsert(dailyActivity !== null, paths.dailyActivity, projections.dailyActivity),
+    ...(await awardAchievements(reader, uid, events, now)),
   ];
 }

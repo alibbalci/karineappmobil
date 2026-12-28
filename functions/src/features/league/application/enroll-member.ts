@@ -1,3 +1,4 @@
+import type { AwardAchievements } from '../../../core/contract/achievement-events.js';
 import type { RankedMember } from '../../../core/contract/league-ranking.js';
 import { rankGroup } from '../../../core/contract/league-ranking.js';
 import type { LeagueGroup, LeagueMembership } from '../../../core/contract/league-records.js';
@@ -32,6 +33,11 @@ export interface LeagueServices {
   readonly store: LeagueStore;
   /** Asked again on every transaction attempt. */
   readonly clock: () => Date;
+}
+
+/** Only the closing promotes, so only it can earn something. */
+export interface ClosingServices extends LeagueServices {
+  readonly awardAchievements: AwardAchievements;
 }
 
 /** What is stored about one user in the current week. */
