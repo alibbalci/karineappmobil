@@ -17,14 +17,25 @@ final class PracticeHistoryItem {
   final DateTime finishedAt;
 }
 
-final class PracticeHistoryPage {
-  PracticeHistoryPage({
+final class PracticeHistory {
+  PracticeHistory({
     required List<PracticeHistoryItem> items,
     required this.nextCursor,
   }) : items = List.unmodifiable(items);
 
   final List<PracticeHistoryItem> items;
   final String? nextCursor;
+
+  PracticeHistory followedBy(PracticeHistory next) {
+    final known = {for (final item in items) item.summary.sessionId};
+    return PracticeHistory(
+      items: [
+        ...items,
+        ...next.items.where((item) => !known.contains(item.summary.sessionId)),
+      ],
+      nextCursor: next.nextCursor,
+    );
+  }
 }
 
 /// One recorded answer of a finished session.

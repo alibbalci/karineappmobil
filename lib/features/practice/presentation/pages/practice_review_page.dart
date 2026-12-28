@@ -4,9 +4,10 @@ import 'package:karine_app/features/practice/domain/entities/practice_review.dar
 import 'package:karine_app/features/practice/presentation/controllers/practice_review_controller.dart';
 import 'package:karine_app/features/practice/presentation/controllers/practice_session_controller.dart';
 import 'package:karine_app/features/practice/presentation/widgets/practice_feedback.dart';
-import 'package:karine_app/features/practice/presentation/widgets/practice_frame.dart';
 import 'package:karine_app/features/practice/presentation/widgets/question_view.dart';
 import 'package:karine_app/features/practice/presentation/widgets/review_loader.dart';
+import 'package:karine_app/shared/widgets/light_feedback.dart';
+import 'package:karine_app/shared/widgets/light_frame.dart';
 
 /// UI-PRACTICE-004: one recorded answer, without any way to change it.
 final class PracticeReviewPage extends StatelessWidget {
@@ -34,7 +35,7 @@ final class PracticeReviewPage extends StatelessWidget {
     sessionKey: sessionKey,
     onStillActive: onStillActive,
     onAccessLost: onAccessLost,
-    builder: (context, state, reload) => PracticeFrame(
+    builder: (context, state, reload) => LightFrame(
       title: 'Soru incelemesi',
       onBack: onBack,
       child: _content(state, reload),
@@ -46,8 +47,8 @@ final class PracticeReviewPage extends StatelessWidget {
     if (review == null) {
       final failure = state.failure;
       return failure == null || state.isStillActive
-          ? const PracticeSkeleton()
-          : PracticeMessage(
+          ? const LightSkeleton()
+          : LightMessage(
               text: practiceFailureText(failure),
               actionLabel: 'Tekrar dene',
               onAction: reload,
@@ -66,7 +67,7 @@ final class PracticeReviewPage extends StatelessWidget {
         lockedAnswer: answer.lockedAnswer,
       );
     }
-    return PracticeMessage(
+    return LightMessage(
       text:
           answer is WithdrawnAnswer ||
               summary.excludedIndexes.contains(questionIndex)

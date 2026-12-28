@@ -15,9 +15,11 @@ import 'package:karine_app/features/duel/presentation/controllers/ranked_queue_c
 import 'package:karine_app/features/home/presentation/controllers/home_controller.dart';
 import 'package:karine_app/features/league/presentation/controllers/league_controller.dart';
 import 'package:karine_app/features/league/presentation/controllers/league_history_controller.dart';
+import 'package:karine_app/features/practice/presentation/controllers/practice_history_controller.dart';
 import 'package:karine_app/features/practice/presentation/controllers/practice_review_controller.dart';
 import 'package:karine_app/features/practice/presentation/controllers/practice_session_controller.dart';
 import 'package:karine_app/features/practice/presentation/controllers/practice_setup_controller.dart';
+import 'package:karine_app/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:karine_app/shared/theme/karine_theme.dart';
 
 final class KarineApp extends ConsumerStatefulWidget {
@@ -104,6 +106,13 @@ final class _KarineAppState extends ConsumerState<KarineApp>
         ref.read(practiceSessionControllerProvider(sessionKey).notifier).load(),
       'ui-practice-003' || 'ui-practice-004' =>
         ref.read(practiceReviewControllerProvider(sessionKey).notifier).load(),
+      'ui-profile-001' =>
+        ref.read(profileControllerProvider.notifier).load(uid),
+      'ui-profile-002' || 'ui-profile-005' || 'ui-profile-006' =>
+        ref.read(profileControllerProvider.notifier).loadOverview(uid),
+      'ui-profile-003' =>
+        ref.read(practiceHistoryControllerProvider(uid).notifier).load(),
+      'ui-profile-004' => ref.read(duelLobby).loadHistory(),
       _ => Future<void>.value(),
     };
   }

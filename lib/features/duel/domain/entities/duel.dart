@@ -1,4 +1,5 @@
 import 'package:karine_app/core/config/league.dart';
+import 'package:karine_app/core/config/player_title.dart';
 import 'package:karine_app/features/duel/domain/entities/ranked_queue.dart';
 
 /// Only a ranked duel gives league points.
@@ -9,9 +10,6 @@ enum DuelStatus { pendingAcceptance, active, resolved, cancelled }
 enum InvitationDirection { incoming, outgoing }
 
 enum DuelProgress { notStarted, inProgress, completed }
-
-/// The earned titles, lowest first.
-enum PlayerTitle { trainee, lawyer, seniorLawyer, judge }
 
 enum DuelCancellation {
   inviteRejected,

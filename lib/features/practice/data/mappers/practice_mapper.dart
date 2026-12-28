@@ -84,7 +84,7 @@ SubmittedAnswer parseSubmittedAnswer(
   return answer;
 }
 
-PracticeHistoryPage parsePracticeHistory(Map<String, Object?> data) {
+PracticeHistory parsePracticeHistory(Map<String, Object?> data) {
   final fields = parseWireMap(data, PracticeWire.history);
   final items = [
     for (final value in _list(fields['items']))
@@ -96,7 +96,7 @@ PracticeHistoryPage parsePracticeHistory(Map<String, Object?> data) {
     nextCursor == null ||
         (items.isNotEmpty && nextCursor == items.last.summary.sessionId),
   );
-  return PracticeHistoryPage(items: items, nextCursor: nextCursor as String?);
+  return PracticeHistory(items: items, nextCursor: nextCursor as String?);
 }
 
 PracticeReview parsePracticeReview(

@@ -72,13 +72,14 @@ PracticeCounts countsOf(int correct, int wrong, int blank) =>
     PracticeCounts(correct: correct, wrong: wrong, blank: blank);
 
 PracticeSummary summaryOf({
+  String sessionId = practiceIdA,
   PracticeStatus status = PracticeStatus.active,
   int actualCount = 3,
   Set<int> excluded = const {},
   PracticeCounts? counts,
   CancellationReason? reason,
 }) => PracticeSummary(
-  sessionId: practiceIdA,
+  sessionId: sessionId,
   courseId: 'anayasa-hukuku',
   topicId: null,
   status: status,
@@ -119,18 +120,28 @@ SubmittedAnswer submittedOf(
   counts: counts ?? countsOf(1, 0, 0),
 );
 
+PracticeHistoryItem pastSessionOf(PracticeSummary summary, {int? percent}) =>
+    PracticeHistoryItem(
+      summary: summary,
+      accuracyPercent: percent,
+      createdAt: _t0,
+      finishedAt: _t0,
+    );
+
+PracticeHistory pastSessionsOf(
+  List<PracticeHistoryItem> items, {
+  String? cursor,
+}) => PracticeHistory(items: items, nextCursor: cursor);
+
 PracticeReview reviewOf({
   PracticeSummary? summary,
   int? percent = 33,
   List<ReviewedAnswer>? answers,
 }) => PracticeReview(
-  item: PracticeHistoryItem(
-    summary:
-        summary ??
+  item: pastSessionOf(
+    summary ??
         summaryOf(status: PracticeStatus.completed, counts: countsOf(1, 1, 1)),
-    accuracyPercent: percent,
-    createdAt: _t0,
-    finishedAt: _t0,
+    percent: percent,
   ),
   answers:
       answers ??
@@ -164,6 +175,9 @@ final class FakePracticeRepository implements PracticeRepository {
     endedOf(PracticeStatus.abandoned),
   );
   Result<PracticeReview> review = Success(reviewOf());
+
+  /// Used up one by one; the last entry stays.
+  List<Result<PracticeHistory>> histories = [Success(pastSessionsOf([]))];
   Completer<void>? gate;
 
   final List<String> calls = [];
@@ -225,9 +239,9 @@ final class FakePracticeRepository implements PracticeRepository {
   }) => _answer('abandon $sessionId $operationId', () => abandoned);
 
   @override
-  Future<Result<PracticeHistoryPage>> getHistory(String? cursor) => _answer(
+  Future<Result<PracticeHistory>> getHistory(String? cursor) => _answer(
     'history $cursor',
-    () => Success(PracticeHistoryPage(items: const [], nextCursor: null)),
+    () => histories.length > 1 ? histories.removeAt(0) : histories.single,
   );
 
   @override

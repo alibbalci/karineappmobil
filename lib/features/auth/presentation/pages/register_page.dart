@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:karine_app/core/config/person_name.dart';
 import 'package:karine_app/core/errors/app_error_code.dart';
 import 'package:karine_app/features/auth/domain/usecases/auth_validation.dart';
 import 'package:karine_app/features/auth/domain/usecases/resolve_access.dart';

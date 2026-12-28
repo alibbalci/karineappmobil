@@ -37,7 +37,7 @@ abstract interface class PracticeRepository {
     required String sessionId,
   });
 
-  Future<Result<PracticeHistoryPage>> getHistory(String? cursor);
+  Future<Result<PracticeHistory>> getHistory(String? cursor);
 
   Future<Result<PracticeReview>> getReview(String sessionId);
 }

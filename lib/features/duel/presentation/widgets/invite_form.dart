@@ -171,7 +171,7 @@ final class _Opponent extends StatelessWidget {
                 ),
                 DarkDetail(
                   '${opponent.leagueTier.fullName} · '
-                  '${playerTitleText(opponent.title)}',
+                  '${opponent.title.text}',
                 ),
               ],
             ),

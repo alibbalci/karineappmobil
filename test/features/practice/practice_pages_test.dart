@@ -15,9 +15,9 @@ import 'package:karine_app/features/practice/domain/entities/practice_session.da
 import 'package:karine_app/features/practice/presentation/pages/practice_session_page.dart';
 import 'package:karine_app/features/practice/presentation/pages/practice_setup_page.dart';
 import 'package:karine_app/features/practice/presentation/widgets/option_card.dart';
-import 'package:karine_app/features/practice/presentation/widgets/practice_feedback.dart';
 import 'package:karine_app/shared/theme/karine_colors.dart';
 import 'package:karine_app/shared/widgets/karine_bottom_nav.dart';
+import 'package:karine_app/shared/widgets/light_feedback.dart';
 
 import '../auth/auth_fakes.dart';
 import '../home/home_fakes.dart';
@@ -139,7 +139,7 @@ void main() {
         ..gate = Completer();
       await tester.tap(find.text('Tekrar dene'));
       await tester.pump();
-      expect(find.byType(PracticeSkeleton), findsOneWidget);
+      expect(find.byType(LightSkeleton), findsOneWidget);
       harness.practice.gate!.complete();
       await settle(tester);
       expect(find.text('Ders seç'), findsOneWidget);

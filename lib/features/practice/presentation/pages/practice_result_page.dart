@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 
 import 'package:karine_app/features/practice/presentation/controllers/practice_session_controller.dart';
 import 'package:karine_app/features/practice/presentation/widgets/practice_feedback.dart';
-import 'package:karine_app/features/practice/presentation/widgets/practice_frame.dart';
 import 'package:karine_app/features/practice/presentation/widgets/result_view.dart';
 import 'package:karine_app/features/practice/presentation/widgets/review_loader.dart';
+import 'package:karine_app/shared/widgets/light_feedback.dart';
+import 'package:karine_app/shared/widgets/light_frame.dart';
 
 /// UI-PRACTICE-003, for a session that has ended.
 final class PracticeResultPage extends StatelessWidget {
@@ -41,7 +42,7 @@ final class PracticeResultPage extends StatelessWidget {
     builder: (context, state, reload) {
       final review = state.review;
       final failure = state.failure;
-      return PracticeFrame(
+      return LightFrame(
         title: 'Oturum özeti',
         onBack: onHome,
         child: review != null
@@ -67,8 +68,8 @@ final class PracticeResultPage extends StatelessWidget {
                 ],
               )
             : failure == null || state.isStillActive
-            ? const PracticeSkeleton(blockHeights: [250, 24, 53, 53, 53])
-            : PracticeMessage(
+            ? const LightSkeleton(blockHeights: [250, 24, 53, 53, 53])
+            : LightMessage(
                 text: practiceFailureText(failure),
                 actionLabel: 'Tekrar dene',
                 onAction: reload,

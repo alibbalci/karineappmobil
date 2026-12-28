@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:karine_app/core/config/person_name.dart';
 import 'package:karine_app/features/auth/domain/entities/registration_input.dart';
 import 'package:karine_app/features/auth/domain/usecases/auth_validation.dart';
 

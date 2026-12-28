@@ -151,7 +151,7 @@ final class DuelRepositoryImpl implements DuelRepository {
   );
 
   @override
-  Future<Result<DuelHistoryPage>> getHistory(String? cursor) => _call(
+  Future<Result<DuelHistory>> getHistory(String? cursor) => _call(
     'getDuelHistory',
     {'cursor': cursor},
     (data, _) => parseDuelHistory(data),

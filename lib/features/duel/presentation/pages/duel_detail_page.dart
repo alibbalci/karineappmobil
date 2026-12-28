@@ -256,7 +256,7 @@ final class _Details extends StatelessWidget {
           ),
           DarkDetail(
             '${item.opponent.leagueTier.fullName} · '
-            '${playerTitleText(item.opponent.title)}',
+            '${item.opponent.title.text}',
             textAlign: TextAlign.center,
           ),
           const Padding(

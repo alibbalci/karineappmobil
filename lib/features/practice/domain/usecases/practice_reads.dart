@@ -29,7 +29,7 @@ final class GetPracticeHistory {
 
   final PracticeRepository _repository;
 
-  Future<Result<PracticeHistoryPage>> call({String? cursor}) =>
+  Future<Result<PracticeHistory>> call({String? cursor}) =>
       _repository.getHistory(cursor);
 }
 

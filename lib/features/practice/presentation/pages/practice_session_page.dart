@@ -7,8 +7,9 @@ import 'package:karine_app/core/errors/app_error_code.dart';
 import 'package:karine_app/features/practice/domain/entities/practice_session.dart';
 import 'package:karine_app/features/practice/presentation/controllers/practice_session_controller.dart';
 import 'package:karine_app/features/practice/presentation/widgets/practice_feedback.dart';
-import 'package:karine_app/features/practice/presentation/widgets/practice_frame.dart';
 import 'package:karine_app/features/practice/presentation/widgets/question_view.dart';
+import 'package:karine_app/shared/widgets/light_feedback.dart';
+import 'package:karine_app/shared/widgets/light_frame.dart';
 
 /// UI-PRACTICE-002. The router gives every [sessionKey] its own widget key.
 final class PracticeSessionPage extends ConsumerStatefulWidget {
@@ -107,7 +108,7 @@ final class _PracticeSessionPageState
     final state = ref.watch(provider);
     final session = state.session;
     final question = session?.question;
-    return PracticeFrame(
+    return LightFrame(
       title: 'Soru çöz',
       onBack: widget.onBack,
       scrollController: _scroll,
@@ -135,9 +136,9 @@ final class _PracticeSessionPageState
   Widget _placeholder(PracticeSessionState state) {
     final failure = state.failure;
     if (failure == null || state.isLoading) {
-      return const PracticeSkeleton();
+      return const LightSkeleton();
     }
-    return PracticeMessage(
+    return LightMessage(
       text: practiceFailureText(failure),
       actionLabel: failure.code == AppErrorCode.contentWithdrawn
           ? 'Yenile'
@@ -173,10 +174,10 @@ final class _Actions extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (failure != null) ...[
-          PracticeNotice(text: practiceFailureText(failure), isError: true),
+          LightNotice(text: practiceFailureText(failure), isError: true),
           const SizedBox(height: 10),
         ] else if (state.wasReplaced) ...[
-          const PracticeNotice(
+          const LightNotice(
             text:
                 'Oturum başka bir cihazda güncellendi. '
                 'Güncel oturum gösteriliyor.',
@@ -203,7 +204,7 @@ final class _Actions extends StatelessWidget {
           : null,
       icon: state.pending == null
           ? const Icon(Icons.lock_outline, size: 20)
-          : const PracticeSpinner(),
+          : const LightSpinner(),
       label: Text(
         state.pending == null ? 'Cevabı kilitle' : 'Cevap kaydediliyor…',
       ),
@@ -220,7 +221,7 @@ final class _Actions extends StatelessWidget {
     iconAlignment: IconAlignment.end,
     icon: state.pending == null
         ? const Icon(Icons.arrow_forward, size: 20)
-        : const PracticeSpinner(),
+        : const LightSpinner(),
     label: Text(session.isLastQuestion ? 'Sonucu gör' : 'İleri'),
   );
 }

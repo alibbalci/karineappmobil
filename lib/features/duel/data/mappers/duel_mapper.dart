@@ -1,4 +1,5 @@
 import 'package:karine_app/core/config/league.dart';
+import 'package:karine_app/core/config/player_title.dart';
 import 'package:karine_app/core/firebase/callable_envelope.dart';
 import 'package:karine_app/features/duel/data/models/duel_wire.dart';
 import 'package:karine_app/features/duel/domain/entities/duel.dart';
@@ -94,7 +95,7 @@ DuelOpponent parseDuelOpponent(Object? data) {
     userId: _text(fields['userId']),
     username: _text(fields['username']),
     leagueTier: LeagueTier.parse(fields['leagueTier']),
-    title: _known(DuelWire.titles, fields['title']),
+    title: PlayerTitle.parse(fields['title']),
   );
 }
 
@@ -250,7 +251,7 @@ DuelResult parseDuelResult(
   );
 }
 
-DuelHistoryPage parseDuelHistory(Map<String, Object?> data) {
+DuelHistory parseDuelHistory(Map<String, Object?> data) {
   final fields = parseWireMap(data, DuelWire.history);
   final items = [
     for (final value in _list(fields['items'])) _historyItem(value),
@@ -259,7 +260,7 @@ DuelHistoryPage parseDuelHistory(Map<String, Object?> data) {
   _require(items.length <= _maxPageSize);
   _requireDistinct(items.map((item) => item.duelId));
   _require(cursor == null || isWireUuid(cursor));
-  return DuelHistoryPage(items: items, nextCursor: cursor as String?);
+  return DuelHistory(items: items, nextCursor: cursor as String?);
 }
 
 List<ReviewedDuelAnswer> parseDuelReview(
@@ -294,7 +295,9 @@ DuelHistoryItem _historyItem(Object? value) {
   final isDeleted = _flag(opponent['isDeleted']);
   _optionalText(opponent['avatarPath']);
   final title = opponent['title'];
-  _require(title == null || DuelWire.titles.containsKey(title));
+  if (title != null) {
+    PlayerTitle.parse(title);
+  }
   for (final name in ['userId', 'username', 'title']) {
     _require((_optionalText(opponent[name]) == null) == isDeleted);
   }
