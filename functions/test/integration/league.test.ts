@@ -67,6 +67,8 @@ afterAll(async () => {
 });
 
 describe('membership', () => {
+  // The emulator lets the 18 requests for one group through one by one, which
+  // alone takes up to half a minute on a slow machine.
   it('places nine users at once in two groups, each exactly once', async () => {
     const clients: TestClient[] = [];
     for (let index = 1; index <= 9; index += 1) {
@@ -116,7 +118,7 @@ describe('membership', () => {
         groupSize: board?.groupSize,
       });
     }
-  });
+  }, 90_000);
 
   it('guards all three calls and never enrolls in maintenance', async () => {
     const calls = (client: TestClient) => [

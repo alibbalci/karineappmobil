@@ -306,6 +306,7 @@ describe('local scripts', () => {
   const run = async (script: string) =>
     (await promisify(execFile)('npm', ['run', '--silent', script], { env: process.env })).stdout;
 
+  // Starts four processes one after another.
   it('seeds the catalogue and gives older results their badge once', async () => {
     const client = await readyClient(1);
     const { uid } = client.user;
@@ -319,5 +320,5 @@ describe('local scripts', () => {
     expect((award?.['awardedAt'] as Timestamp).toMillis()).toBeLessThan(Date.now() - 2 * DAY_MS);
     expect(await run('backfill:achievements:local')).toContain('users 1, changed 0, failed 0');
     expect(await read(awardPath(uid, 'FIRST_FILE'))).toEqual(award);
-  });
+  }, 90_000);
 });
