@@ -276,6 +276,27 @@ void main() {
       expect(find.text('bora_test'), findsNothing);
     });
 
+    testWidgets('an immediate match is announced before its duel', (
+      tester,
+    ) async {
+      final matched = Success(queueOf(RankedQueueStatus.matched));
+      final harness = await _open(
+        tester,
+        '/duel?mode=ranked',
+        script: (duel) => duel
+          ..joined = [matched]
+          ..queues = [matched],
+      );
+      await _tap(tester, find.byType(DropdownButton<String>));
+      await tester.tap(find.text('Anayasa Hukuku').last);
+      await _settle(tester);
+      await _tap(tester, find.text('Rakip bul'));
+      expect(AppHarness.location(tester), '/duel/queue');
+      expect(find.text('Rakip bulundu'), findsOneWidget);
+      expect(find.text('Düelloya git'), findsOneWidget);
+      expect(harness.duel.count('open'), 0);
+    });
+
     testWidgets('refusals lead to the running duel or explain', (tester) async {
       final harness = await _open(
         tester,
@@ -377,7 +398,7 @@ void main() {
       ];
       await _tap(tester, find.text('Düelloya git'));
       expect(AppHarness.location(tester), _detail);
-      expect(find.textContaining('Lig düellosu'), findsWidgets);
+      expect(find.text('Lig düellosu'), findsOneWidget);
       expect(find.text('Daveti geri çek'), findsNothing);
       expect(harness.duel.count('open'), 0);
     });

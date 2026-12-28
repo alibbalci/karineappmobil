@@ -44,15 +44,12 @@ final class RankedForm extends ConsumerWidget {
     if (!context.mounted) {
       return;
     }
-    final state = ref.read(provider);
-    final failure = state.failure;
-    final duelId = failure == null
-        ? state.queue?.matchedDuelId
-        : failure.rankedDuelId;
-    if (duelId != null) {
+    final failure = ref.read(provider).failure;
+    if (failure?.rankedDuelId case final duelId?) {
       return onOpenDuel(duelId);
     }
     switch (failure?.code) {
+      // An immediate match is announced there too, like a later one.
       case null || AppErrorCode.queueAlreadyWaiting:
         onOpenQueue();
       case AppErrorCode.leagueMembershipPending:

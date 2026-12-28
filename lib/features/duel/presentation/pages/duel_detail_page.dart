@@ -236,16 +236,16 @@ final class _Details extends StatelessWidget {
         children: [
           const Center(child: Gavel(width: 132)),
           const SizedBox(height: 14),
-          Text(
-            item.isIncomingInvitation
-                ? 'Gelen tebligat'
-                : item.status == DuelStatus.pendingAcceptance
-                ? 'Davet kabul edilmeyi bekliyor'
-                : duelTypeText(item.type),
-            textAlign: TextAlign.center,
-            style: textTheme.labelMedium?.copyWith(color: KarineColors.peach),
-          ),
-          const SizedBox(height: 6),
+          if (item.status == DuelStatus.pendingAcceptance) ...[
+            Text(
+              item.isIncomingInvitation
+                  ? 'Gelen tebligat'
+                  : 'Davet kabul edilmeyi bekliyor',
+              textAlign: TextAlign.center,
+              style: textTheme.labelMedium?.copyWith(color: KarineColors.peach),
+            ),
+            const SizedBox(height: 6),
+          ],
           Semantics(
             header: true,
             child: Text(
