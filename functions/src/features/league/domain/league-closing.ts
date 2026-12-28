@@ -1,3 +1,4 @@
+import type { AchievementEvent } from '../../../core/contract/achievement-events.js';
 import type { PointEvent } from '../../../core/contract/league-points.js';
 import { toPointEvent } from '../../../core/contract/league-points.js';
 import type { RankedMember } from '../../../core/contract/league-ranking.js';
@@ -7,7 +8,7 @@ import type {
   LeagueMembership,
   LeagueTransition,
 } from '../../../core/contract/league-records.js';
-import { groupPath, membershipPath } from '../../../core/contract/league-records.js';
+import { groupPath, LEAGUE_TIERS, membershipPath } from '../../../core/contract/league-records.js';
 import type { DocumentWrite } from '../../../core/contract/operation-record.js';
 import type { StoredRecord } from '../../../core/contract/stored-record.js';
 import { requireThat } from '../../../core/contract/stored-record.js';
@@ -74,6 +75,25 @@ export function closingWrites(
       ];
     }),
   ];
+}
+
+/** Who really goes up with this closing, as an event for the awards. */
+export function promotionsOf(
+  { seasonId, leagueTier }: LeagueGroup,
+  ranked: readonly RankedMember[],
+): readonly { readonly userId: string; readonly event: AchievementEvent }[] {
+  return ranked.flatMap((member) => {
+    const { transition, nextTier } = transitionOf(leagueTier, ranked.length, member);
+    const value = LEAGUE_TIERS.indexOf(nextTier);
+    return transition === 'PROMOTED'
+      ? [
+          {
+            userId: member.userId,
+            event: { metric: 'LEAGUE_TIER', value, sourceEventId: seasonId } as const,
+          },
+        ]
+      : [];
+  });
 }
 
 const NOTICES = {

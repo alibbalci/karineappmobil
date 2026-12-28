@@ -5,6 +5,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 import type { ReadAccountHealth } from '../src/core/auth/account-health.js';
 import { assertLocalEnvironment, LOCAL_PROJECT_ID } from '../src/core/auth/local-environment.js';
 import { runPolling } from '../src/core/contract/polling-loop.js';
+import { awardAchievements } from '../src/features/achievements/application/award-achievements.js';
 import {
   readAccountHealth,
   readReadyAccount,
@@ -35,6 +36,7 @@ async function runWorker(isOnce: boolean): Promise<void> {
   const services = {
     store: createFirestoreDuelStore(getFirestore(app), accounts),
     clock,
+    awardAchievements,
     enrollMember: (uid: string) => enrollInternally(league, uid),
   };
   const stop = new AbortController();

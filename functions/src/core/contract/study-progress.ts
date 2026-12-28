@@ -101,6 +101,13 @@ export function nextStreak(
   };
 }
 
+/** The streak to show: it is over once a whole day passed without an answer. */
+export const visibleStreak = (
+  { currentStreak, lastActivityDayKey }: UserStatistics,
+  today: string,
+): number =>
+  lastActivityDayKey !== null && lastActivityDayKey >= previousDayKey(today) ? currentStreak : 0;
+
 /** One more non-blank answer of the day; `at` is stored as it is. */
 export function nextActivity(
   stored: StoredFields | null,

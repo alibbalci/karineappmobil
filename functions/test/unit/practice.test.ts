@@ -6,6 +6,7 @@ import { instantOf } from '../../src/core/contract/stored-record.js';
 import type { AppError } from '../../src/core/errors/app-error.js';
 import { ActivePracticeError } from '../../src/core/errors/app-error.js';
 import { key } from '../../src/core/keys/key.js';
+import { awardAchievements } from '../../src/features/achievements/application/award-achievements.js';
 import {
   abandonPracticeSession,
   advancePracticeQuestion,
@@ -51,6 +52,7 @@ import {
   range,
   SMALL,
 } from '../fixtures/practice.js';
+import { awardNoticePath, awardPath } from '../fixtures/profile.js';
 
 const UID = 'uid-a';
 const OTHER = 'uid-b';
@@ -100,6 +102,7 @@ class World {
       now: this.now,
       randomInt: this.randomInt,
       newSessionId: () => sessionUuid(++this.#sessions),
+      awardAchievements,
       reportEvent: (eventCode) => this.events.push(eventCode),
     };
   }
@@ -707,6 +710,48 @@ describe('statistics (PDD-04 5.3, 8, 15)', () => {
       practiceAnsweredCount: 6,
       duelAnsweredCount: 4,
     });
+  });
+
+  // TC-ACH-001, TC-ACH-002, TC-PROFILE-009
+  it('awards with the answer and the finished session, once each', async () => {
+    const world = new World();
+    world.change(`user_statistics/${UID}`, { distinctCorrectCount: 99 });
+    world.store.documents[`public_profiles/${UID}`] = { title: 'STAJYER' };
+    const session = await world.start(SMALL, 5);
+    const operation = world.nextOperation();
+    await world.submit(session, 'A', operation);
+    await world.submit(session, 'A', operation);
+    expect(world.read(`public_profiles/${UID}`)['title']).toBe('AVUKAT');
+    expect(world.read(awardPath(UID, 'LAW_SCHOLAR'))['badgeId']).toBe('LAW_SCHOLAR');
+    expect(world.read(awardNoticePath(UID, 'TITLE_EARNED', 'AVUKAT'))['type']).toBe('TITLE_EARNED');
+    expect(world.store.documents).not.toHaveProperty([awardPath(UID, 'FIRST_FILE')]);
+
+    let current = await world.advance(session.sessionId, 0);
+    await world.submit(current, null);
+    current = await world.advance(session.sessionId, 1);
+    await world.submit(current, 'B');
+    await world.advance(session.sessionId, 2);
+    expect(world.read(awardPath(UID, 'FIRST_FILE'))['sourceEventId']).toBe(session.sessionId);
+    expect(world.store.list('user_badges')).toHaveLength(2);
+    expect(world.store.list('notifications')).toHaveLength(3);
+  });
+
+  it('gives no badge for an abandoned session', async () => {
+    const world = new World();
+    const { sessionId } = await world.start(SMALL, 5);
+    await world.abandon(sessionId);
+    expect(world.store.list('user_badges')).toEqual([]);
+  });
+
+  it('gives the week badge with the seventh day, not for a blank answer', async () => {
+    const world = new World();
+    world.change(`user_statistics/${UID}`, { currentStreak: 6, lastActivityDayKey: '2026-01-14' });
+    const session = await world.start(SMALL, 5);
+    await world.submit(session, null);
+    expect(world.store.list('user_badges')).toEqual([]);
+    const next = await world.advance(session.sessionId, 0);
+    await world.submit(next, 'B');
+    expect(world.store.documents).toHaveProperty([awardPath(UID, 'CONSISTENT_LAWYER')]);
   });
 
   it('follows the Istanbul calendar for the streak', async () => {

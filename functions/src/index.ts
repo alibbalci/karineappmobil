@@ -6,9 +6,12 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions';
 
 import type { ReadAccountHealth } from './core/auth/account-health.js';
-import { verifyIdentity } from './core/auth/admin-identity-verifier.js';
+import { readOwnEmail, verifyIdentity } from './core/auth/admin-identity-verifier.js';
 import { assertLocalEnvironment } from './core/auth/local-environment.js';
 import type { CallableDependencies } from './core/contract/callable-boundary.js';
+import { awardAchievements } from './features/achievements/application/award-achievements.js';
+import { createFirestoreAchievementStore } from './features/achievements/data/firestore-achievement-store.js';
+import { buildAchievementCallables } from './features/achievements/presentation/achievement-callables.js';
 import {
   createFirestoreAccountStore,
   readAccountHealth,
@@ -23,6 +26,8 @@ import { createFirestoreLeagueStore } from './features/league/data/firestore-lea
 import { buildLeagueCallables } from './features/league/presentation/league-callables.js';
 import { createFirestorePracticeStore } from './features/practice/data/firestore-practice-store.js';
 import { buildPracticeCallables } from './features/practice/presentation/practice-callables.js';
+import { createFirestoreProfileStore } from './features/profile/data/firestore-profile-store.js';
+import { buildProfileCallables } from './features/profile/presentation/profile-callables.js';
 
 const adminApp = () => getApps()[0] ?? initializeApp();
 const now = () => new Date();
@@ -59,6 +64,7 @@ const practiceCallables = buildPracticeCallables({
   practiceStore: () => createFirestorePracticeStore(getFirestore(adminApp()), readReadyAccount),
   randomInt: (limit) => randomInt(limit),
   newSessionId: () => randomUUID(),
+  awardAchievements,
   reportEvent: (eventCode) => {
     logger.warn('integrity', { eventCode });
   },
@@ -69,6 +75,7 @@ const duelCallables = buildDuelCallables({
   duelStore: () => createFirestoreDuelStore(getFirestore(adminApp()), accountChecks),
   randomInt: (limit) => randomInt(limit),
   newDuelId: () => randomUUID(),
+  awardAchievements,
   reportEvent: (eventCode) => {
     logger.warn('integrity', { eventCode });
   },
@@ -77,6 +84,18 @@ const duelCallables = buildDuelCallables({
 const leagueCallables = buildLeagueCallables({
   ...callableDependencies,
   leagueStore: () => createFirestoreLeagueStore(getFirestore(adminApp()), accountChecks),
+});
+
+const profileCallables = buildProfileCallables({
+  ...callableDependencies,
+  profileStore: () => createFirestoreProfileStore(getFirestore(adminApp()), readReadyAccount),
+  readOwnEmail: (uid) => readOwnEmail(getAuth(adminApp()), uid),
+});
+
+const achievementCallables = buildAchievementCallables({
+  ...callableDependencies,
+  achievementStore: () =>
+    createFirestoreAchievementStore(getFirestore(adminApp()), readReadyAccount),
 });
 
 export const createUserProfile = authCallables.createUserProfile;
@@ -108,3 +127,6 @@ export const cancelRankedQueue = duelCallables.cancelRankedQueue;
 export const ensureLeagueMembership = leagueCallables.ensureLeagueMembership;
 export const getLeagueOverview = leagueCallables.getLeagueOverview;
 export const getLeagueHistory = leagueCallables.getLeagueHistory;
+export const getMyProfileOverview = profileCallables.getMyProfileOverview;
+export const updateMyProfile = profileCallables.updateMyProfile;
+export const getAchievementOverview = achievementCallables.getAchievementOverview;

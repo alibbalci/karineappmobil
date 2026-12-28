@@ -6,6 +6,7 @@ import type { ReadReadyAccount } from '../../../core/auth/ready-account.js';
 import { createCatalogReader } from '../../../core/contract/catalog-queries.js';
 import { createDocumentReader, toRecord } from '../../../core/contract/document-reader.js';
 import { applyWrites } from '../../../core/contract/document-writer.js';
+import { pointEventsOf } from '../../../core/contract/league-queries.js';
 import type { StoredRecord } from '../../../core/contract/stored-record.js';
 import { isText, requireValue } from '../../../core/contract/stored-record.js';
 import type { DuelReader, DuelStore } from '../application/duel-store.js';
@@ -121,6 +122,8 @@ function createReader(
           .orderBy('createdAt', 'desc')
           .orderBy(FieldPath.documentId(), 'desc'),
       ),
+    latestPointEvents: async (uid, limit) =>
+      (await transaction.get(pointEventsOf(database, uid).limit(limit))).docs.map(toRecord),
     // QRY-12
     waitingAfter: async (courseId, tier, previous, limit) => {
       const waiting = database

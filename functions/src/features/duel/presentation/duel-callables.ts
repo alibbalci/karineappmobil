@@ -43,7 +43,9 @@ import {
 } from './duel-requests.js';
 
 export interface DuelCallableDependencies
-  extends CallableDependencies, Pick<DuelContext, 'randomInt' | 'newDuelId' | 'reportEvent'> {
+  extends
+    CallableDependencies,
+    Pick<DuelContext, 'randomInt' | 'newDuelId' | 'awardAchievements' | 'reportEvent'> {
   /** Built on first use, after the environment check has passed. */
   readonly duelStore: () => DuelStore;
 }
@@ -51,7 +53,7 @@ export interface DuelCallableDependencies
 export function buildDuelCallables(dependencies: DuelCallableDependencies) {
   // App Check enforcement stays off until its own dev gate (PDD-06 10.1).
   const options = { region: 'us-central1', enforceAppCheck: false };
-  const { now: clock, randomInt, newDuelId, reportEvent } = dependencies;
+  const { now: clock, randomInt, newDuelId, awardAchievements, reportEvent } = dependencies;
 
   const callable = <TInput, TData>(
     functionName: string,
@@ -61,7 +63,15 @@ export function buildDuelCallables(dependencies: DuelCallableDependencies) {
     onCall(options, (request: CallableRequest<unknown>) =>
       runCallable(functionName, request, dependencies, (identity, data) => {
         const store = dependencies.duelStore();
-        const context = { store, identity, clock, randomInt, newDuelId, reportEvent };
+        const context = {
+          store,
+          identity,
+          clock,
+          randomInt,
+          newDuelId,
+          awardAchievements,
+          reportEvent,
+        };
         return useCase(context, () => parse(data));
       }),
     );

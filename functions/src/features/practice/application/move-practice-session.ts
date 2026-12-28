@@ -32,7 +32,7 @@ export function advancePracticeQuestion(
     { functionName: 'advancePracticeQuestion', maintenance: 'ALLOW_EXISTING' },
     parse,
     (scope, at) =>
-      move(scope, at, (session) => advance(session, scope.input.fromQuestionIndex, at)),
+      move(context, scope, at, (session) => advance(session, scope.input.fromQuestionIndex, at)),
     replay,
   );
 }
@@ -45,7 +45,7 @@ export function abandonPracticeSession(
     context,
     { functionName: 'abandonPracticeSession', maintenance: 'ALLOW_EXISTING' },
     parse,
-    (scope, at) => move(scope, at, (session) => abandon(session, at)),
+    (scope, at) => move(context, scope, at, (session) => abandon(session, at)),
     replay,
   );
 }
@@ -56,6 +56,7 @@ const replay = async (
 ): Promise<PracticeSessionData> => toSessionData(await readOwnSession(scope, sessionId));
 
 async function move(
+  context: PracticeContext,
   scope: PracticeScope<{ readonly sessionId: string }>,
   at: Instant,
   transition: (session: PracticeSession) => PracticeSession,
@@ -73,20 +74,25 @@ async function move(
         fields: { status, currentIndex, finishedAt, updatedAt: at },
       },
       ...(status === 'COMPLETED' || status === 'ABANDONED'
-        ? await finishWrites(scope, status, at)
+        ? await finishWrites(context, scope, status, at)
         : []),
     ],
     result: toSessionData(next),
   };
 }
 
-/** The pointer and the counter follow the terminal state exactly once. */
+/** Pointer, counter and award follow the terminal state exactly once. */
 async function finishWrites(
-  { reader, uid }: PracticeScope<unknown>,
+  { now, awardAchievements }: PracticeContext,
+  { reader, uid, input: { sessionId } }: PracticeScope<{ readonly sessionId: string }>,
   status: 'COMPLETED' | 'ABANDONED',
   at: Instant,
 ): Promise<readonly DocumentWrite[]> {
   const path = `user_statistics/${uid}`;
+  const events =
+    status === 'COMPLETED'
+      ? [{ metric: 'COMPLETED_PRACTICE', value: 1, sourceEventId: sessionId } as const]
+      : [];
   return [
     {
       kind: 'update',
@@ -98,5 +104,6 @@ async function finishWrites(
       path,
       fields: projectFinishedSession(await reader.document(path), status, at),
     },
+    ...(await awardAchievements(reader, uid, events, now)),
   ];
 }

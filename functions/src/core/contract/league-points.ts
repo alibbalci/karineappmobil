@@ -48,3 +48,9 @@ export function toPointEvent(eventId: string, fields: StoredFields | undefined):
   requireThat(eventId === pointEventIdOf(event.duelId, event.userId));
   return event;
 }
+
+/** Wins since the last other result; `events` are the newest first. */
+export function winStreakOf(events: readonly PointEvent[]): number {
+  const end = events.findIndex(({ outcome }) => outcome !== 'WIN');
+  return end < 0 ? events.length : end;
+}

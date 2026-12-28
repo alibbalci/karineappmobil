@@ -22,3 +22,16 @@ export async function verifyIdentity(auth: Auth, rawToken: string): Promise<Veri
     throw toIdentityError(error);
   }
 }
+
+/** The account's address, which only its owner may see (PDD-11 4.3). */
+export async function readOwnEmail(auth: Auth, uid: string): Promise<string> {
+  try {
+    const { email } = await auth.getUser(uid);
+    if (email === undefined) {
+      throw new AppError('SESSION_INVALID');
+    }
+    return email;
+  } catch (error) {
+    throw toIdentityError(error);
+  }
+}

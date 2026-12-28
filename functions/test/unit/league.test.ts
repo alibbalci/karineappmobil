@@ -8,6 +8,7 @@ import { instantOf } from '../../src/core/contract/stored-record.js';
 import type { AppError } from '../../src/core/errors/app-error.js';
 import { key } from '../../src/core/keys/key.js';
 import { seasonWeekAt } from '../../src/core/keys/season-week.js';
+import { awardAchievements } from '../../src/features/achievements/application/award-achievements.js';
 import { closeDueSeasons } from '../../src/features/league/application/close-seasons.js';
 import { enrollInternally } from '../../src/features/league/application/enroll-member.js';
 import type { LeagueContext } from '../../src/features/league/application/league-use-cases.js';
@@ -27,6 +28,7 @@ import type { Documents, Fields } from '../fixtures/home.js';
 import { appConfig, groupIdOf, membershipIdOf } from '../fixtures/home.js';
 import type { Score } from '../fixtures/league.js';
 import { MemoryLeagueStore, scoredWeek } from '../fixtures/league.js';
+import { awardNoticePath } from '../fixtures/profile.js';
 
 const DAY = 86_400_000;
 const WEEK = seasonWeekAt(T0);
@@ -110,7 +112,7 @@ class World {
   }
 
   close() {
-    return closeDueSeasons({ store: this.store, clock: () => this.now });
+    return closeDueSeasons({ store: this.store, clock: () => this.now, awardAchievements });
   }
 }
 
@@ -456,6 +458,28 @@ describe('weekly closing', () => {
     world.now = new Date(world.now.getTime() + 60_000);
     await world.close();
     expect(world.data.documents).toEqual(after);
+  });
+
+  // TC-ACH-013
+  it('gives the badge of YARGITAY only to who is really promoted there', async () => {
+    const world = new World(scoredWeek('ISTINAF', eight, stored(WEEK), AT));
+    for (const { uid } of eight) {
+      world.change(`public_profiles/${uid}`, { leagueTier: 'ISTINAF' });
+    }
+    world.now = WEEK.endsAt;
+    await world.close();
+    await world.close();
+    expect(world.data.list('user_badges').map(({ fields }) => fields)).toEqual(
+      [1, 2, 3].map((index) => ({
+        userId: uidOf(index),
+        badgeId: 'APPEAL_PATH',
+        awardedAt: instantOf(WEEK.endsAt),
+        sourceEventId: WEEK.seasonId,
+      })),
+    );
+    expect(world.data.documents).toHaveProperty([
+      awardNoticePath(uidOf(1), 'BADGE_EARNED', 'APPEAL_PATH'),
+    ]);
   });
 
   it('keeps everybody in a group of five (TC-LEAGUE-010, API-LEAGUE-TC-006)', async () => {

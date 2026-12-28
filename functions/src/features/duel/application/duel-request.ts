@@ -1,6 +1,7 @@
 import type { MaintenanceMode } from '../../../core/auth/client-access.js';
 import { assertClientAccess, isUnderMaintenance } from '../../../core/auth/client-access.js';
 import type { VerifiedIdentity } from '../../../core/auth/verified-identity.js';
+import type { AwardAchievements } from '../../../core/contract/achievement-events.js';
 import type { DocumentWrite, ResultMeta } from '../../../core/contract/operation-record.js';
 import {
   replayedResource,
@@ -18,6 +19,7 @@ export interface DuelServices {
   readonly store: DuelStore;
   /** Asked again on every transaction attempt (PDD-11 8.2). */
   readonly clock: () => Date;
+  readonly awardAchievements: AwardAchievements;
 }
 
 /** What one verified call works with. */

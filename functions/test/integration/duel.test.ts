@@ -6,6 +6,7 @@ import { Timestamp } from 'firebase-admin/firestore';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { key } from '../../src/core/keys/key.js';
+import { awardAchievements } from '../../src/features/achievements/application/award-achievements.js';
 import {
   readAccountHealth,
   readReadyAccount,
@@ -148,6 +149,7 @@ const services = {
     readAccountHealth: (...target) => readAccountHealth(adminAuth, ...target),
   }),
   clock: () => new Date(),
+  awardAchievements,
   // Friendly duels never need the league.
   enrollMember: () => Promise.reject(new Error('not expected')),
 };
@@ -395,7 +397,9 @@ describe('playing', () => {
       const eventId = key('notification-event', 'DUEL_RESULT', duelId);
       expect(await read(`notifications/${key('notification', user.uid, eventId)}`)).toBeDefined();
     }
-    expect(await count('notifications')).toBe(4);
+    // Two notices for each: the verdict and the badge for five of five.
+    expect(await count('user_badges')).toBe(2);
+    expect(await count('notifications')).toBe(6);
   });
 
   it('times a question out with the worker, twice and with the script', async () => {

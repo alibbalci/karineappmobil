@@ -6,8 +6,8 @@ import {
   toLeagueSeason,
 } from '../../../core/contract/league-records.js';
 import { requireThat } from '../../../core/contract/stored-record.js';
-import { assertPointsMatch, closingWrites } from '../domain/league-closing.js';
-import type { LeagueServices } from './enroll-member.js';
+import { assertPointsMatch, closingWrites, promotionsOf } from '../domain/league-closing.js';
+import type { ClosingServices, LeagueServices } from './enroll-member.js';
 import { readMembers } from './enroll-member.js';
 import type { LeagueReader } from './league-store.js';
 
@@ -25,7 +25,7 @@ export interface ClosingReport {
  * that contradicts its points stays open and keeps its season from closing;
  * the others go on. Whatever is left is taken by the next round.
  */
-export async function closeDueSeasons(services: LeagueServices): Promise<ClosingReport> {
+export async function closeDueSeasons(services: ClosingServices): Promise<ClosingReport> {
   const { store, clock } = services;
   const report = { closedSeasonCount: 0, closedGroupCount: 0, failedCount: 0 };
   let left = BATCH_LIMIT;
@@ -75,7 +75,7 @@ function startClosing({ store, clock }: LeagueServices, seasonId: string): Promi
 }
 
 function closeGroup(
-  { store, clock }: LeagueServices,
+  { store, clock, awardAchievements }: ClosingServices,
   seasonId: string,
   groupId: string,
 ): Promise<void> {
@@ -101,8 +101,14 @@ function closeGroup(
       'public_profiles',
       members.map(({ userId }) => userId),
     );
-    const writes = closingWrites(group, ranked, (uid) => profiles.has(uid), clock());
-    return { writes, result: undefined };
+    const now = clock();
+    const awards = await Promise.all(
+      promotionsOf(group, ranked)
+        .filter(({ userId }) => profiles.has(userId))
+        .map(({ userId, event }) => awardAchievements(reader, userId, [event], now)),
+    );
+    const writes = closingWrites(group, ranked, (uid) => profiles.has(uid), now);
+    return { writes: [...writes, ...awards.flat()], result: undefined };
   });
 }
 

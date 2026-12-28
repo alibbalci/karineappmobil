@@ -1,6 +1,7 @@
 import type { MaintenanceMode } from '../../../core/auth/client-access.js';
 import { assertClientAccess } from '../../../core/auth/client-access.js';
 import type { VerifiedIdentity } from '../../../core/auth/verified-identity.js';
+import type { AwardAchievements } from '../../../core/contract/achievement-events.js';
 import type { DocumentWrite } from '../../../core/contract/operation-record.js';
 import {
   replayedResource,
@@ -20,6 +21,7 @@ export interface PracticeContext {
   readonly now: Date;
   readonly randomInt: RandomInt;
   readonly newSessionId: () => string;
+  readonly awardAchievements: AwardAchievements;
   /** Reports a fixed event code, never any content. */
   readonly reportEvent: (eventCode: 'PRACTICE_CANDIDATE_INVALID') => void;
 }
