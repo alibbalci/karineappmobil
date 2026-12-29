@@ -2,7 +2,7 @@ import { studyEvents } from '../../../core/contract/achievement-events.js';
 import { isActiveCourse, readCoursePool } from '../../../core/contract/course-pool.js';
 import type { DocumentWrite } from '../../../core/contract/operation-record.js';
 import type { OptionKey } from '../../../core/contract/question-content.js';
-import type { Instant } from '../../../core/contract/stored-record.js';
+import type { Instant, StoredFields } from '../../../core/contract/stored-record.js';
 import { dayKeyAt } from '../../../core/keys/day-key.js';
 import type { PracticeAnswer } from '../domain/practice-answer.js';
 import type { SubmitAnswerData } from '../domain/practice-data.js';
@@ -128,7 +128,7 @@ async function projectionWrites(
     projections.userStatistics,
     answerIdOf(sessionId, questionIndex),
   );
-  const upsert = (exists: boolean, path: string, fields: DocumentWrite['fields'] | null) =>
+  const upsert = (exists: boolean, path: string, fields: StoredFields | null) =>
     fields === null ? [] : [{ kind: exists ? 'update' : 'create', path, fields } as const];
   return [
     ...upsert(true, paths.userStatistics, projections.userStatistics),

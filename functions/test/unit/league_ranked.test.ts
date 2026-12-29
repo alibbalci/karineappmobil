@@ -793,7 +793,9 @@ describe('ranked verdict', () => {
     expect(world.points()).toHaveLength(0);
     expect(world.membership(A)).toMatchObject({ lp: 0, correctCount: 0 });
     expect(world.ranked(A)).toEqual(zero);
-    expect(world.notices(D)).toContain('Düello iptal edildi');
+    expect(world.notices(A)).toContain('Düello iptal edildi');
+    // A suspension gives no result notice; the opponent sees the fixed state.
+    expect(world.notices(D)).not.toContain('Düello iptal edildi');
     expect(world.read(`users/${A}`)['activeRankedDuelId']).toBeNull();
     // The study day of a locked answer stays.
     expect(world.read(`user_statistics/${A}`)['currentStreak']).toBe(1);

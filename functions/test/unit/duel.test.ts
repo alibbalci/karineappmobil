@@ -1042,7 +1042,8 @@ describe('outside events', () => {
     }
     expect(await world.sync(A, duelId)).toMatchObject({ duelStatus: 'CANCELLED' });
     expect(await world.result(A, duelId)).toMatchObject({ cancellationReason: reason });
-    expect(world.notices(A)).toContain('DUEL_RESULT');
+    // A suspension gives no result notice; the opponent sees the fixed state.
+    expect(world.notices(A).includes('DUEL_RESULT')).toBe(health === 'DELETED');
     expect(world.notices(B)).not.toContain('DUEL_RESULT');
   });
 

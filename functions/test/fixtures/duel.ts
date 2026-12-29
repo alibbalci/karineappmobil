@@ -139,7 +139,7 @@ function toStored(value: unknown): unknown {
  * domain has to reject what Firestore would have filtered out.
  */
 export class MemoryDuelStore implements DuelStore {
-  readonly documents: Documents;
+  documents: Documents;
   /** Accounts that are not ACTIVE. */
   readonly healths = new Map<string, AccountHealth>();
 
@@ -166,7 +166,16 @@ export class MemoryDuelStore implements DuelStore {
     if (writes.some(({ kind, path }) => (kind === 'create') === path in this.documents)) {
       throw new AppError('INTERNAL_ERROR');
     }
-    for (const { path, fields } of writes) {
+    for (const write of writes) {
+      const { path } = write;
+      if (write.kind === 'delete') {
+        // Paths of a test store are plain data, never a prototype name.
+        this.documents = Object.fromEntries(
+          Object.entries(this.documents).filter(([other]) => other !== path),
+        );
+        continue;
+      }
+      const { fields } = write;
       this.documents[path] = { ...this.documents[path], ...(toStored(fields) as Fields) };
     }
   }

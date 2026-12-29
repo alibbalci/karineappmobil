@@ -731,23 +731,36 @@ Minimum sürüm kontrolünde platformun monoton artan tam sayı build numarası 
 | createdBy | string | Evet | Yetkili APP_ADMIN UID |
 | createdAt | timestamp | Evet | Oluşturma zamanı |
 | updatedAt | timestamp | Evet | Son değişiklik |
-| publishedAt | timestamp veya null | Evet | Yayın zamanı |
+| publishedAt | timestamp veya null | Evet | Yayın zamanı; ilk değer değişmez |
+| distributionStatus | string enum veya null | Evet | Taslakta null; yayında PENDING, dağıtım bitince COMPLETED, dağıtım sürerken iptalde CANCELLED |
+| distributionCursor | string veya null | Evet | Son işlenen kullanıcı UID'si; yalnız çalışan yazar, hiçbir yanıtta dönmez |
+| cancelledAt | timestamp veya null | Evet | İptal zamanı |
 
-İlk sürüm için duyurular tüm uygun aktif ve doğrulanmış kullanıcılara yayınlanır; özel premium hedeflemesi veya kişiselleştirilmiş kampanya yoktur. Duyuru yayınlama web admin tarafından yapılır. Yayın olayı alıcı başına tek APP_ANNOUNCEMENT bildirimi oluşturur; tekrar çalışan dağıtım aynı kaydı çoğaltmaz. DRAFT mobilde gösterilmez. Yayın sonrası metin değişikliği, iptal, alıcı kümesinin dondurulması ve batch dağıtım sözleşmesi ayrıca kesinleşir.
+İlk sürüm için duyurular tüm uygun aktif ve doğrulanmış kullanıcılara yayınlanır; özel premium hedeflemesi veya kişiselleştirilmiş kampanya yoktur. Duyuru yayınlama web admin tarafından yapılır. Yayın olayı alıcı başına tek APP_ANNOUNCEMENT bildirimi oluşturur; tekrar çalışan dağıtım aynı kaydı çoğaltmaz. DRAFT mobilde gösterilmez. Belge kimliği backend'in ürettiği UUID v4'tür. Yayın sonrası metin değişikliği yoktur; iptal, alıcı kümesi ve sayfalı dağıtım [PDD-11 12.5](11-api-contracts.md)'te kesindir (ADMIN-API-001).
 
 ### 10.6. `admin_audit_logs/{logId}` — yönetici işlem denetimi
 
 | Alan | Firestore tipi | Zorunlu | Önerilen kural |
 |---|---|---|---|
 | actorUserId | string | Evet | Doğrulanmış yetkili yönetici UID |
-| actionCode | string enum | Evet | SUSPEND_USER, RESTORE_USER, REVIEW_REPORT, UPDATE_APP_CONFIG, PUBLISH_ANNOUNCEMENT, CANCEL_ANNOUNCEMENT |
-| targetType | string enum | Evet | USER, CONTENT_REPORT, APP_CONFIG, ANNOUNCEMENT |
+| actionCode | string enum | Evet | SUSPEND_USER, RESTORE_USER, UPDATE_APP_CONFIG, CREATE_ANNOUNCEMENT, PUBLISH_ANNOUNCEMENT, CANCEL_ANNOUNCEMENT; REVIEW_REPORT henüz uygulanmadı |
+| targetType | string enum | Evet | USER, APP_CONFIG, ANNOUNCEMENT; CONTENT_REPORT henüz uygulanmadı |
 | targetId | string | Evet | İşlem yapılan kayıt kimliği |
 | operationId | string | Evet | Güvenilir tekilleştirme anahtarı |
 | changes | map | Evet | İzinli ve hassas olmayan değişiklik özeti; anahtar, token, parola veya ham kişisel veri yok |
 | performedAt | timestamp | Evet | Güvenilir işlem zamanı |
 
-Yönetici denetim kaydı, ilgili başarılı yetkili mutasyonla aynı atomik işlem içinde veya güvenilir idempotent olay mekanizmasıyla oluşturulur. Mobil standart kullanıcı erişemez. Web admin istemcisi kaydı doğrudan değiştiremez veya silemez. Kesin denetim okuma rolü, saklama ve hesap silme politikaları sonraki sözleşmede belirlenir.
+Yönetici denetim kaydı, ilgili başarılı yetkili mutasyonla aynı atomik işlem içinde veya güvenilir idempotent olay mekanizmasıyla oluşturulur. Mobil standart kullanıcı erişemez. Web admin istemcisi kaydı doğrudan değiştiremez veya silemez. Saklama ve hesap silme politikaları sonraki sözleşmede belirlenir.
+
+Belge kimliği `key("admin-audit", actorUserId, operationId)`; kayıt mutasyonla aynı transaction'da bir kez oluşur, reddedilen istek kayıt bırakmaz. `changes` alanları işlem başına kesindir (ADMIN-API-001) ve hem yazarken hem okurken denetlenir; listede olmayan alan taşıyan kayıt hiç gösterilmez:
+
+| actionCode | targetType / targetId | changes |
+|---|---|---|
+| SUSPEND_USER, RESTORE_USER | USER / uid | {previousStatus, nextStatus, reason} |
+| UPDATE_APP_CONFIG | APP_CONFIG / mobile | {previous, next}; her biri {androidMinBuild, iosMinBuild, maintenanceEnabled, maintenanceMessage, configVersion} |
+| CREATE_ANNOUNCEMENT | ANNOUNCEMENT / announcementId | {nextStatus: DRAFT}; başlık ve metin yazılmaz |
+| PUBLISH_ANNOUNCEMENT | ANNOUNCEMENT / announcementId | {previousStatus, nextStatus} |
+| CANCEL_ANNOUNCEMENT | ANNOUNCEMENT / announcementId | {previousStatus, nextStatus, reason} |
 
 ### 10.7. İlişkiler ve yetki
 
@@ -780,7 +793,7 @@ Doküman kimliği PDD-04 key algoritmasıyla key("api-operation", actorUserId, o
 | contractVersion | integer | İsteğin sözleşme sürümü |
 | payloadHash | string | 64 küçük harf hex SHA-256, kanonik anlamlı payload özeti |
 | status | string enum | PENDING, SUCCEEDED, FAILED |
-| resourceType | string veya null | PRACTICE_SESSION, DUEL, PROFILE, AVATAR vb. izinli sabit kod |
+| resourceType | string veya null | PRACTICE_SESSION, DUEL, PROFILE, AVATAR, USER, APP_CONFIG, ANNOUNCEMENT vb. izinli sabit kod |
 | resourceId | string veya null | İlgili kaynak kimliği |
 | resultMeta | map | Endpointin izinli sınırlı sonuç özeti; parola, token, cevap anahtarı, raw kişisel veri saklanmaz |
 | errorCode | string veya null | Terminal güvenli appCode; retry edilebilir taşıma hatası terminal başarısızlık sayılmaz |
@@ -789,6 +802,8 @@ Doküman kimliği PDD-04 key algoritmasıyla key("api-operation", actorUserId, o
 | completedAt | timestamp veya null | Terminal işlem zamanı |
 
 PayloadHash girdisi endpoint, contractVersion ve alan adlarına göre artan sırada sıralanmış normalize edilmiş payload'ın kanonik UTF-8 JSON gösteriminden üretilir; iç nesne anahtarları da sıralanır, array sırası korunur. İzin listesi ve tip doğrulaması hash hesaplamadan önce tamamlanır. operationId ve client sürüm meta bilgisi iş payload'ı değildir. Kanonik kök nesne, recursive UTF-16 anahtar sıralaması, JSON primitive gösterimi ve SHA-256 test vektörleri [PDD-10 v1.0](10-coding-standards.md) Bölüm 4.4.2'de kesinleştirilmiştir. Gerçek yardımcı implementasyonu ve testleri ilgili uygulama görevinde yazılır.
+
+Yönetim işlemlerinde (ADMIN-API-001) askıya alma PENDING açılır ve onu yalnız çalışan SUCCEEDED yapar; diğer yönetim işlemleri SUCCEEDED yazılır. `resultMeta`, askı ve geri açmada {nextStatus}, ayar değişikliğinde o isteğin oluşturduğu beş ayar alanıdır; duyuru işlemlerinde boştur.
 
 #### İşlem kuralları
 
@@ -1137,7 +1152,7 @@ Gösterim: `=` eşitlik, `AC` array-contains, `ASC/DESC` sıralama yönü, ID do
 | QRY-24 | ai_requests | status=PENDING, expiresAt<=now; expiresAt ASC, ID ASC | Backend; süresi dolmuş rezervasyon temizliği |
 | QRY-25 | announcements | status=seçilen durum; createdAt DESC, ID DESC | Yetkili yönetim |
 | QRY-26 | admin_audit_logs | targetType=tip, targetId=id; performedAt DESC, ID DESC | Yetkili yönetim; hedefe ilişkin işlem geçmişi |
-| QRY-27 | users | status=ACTIVE; ID ASC | Backend; duyuru dağıtımı, Auth doğrulama ayrıca yapılır |
+| QRY-27 | users | ID ASC, sayfa en fazla 25 | Backend; duyuru dağıtımı. Durum, rol ve tarih sayfada süzülür, böylece konum işareti hesap durumundan bağımsız ilerler; Auth doğrulama ayrıca yapılır |
 | QRY-28 | users | status=DELETING; ID ASC | Backend; silinmekte olan profillerin mutabakatı; eksik profil için account_deletions kullanılır |
 | QRY-29 | duel_participants | userId=uid; duelId ASC, ID ASC | Backend; hesap silme sırasında ilgili düelloları bulma |
 | QRY-30 | content_reports | reporterUserId=uid; ID ASC | Backend; hesap silme sırasında rapor temizliği |
@@ -1155,6 +1170,14 @@ Gösterim: `=` eşitlik, `AC` array-contains, `ASC/DESC` sıralama yönü, ID do
 | QRY-42 | ai_explanations | questionVersionId=id; ID ASC | Backend; geri çekilmiş sürüm için cache invalidation |
 | QRY-43 | practice_answers | userId=uid; questionId=id; excludedAt=null; result=CORRECT; lockedAt DESC, ID DESC | Backend; geçerli farklı doğru dayanağı kontrolü |
 | QRY-44 | practice_answers | userId=uid; questionId=id; excludedAt=null; result IN CORRECT/WRONG; lockedAt DESC, ID DESC | Backend; son geçerli bireysel nonblank cevap zamanını yeniden bulma |
+| QRY-45 | users | isteğe bağlı status=seçilen durum; createdAt DESC, ID DESC | Yetkili yönetim; kullanıcı listesi |
+| QRY-46 | practice_sessions | userId=uid, status=ACTIVE | Backend; askıda açık oturumun iptali |
+| QRY-47 | announcements | createdAt DESC, ID DESC | Yetkili yönetim; bütün durumlar |
+| QRY-48 | admin_audit_logs | isteğe bağlı targetType=tip; performedAt DESC, ID DESC | Yetkili yönetim; hedef kimliği olmadan geçmiş |
+| QRY-49 | api_operations | functionName=adminSetUserStatus, status=PENDING; createdAt ASC, ID ASC | Backend; bitmemiş askılar |
+| QRY-50 | announcements | status=PUBLISHED, distributionStatus=PENDING; createdAt ASC, ID ASC | Backend; bitmemiş dağıtımlar |
+
+QRY-25, 26, 45, 48, 49 ve 50'nin bileşik indeksleri `firestore.indexes.json` dosyasındadır. Emülatör eksik indeksi hata saymaz; indekslerin buluta dağıtımı NOT RUN.
 
 Hesap silme job taramasında account_deletions kullanılır; PDD-07 4.2: lease 120 sn, işçi 90 sn, en fazla 100 doküman yazım/silme batch; phase/lease sorgusu ve fiziksel index worker promptunda sabitlenir.
 

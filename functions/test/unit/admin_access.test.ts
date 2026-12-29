@@ -7,7 +7,7 @@ import { parseEnvelope } from '../../src/core/contract/callable-contract.js';
 import { instantOf } from '../../src/core/contract/stored-record.js';
 import type { StoredFields } from '../../src/core/contract/stored-record.js';
 import { AppError } from '../../src/core/errors/app-error.js';
-import type { AdminStore } from '../../src/features/auth/application/admin-store.js';
+import type { ConfigStore } from '../../src/features/auth/application/get-admin-mobile-config.js';
 import { getAdminMobileConfig } from '../../src/features/auth/application/get-admin-mobile-config.js';
 import { initialAdminDocuments } from '../../src/features/auth/domain/admin-creation.js';
 import type { AdminRecords } from '../../src/features/auth/domain/admin-state.js';
@@ -168,7 +168,7 @@ describe('adminGetMobileConfig', () => {
 
   function run(config: StoredFields | null, refuse?: AppError) {
     const steps: string[] = [];
-    const store: AdminStore = {
+    const store: ConfigStore = {
       read: (work) =>
         work({
           readyAdmin: ({ uid }): Promise<ReadyAdmin> => {

@@ -182,12 +182,14 @@ export class MemoryPracticeStore implements PracticeStore {
 
   write: PracticeStore['write'] = async (now, work) => {
     const { writes, result } = await work(this.#reader(), instantOf(now));
-    for (const { kind, path, fields } of writes) {
+    for (const write of writes) {
+      const { kind, path } = write;
       const stored = this.documents[path];
-      if ((kind === 'create') !== (stored === undefined)) {
+      // Practice work never deletes anything.
+      if (kind === 'delete' || (kind === 'create') !== (stored === undefined)) {
         throw new AppError('INTERNAL_ERROR');
       }
-      this.documents[path] = { ...stored, ...fields };
+      this.documents[path] = { ...stored, ...write.fields };
     }
     return result;
   };
@@ -214,6 +216,12 @@ export class MemoryPracticeStore implements PracticeStore {
       activeCourses: () => all('courses'),
       activeTopics: () => all('topics'),
       publishedQuestions: () => all('questions'),
+      activeSessions: (uid, limit) =>
+        Promise.resolve(
+          this.list('practice_sessions')
+            .filter(({ fields }) => fields['userId'] === uid && fields['status'] === 'ACTIVE')
+            .slice(0, limit),
+        ),
       sessionsAfter: (uid, previous, limit) => {
         const own = this.list('practice_sessions')
           .filter(({ fields }) => fields['userId'] === uid)

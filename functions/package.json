@@ -21,7 +21,8 @@
     "seed:home:local": "tsc -p tsconfig.test.json --noEmit false --outDir node_modules/.cache/seed-home-local && node node_modules/.cache/seed-home-local/scripts/seed_home_local.js",
     "backfill:achievements:local": "tsc -p tsconfig.test.json --noEmit false --outDir node_modules/.cache/backfill-achievements-local && node node_modules/.cache/backfill-achievements-local/scripts/backfill_achievements_local.js",
     "worker:duel:local": "tsc -p tsconfig.test.json --noEmit false --outDir node_modules/.cache/worker-duel-local && node node_modules/.cache/worker-duel-local/scripts/duel_worker_local.js",
-    "worker:league:local": "tsc -p tsconfig.test.json --noEmit false --outDir node_modules/.cache/worker-league-local && node node_modules/.cache/worker-league-local/scripts/league_worker_local.js"
+    "worker:league:local": "tsc -p tsconfig.test.json --noEmit false --outDir node_modules/.cache/worker-league-local && node node_modules/.cache/worker-league-local/scripts/league_worker_local.js",
+    "worker:admin:local": "tsc -p tsconfig.test.json --noEmit false --outDir node_modules/.cache/worker-admin-local && node node_modules/.cache/worker-admin-local/src/features/auth/presentation/admin-worker-local.js"
   },
   "dependencies": {
     "firebase-admin": "14.7.0",
