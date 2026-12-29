@@ -58,6 +58,10 @@ export function noticesOf(
   if (after.cancellationReason === 'INVITE_REJECTED') {
     return toSender(after, 'DUEL_INVITE_REJECTED');
   }
+  // The lobby and the result page show the fixed state; it is no result.
+  if (after.cancellationReason === 'ACCOUNT_SUSPENDED') {
+    return [];
+  }
   // Whoever withdrew the invitation needs no notice about it.
   const receivers = after.participantIds.filter(
     (uid) =>

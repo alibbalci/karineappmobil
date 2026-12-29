@@ -15,6 +15,8 @@ export interface PracticeReader extends CatalogReader {
     previous: StoredRecord | null,
     limit: number,
   ): Promise<readonly StoredRecord[]>;
+  /** Unfinished sessions of the user; there should never be more than one. */
+  activeSessions(uid: string, limit: number): Promise<readonly StoredRecord[]>;
 }
 
 export interface Mutation<TResult> {

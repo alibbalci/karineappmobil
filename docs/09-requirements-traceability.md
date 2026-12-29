@@ -77,7 +77,7 @@ Ekran ve aday test sayısı: **26 bağımsız fonksiyonel ekran, 183 benzersiz U
 |---|---|---:|---|
 | Rol/provisioning, FR-AUTH, FR-SYSTEM | SEC-ROLE-TC-001–010 | 10 | Yerel kapsam: [ADMIN-API-AUTH-001](#admin-api-auth-001--yönetici-yetkisi-ve-yerel-provisioning); TC-007 NOT RUN |
 | Auth, FR-AUTH | SEC-AUTH-TC-001–015 | 15 | DRAFT / NOT RUN |
-| Askı/restore, FR-SYSTEM, FR-PRACTICE, FR-DUEL | SEC-LIFE-TC-001–014 | 14 | DRAFT / NOT RUN |
+| Askı/restore, FR-SYSTEM, FR-PRACTICE, FR-DUEL | SEC-LIFE-TC-001–014 | 14 | Yerel kapsam: [ADMIN-API-001](#admin-api-001--yönetim-işlemleri); TC-011 NOT RUN |
 | Hesap silme, FR-AUTH, FR-PROFILE, FR-DUEL | SEC-DELETE-TC-001–015 | 15 | DRAFT / NOT RUN |
 | Rules; tüm korumalı modüller | SEC-RULES-TC-001–018 | 18 | DRAFT / NOT RUN |
 | Avatar, FR-PROFILE-010 | SEC-STORAGE-TC-001–017 | 17 | DRAFT / NOT RUN |
@@ -395,3 +395,24 @@ Aşağıdakiler bu görevle kapanmaz:
 - Flutter ve cihaz testleri kapsam gereği çalıştırılmadı; mobil istemci değişmedi.
 
 Test edilen SHA, komutlar, exit code, sayılar, coverage ve CI bağlantısı görev PR'ının açıklamasındadır.
+
+## ADMIN-API-001 — Yönetim işlemleri
+
+[Görev promptu](prompts/admin/02-admin-management-api.md) v1.0, proje sahibinin 29 Aralık 2026 tarihli yürütme talimatıyla `feature/admin-api` branch'inde uygulandı. Bütün kanıt yerel `demo-karine-test` emülatörlerine ve sentetik veriye aittir.
+
+| İlgili test ID | Test dosyası | Kapsam |
+|---|---|---|
+| API-ADMIN-TC-003–005/008–013/015; SEC-LIFE-TC-001–003/009/012 | `functions/test/unit/admin_management.test.ts` | Kesin payload, Unicode metin sınırları, cursor bağı, eşit zamanlı sayfalama, kişisel alanların gizlenmesi, durum ve sürüm çakışması, tekrar, audit alan listesi |
+| API-ADMIN-TC-011; SEC-LIFE-TC-006/007/010 | `functions/test/unit/admin_worker.test.ts` | Sınırlı ve süreli çalışan, eski askının etkisizliği, hatadan sonra devam, dağıtım konumu, iptal ve 90 gün sınırı |
+| API-ADMIN-TC-001/003–005/008–013; SEC-LIFE-TC-001/002/004/006–009/012/013 | `functions/test/integration/admin_management.test.ts` | Gerçek SDK, Auth, Firestore ve Functions: on çağrının dört yetkisiz çağırana kapalılığı, 24 kullanıcılı liste, askı–telafi–geri açma–yeni giriş, eşzamanlı istek ve çalışan, ayar ve bakım, iki gerçek alıcıya sayfa sınırını aşan duyuru, denetim kaydı |
+| SEC-ROLE-TC-006 | `functions/test/rules/admin.rules.test.ts` | users, audit, duyuru ve ayar belgelerine doğrudan yazma reddi; kurallar değişmedi |
+
+Aşağıdakiler bu görevle kapanmaz:
+
+- API-ADMIN-TC-006/007 (içerik raporu) ve yayımlanmış içerik listesi henüz uygulanmadı.
+- SEC-LIFE-TC-011 (çevrimdışı cihaz) NOT RUN. TC-014'ün sınır saniyeleri mevcut oturum testlerindedir.
+- Bulut zamanlayıcısı, indekslerin buluta dağıtımı, App Check, FCM ve gerçek Firebase projesi NOT RUN.
+- Admin Web ekranları ayrı repoda sonraki görevdir (ADMIN-UI-001).
+- Flutter ve cihaz testleri kapsam gereği çalıştırılmadı; mobil istemci değişmedi.
+
+Test edilen SHA, sayılar, coverage ve CI bağlantısı görev PR'ının açıklamasındadır.

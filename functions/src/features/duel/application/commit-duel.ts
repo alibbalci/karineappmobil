@@ -1,4 +1,6 @@
 import type { AccountHealth } from '../../../core/auth/account-health.js';
+import type { Suspension } from '../../../core/auth/suspension.js';
+import { isStillSuspended } from '../../../core/auth/suspension.js';
 import type { AchievementEvent } from '../../../core/contract/achievement-events.js';
 import { studyEvents } from '../../../core/contract/achievement-events.js';
 import { toPointEvent, winStreakOf } from '../../../core/contract/league-points.js';
@@ -9,7 +11,7 @@ import { nextActivity } from '../../../core/contract/study-progress.js';
 import { AppError } from '../../../core/errors/app-error.js';
 import { dayKeyAt } from '../../../core/keys/day-key.js';
 import type { DuelBoard, DuelSeat } from '../domain/duel-board.js';
-import { awaitsVerdict, giveVerdict, recipientOf, settle } from '../domain/duel-board.js';
+import { awaitsVerdict, cancel, giveVerdict, recipientOf, settle } from '../domain/duel-board.js';
 import { outcomeOf, progressGain, statisticsGain } from '../domain/duel-gains.js';
 import { noticesOf, notificationWrite } from '../domain/duel-notification.js';
 import { pointWrites } from '../domain/duel-points.js';
@@ -112,6 +114,35 @@ export function settleDuel(services: DuelServices, duelId: string): Promise<read
       writes: await writesOf(services, reader, before, decision, healthOf, now),
       respond: () => waiting,
     };
+  });
+}
+
+/**
+ * Cancels one open duel of a suspended user, whatever time would have decided.
+ * Gives false once the suspension is not the current one any more.
+ */
+export function cancelSuspendedDuel(
+  services: DuelServices,
+  duelId: string,
+  suspension: Suspension,
+): Promise<boolean> {
+  const { uid } = suspension;
+  return services.store.write(async (reader) => {
+    const user = await reader.document(`users/${uid}`);
+    if (!isStillSuspended(user, suspension)) {
+      return { writes: [], respond: () => false };
+    }
+    const fields = await reader.document(duelPath(duelId));
+    const duel = fields === null ? null : toDuel(duelId, fields);
+    if (duel === null || isTerminal(duel) || !duel.participantIds.includes(uid)) {
+      return { writes: [], respond: () => true };
+    }
+    const before = await readBoard(reader, duel);
+    const now = services.clock();
+    const board = cancel(before, 'ACCOUNT_SUSPENDED', now);
+    const decision = { board, memberships: null };
+    const writes = await writesOf(services, reader, before, decision, new Map(), now);
+    return { writes, respond: () => true };
   });
 }
 

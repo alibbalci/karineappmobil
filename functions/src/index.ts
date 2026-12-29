@@ -6,7 +6,11 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions';
 
 import type { ReadAccountHealth } from './core/auth/account-health.js';
-import { readOwnEmail, verifyIdentity } from './core/auth/admin-identity-verifier.js';
+import {
+  readAuthRecords,
+  readOwnEmail,
+  verifyIdentity,
+} from './core/auth/admin-identity-verifier.js';
 import { assertLocalEnvironment } from './core/auth/local-environment.js';
 import type { CallableDependencies } from './core/contract/callable-boundary.js';
 import { awardAchievements } from './features/achievements/application/award-achievements.js';
@@ -63,6 +67,8 @@ const authCallables = buildAuthCallables({
 const adminCallables = buildAdminCallables({
   ...callableDependencies,
   adminStore: () => createFirestoreAdminStore(getFirestore(adminApp())),
+  readAuthRecords: (uids) => readAuthRecords(getAuth(adminApp()), uids),
+  newAnnouncementId: () => randomUUID(),
 });
 
 const homeCallables = buildHomeCallables({
@@ -119,7 +125,16 @@ const notificationCallables = buildNotificationCallables({
 
 export const createUserProfile = authCallables.createUserProfile;
 export const getSessionState = authCallables.getSessionState;
+export const adminGetUsers = adminCallables.adminGetUsers;
+export const adminGetUser = adminCallables.adminGetUser;
+export const adminSetUserStatus = adminCallables.adminSetUserStatus;
 export const adminGetMobileConfig = adminCallables.adminGetMobileConfig;
+export const adminUpdateMobileConfig = adminCallables.adminUpdateMobileConfig;
+export const adminGetAnnouncements = adminCallables.adminGetAnnouncements;
+export const adminCreateAnnouncement = adminCallables.adminCreateAnnouncement;
+export const adminPublishAnnouncement = adminCallables.adminPublishAnnouncement;
+export const adminCancelAnnouncement = adminCallables.adminCancelAnnouncement;
+export const adminGetAuditLogs = adminCallables.adminGetAuditLogs;
 export const getHomeOverview = homeCallables.getHomeOverview;
 export const getPracticeCatalog = practiceCallables.getPracticeCatalog;
 export const startPracticeSession = practiceCallables.startPracticeSession;

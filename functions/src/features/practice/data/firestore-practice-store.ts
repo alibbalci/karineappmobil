@@ -44,6 +44,15 @@ function createReader(
           .orderBy('displayOrder')
           .orderBy(FieldPath.documentId()),
       ),
+    // QRY-46
+    activeSessions: async (uid, limit) => {
+      const active = database
+        .collection('practice_sessions')
+        .where('userId', '==', uid)
+        .where('status', '==', 'ACTIVE')
+        .limit(limit);
+      return (await transaction.get(active)).docs.map(toRecord);
+    },
     // QRY-04
     sessionsAfter: async (uid, previous, limit) => {
       const own = database

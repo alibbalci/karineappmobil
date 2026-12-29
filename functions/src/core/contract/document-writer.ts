@@ -8,11 +8,17 @@ export function applyWrites(
   transaction: Transaction,
   writes: readonly DocumentWrite[],
 ): void {
-  for (const { kind, path, fields } of writes) {
-    if (kind === 'create') {
-      transaction.create(database.doc(path), fields);
-    } else {
-      transaction.update(database.doc(path), fields);
+  for (const write of writes) {
+    const document = database.doc(write.path);
+    switch (write.kind) {
+      case 'create':
+        transaction.create(document, write.fields);
+        break;
+      case 'update':
+        transaction.update(document, write.fields);
+        break;
+      case 'delete':
+        transaction.delete(document);
     }
   }
 }

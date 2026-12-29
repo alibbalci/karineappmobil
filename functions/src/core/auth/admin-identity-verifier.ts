@@ -35,3 +35,32 @@ export async function readOwnEmail(auth: Auth, uid: string): Promise<string> {
     throw toIdentityError(error);
   }
 }
+
+/** What the backend itself needs from an Auth account. */
+export interface AuthRecord {
+  readonly email: string | null;
+  readonly emailVerified: boolean;
+  readonly disabled: boolean;
+}
+
+/** Up to 100 accounts; one that does not exist has no entry. */
+export async function readAuthRecords(
+  auth: Auth,
+  uids: readonly string[],
+): Promise<ReadonlyMap<string, AuthRecord>> {
+  if (uids.length === 0) {
+    return new Map();
+  }
+  try {
+    const { users } = await auth.getUsers(uids.map((uid) => ({ uid })));
+    return new Map(
+      users.map(({ uid, email, emailVerified, disabled }) => [
+        uid,
+        { email: email ?? null, emailVerified, disabled },
+      ]),
+    );
+  } catch {
+    // Missing accounts are no error here, so whatever failed may pass.
+    throw new AppError('TEMPORARILY_UNAVAILABLE');
+  }
+}

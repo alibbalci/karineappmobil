@@ -225,6 +225,15 @@ Kaynak: PDD-04 Bölüm 3, 10.6, 13, 17; PDD-11 Bölüm 12.2–12.3, 11.6, 6.8, 8
 - İşlem tam temizlenene kadar restore reddedilir (önerilen INVALID_STATE; panel "Askıya alma işlemi tamamlanıyor"); worker hata alırsa askı etkisi geri alınmaz, kontrollü yeniden deneme/operatör incelemesiyle devam eder. Pending durum ve hata güvenli admin durum bilgisiyle gösterilir. Tamamlanınca işlem SUCCEEDED. Kabul edilen online erişim kapanışı ile temizliğin tamamlanması UI'da ayrılır; eski API başarı sözleşmesinin ek pending/terminal durum alanı onay sonrası uyumlaştırılır.
 - Restore işlemi yalnız mevcut başarılı askı kapanışı, eşleşen beklenen durum ve ACTIVE yetkili admin ile; yeni minAuthTimeSec, ACTIVE durum, yeni operation ref/audit/işlem sonucu aynı transaction. Daha önce kabul edilmiş eski askı işi farklı accountStatusOperationId veya durum nedeniyle no-op olur. Kullanıcı geçmişi/aktif oturum işaretçileri keyfi canlandırılmaz. Güvenilir aktarım, retry, backoff ve gözlemleme ayrıntıları uygulama promptundan önce kesinleştirilir.
 
+#### Uygulanan yaşam döngüsü (ADMIN-API-001)
+
+1. `adminSetUserStatus` askıyı tek transaction'da kabul eder: `SUSPENDED`, yeni `minAuthTimeSec`, `accountStatusOperationId`, PENDING işlem ve audit. Erişim bu commit ile kapanır; çalışan beklenmez.
+2. Yönetim çalışanı her adımda hesabın hâlâ `SUSPENDED` ve aynı işlem anahtarında olduğunu transaction içinde denetler. Açık bireysel testi, bekleyen ve aktif düelloları, bekleyen lig aramasını iptal eder; o kullanıcının cihaz bağlarını kapatır. Rakibin işaretçisi de aynı transaction'da temizlenir. Sayaç, LP, unvan, rozet ve kesinleşmiş sonuç değişmez; yeni kazanım veya sonuç bildirimi üretilmez, rakip iptali düello ekranında görür.
+3. İşlem yalnız açık hiçbir kaynak kalmadığını gösteren son transaction'da SUCCEEDED olur. Hata PENDING bırakır ve sonraki tur devam eder. İşaretçi ile kaynak uyuşmuyorsa onarılmaz, PENDING kalır ve hata sayısında görünür.
+4. Geri açma yalnız SUCCEEDED sonrasında olur; öncesinde `INVALID_STATE`. Geri açma eşiği yeniden yükseltir: yenilenmiş eski oturum `SESSION_INVALID` alır, yeni şifreli giriş açılır. İptal edilen hiçbir çalışma canlanmaz.
+
+Çalışan bugün yalnız yerel komuttur (`worker:admin:local`). Bulutta zamanlanmış karşılığı yoktur; kurulana kadar canlı ortamda askılar PENDING kalır ve geri açılamaz.
+
 ### 4.5. Taslak kabul testleri
 
 | Kimlik | Senaryo | Beklenen |
@@ -244,7 +253,7 @@ Kaynak: PDD-04 Bölüm 3, 10.6, 13, 17; PDD-11 Bölüm 12.2–12.3, 11.6, 6.8, 8
 | SEC-LIFE-TC-013 | Restore sonrası eski terminal düello/test davetini yeniden açma | Reddedilir; eski terminal durum değişmez. |
 | SEC-LIFE-TC-014 | minAuthTimeSec eşiğinden 1 saniye önce/eşit/sonra auth_time; eksik alan | Önce/eksik ret; eşit/sonra diğer şartlarla izin. |
 
-Bu bölümün testleri çalıştırılmadı. Onay sonrası şema, API, ilgili modül/UI dokümanları ve traceability ile tutarlılık aynı branch içinde sağlanacaktır.
+Yerel kanıtı bulunan testler [PDD-09](09-requirements-traceability.md)'da listelenir; TC-011 (çevrimdışı cihaz) çalıştırılmadı. Onay sonrası şema, API, ilgili modül/UI dokümanları ve traceability ile tutarlılık aynı branch içinde sağlanacaktır.
 
 ## 5. Hesap silme ve kişisel verilerin kaldırılması — ONAYLANDI
 

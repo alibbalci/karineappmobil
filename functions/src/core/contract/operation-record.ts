@@ -3,20 +3,31 @@ import { key } from '../keys/key.js';
 import type { JsonObject } from '../keys/payload-hash.js';
 import { payloadHash } from '../keys/payload-hash.js';
 import { CONTRACT_VERSION } from './callable-contract.js';
-import type { StoredFields } from './stored-record.js';
-import { inconsistent, isFields, isText, requireThat, requireValue } from './stored-record.js';
+import type { Instant, StoredFields } from './stored-record.js';
+import {
+  inconsistent,
+  isFields,
+  isInstant,
+  isText,
+  requireThat,
+  requireValue,
+} from './stored-record.js';
 
-export interface DocumentWrite {
-  readonly kind: 'create' | 'update';
-  readonly path: string;
-  readonly fields: StoredFields;
-}
+export type DocumentWrite =
+  | {
+      readonly kind: 'create' | 'update';
+      readonly path: string;
+      readonly fields: StoredFields;
+    }
+  | { readonly kind: 'delete'; readonly path: string };
 
 /** Small safe values that describe what the operation did. */
-export type ResultMeta = Readonly<Record<string, number | string>>;
+export type ResultMeta = Readonly<Record<string, number | string | boolean | null>>;
 
 /** One logical mutation of one user (PDD-04 10.8). */
 export interface RequestedOperation {
+  /** The document ID in `api_operations`. */
+  readonly recordId: string;
   readonly path: string;
   readonly uid: string;
   readonly operationId: string;
@@ -36,8 +47,10 @@ export function requestedOperation(
   if (operationId === null) {
     throw new AppError('INVALID_INPUT');
   }
+  const recordId = key('api-operation', uid, operationId);
   return {
-    path: `api_operations/${key('api-operation', uid, operationId)}`,
+    recordId,
+    path: `api_operations/${recordId}`,
     uid,
     operationId,
     identity: {
@@ -68,6 +81,31 @@ function assertSameOperation({ uid, identity }: RequestedOperation, stored: Stor
     throw new AppError('OPERATION_ID_REUSED');
   }
   requireThat(stored['actorUserId'] === uid);
+}
+
+/** What is known about an operation that was accepted before. */
+export interface AcceptedOperation {
+  /** False while internal work that belongs to it goes on. */
+  readonly isDone: boolean;
+  readonly resourceId: string;
+  readonly meta: StoredFields;
+  /** The moment of the first acceptance. */
+  readonly at: Instant;
+}
+
+/** Like `replayedResource`, with all that rebuilds the first answer. */
+export function acceptedOperation(
+  operation: RequestedOperation,
+  stored: StoredFields | null,
+): AcceptedOperation | null {
+  const progress = storedProgress(operation, stored);
+  return stored === null || progress === null
+    ? null
+    : {
+        ...progress,
+        resourceId: requireValue(stored['resourceId'], isText),
+        at: requireValue(stored['createdAt'], isInstant),
+      };
 }
 
 /** How far an operation got that needs several transactions. */
@@ -113,26 +151,44 @@ export function progressedOperation(
     return { kind: 'update', path: operation.path, fields: change };
   }
   const resource = { type: 'NOTIFICATION', id: null, meta } as const;
-  const { path, fields } = succeededOperation(operation, resource, at);
-  return { kind: 'create', path, fields: { ...fields, ...change } };
+  return newOperation(operation, resource, isDone, at);
+}
+
+export interface OperationResource {
+  readonly type:
+    | 'PRACTICE_SESSION'
+    | 'DUEL'
+    | 'RANKED_REQUEST'
+    | 'LEAGUE_MEMBERSHIP'
+    | 'PROFILE'
+    | 'NOTIFICATION'
+    | 'USER'
+    | 'APP_CONFIG'
+    | 'ANNOUNCEMENT';
+  /** Null when the operation is about many records. */
+  readonly id: string | null;
+  /** Fixed safe values only; never an answer or its key. */
+  readonly meta: ResultMeta;
 }
 
 /** The finished record; `at` is stored as it is. */
-export function succeededOperation(
+export const succeededOperation = (
+  operation: RequestedOperation,
+  resource: OperationResource,
+  at: unknown,
+): DocumentWrite => newOperation(operation, resource, true, at);
+
+/** An accepted operation whose internal work a worker still has to finish. */
+export const pendingOperation = (
+  operation: RequestedOperation,
+  resource: OperationResource,
+  at: unknown,
+): DocumentWrite => newOperation(operation, resource, false, at);
+
+function newOperation(
   { path, uid, operationId, identity }: RequestedOperation,
-  resource: {
-    readonly type:
-      | 'PRACTICE_SESSION'
-      | 'DUEL'
-      | 'RANKED_REQUEST'
-      | 'LEAGUE_MEMBERSHIP'
-      | 'PROFILE'
-      | 'NOTIFICATION';
-    /** Null when the operation is about many records. */
-    readonly id: string | null;
-    /** Fixed safe values only; never an answer or its key. */
-    readonly meta: ResultMeta;
-  },
+  resource: OperationResource,
+  isDone: boolean,
   at: unknown,
 ): DocumentWrite {
   return {
@@ -142,14 +198,14 @@ export function succeededOperation(
       actorUserId: uid,
       operationId,
       ...identity,
-      status: 'SUCCEEDED',
+      status: isDone ? 'SUCCEEDED' : 'PENDING',
       resourceType: resource.type,
       resourceId: resource.id,
       resultMeta: resource.meta,
       errorCode: null,
       createdAt: at,
       updatedAt: at,
-      completedAt: at,
+      completedAt: isDone ? at : null,
     },
   };
 }

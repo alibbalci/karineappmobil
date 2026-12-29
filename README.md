@@ -82,13 +82,22 @@ Yukarıdaki iki hazırlık komutundan sonra iki hesap gerekir. Bunlar iki ayrı 
 
 ### Yerel çalışan
 
-Yerelde tek bir çalışan yeterlidir. 15 saniyede bir biten haftaları kapatır, süresi dolan soruları, davetleri, düelloları ve aramaları sonuçlandırır, bekleyen lig kararlarını verir, bekleyenleri eşleştirir ve bitişine bir saatten az kalan düelloları henüz tamamlamamış oyunculara tek bir hatırlatma bildirimi yazar. `-- --once` ile bir kez çalışıp çıkar. Bulutta zamanlanmış bir görev henüz yoktur.
+Mobil uygulama için tek bir çalışan yeterlidir. 15 saniyede bir biten haftaları kapatır, süresi dolan soruları, davetleri, düelloları ve aramaları sonuçlandırır, bekleyen lig kararlarını verir, bekleyenleri eşleştirir ve bitişine bir saatten az kalan düelloları henüz tamamlamamış oyunculara tek bir hatırlatma bildirimi yazar. `-- --once` ile bir kez çalışıp çıkar. Bulutta zamanlanmış bir görev henüz yoktur.
 
 ```sh
 GCLOUD_PROJECT=demo-karine-test \
 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 \
 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 \
 npm --prefix functions run worker:league:local
+```
+
+Yönetim işlemlerinin arka plan işini ayrı bir çalışan yapar: askıya alınan kullanıcının açık çalışmalarını kapatır ve yayımlanan duyuruları kullanıcılara dağıtır. O çalışmadan askı "sürüyor" görünür ve hesap geri açılamaz, duyuru da kimseye ulaşmaz. Ortam değişkenleri aynıdır; `-- --once` ile bir kez çalışıp çıkar.
+
+```sh
+GCLOUD_PROJECT=demo-karine-test \
+FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 \
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 \
+npm --prefix functions run worker:admin:local
 ```
 
 `worker:duel:local` yalnız düello sürelerini kapatan ve hatırlatma yazan eski çalışandır; ikisi birlikte de çalışabilir, ama gerekmez.
@@ -108,7 +117,7 @@ Logo SVG'leri `docs/design-reference/` kaynaklarıyla, Inter ve Playfair Display
 
 ### Yerel yönetici hesabı
 
-Admin Web'in çağıracağı ilk yönetim fonksiyonu `adminGetMobileConfig`, yalnız `APP_ADMIN` rolündeki doğrulanmış hesaba yanıt verir (ADMIN-API-AUTH-001). Uygulamada yönetici kaydı yoktur; yapay yönetici hesabı emülatörler açıkken şu komutla oluşturulur:
+Admin Web'in çağırdığı yönetim fonksiyonları (kullanıcılar, mobil ayarlar, duyurular, denetim kaydı) yalnız `APP_ADMIN` rolündeki doğrulanmış hesaba yanıt verir (ADMIN-API-AUTH-001, ADMIN-API-001; sözleşme [PDD-11 12.2](docs/11-api-contracts.md)). Uygulamada yönetici kaydı yoktur; yapay yönetici hesabı emülatörler açıkken şu komutla oluşturulur:
 
 ```sh
 GCLOUD_PROJECT=demo-karine-test \

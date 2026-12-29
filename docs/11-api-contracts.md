@@ -1458,7 +1458,7 @@ Bildirim kimliği key("notification", userId, eventId). eventId sunucu tarafınd
 - Kaynak olay güvenilir asıl iş işleminin gerçekleşmiş sonucudur. Sadece istemcinin ekran açması, FCM alması veya aynı backend eventinin yeniden gelmesi yeni kayıt oluşturmaz. İlk oluşturma readAt=null; mevcut bildirimi yeniden işleme readAt ve createdAt'i sıfırlamaz.
 - createdAt = kaynak olayın güvenilir tarihi; expiresAt = createdAt + 90 × 24 saat. expiresAt <= now olan kayıt hiçbir DTO veya sayaçta yer almaz; geç gelen eski olay için 90 gün yeniden başlamaz. Fiziksel silme/TTL zamanlaması görünürlük kontrolünün yerine geçmez.
 - Hatırlatma işçisi yalnız kabul edilmiş/matched aktif ve geçerli ortak deadline bulunan düelloda, deadline−1 saat <= now < deadline aralığında, her katılımcının COMPLETED olmadığını kontrol eder. Tam olarak bir saat önce işlem yapılamazsa aynı aralıkta geç telafi yapılabilir; deadline sonrası hatırlatma yoktur. Uygunluk ve bildirim oluşturma güvenilir transaction ile kontrol edilir. Sonraki tamamlanma ile yolda olan push'un geri alınabilmesi garanti edilmez.
-- Terminal CANCELLED bildiriminde skor ya da yeni mağlubiyet yazılmaz. Hesap silme/askıya alma kaynaklı güvenlik kısıtlamaları alıcı kontrolünde uygulanır; özel kullanıcı verisi push'a kopyalanmaz.
+- Terminal CANCELLED bildiriminde skor ya da yeni mağlubiyet yazılmaz. `ACCOUNT_SUSPENDED` iptalinde kimseye DUEL_RESULT oluşturulmaz (ADMIN-API-001); rakip durumu lobide ve düello ekranında görür. Hesap silme/askıya alma kaynaklı güvenlik kısıtlamaları alıcı kontrolünde uygulanır; özel kullanıcı verisi push'a kopyalanmaz.
 - Oluşturma, dağıtım ve FCM taşıma ayrı başarı durumlarıdır. FCM hata verdi diye kesinleşmiş düello veya Firestore bildirimi geri alınmaz. Olay kaydı tekilleştirme tam bir kez fiziksel push teslimi garantisi vermez.
 
 ### 11.3. Bildirim okuma ve yönlendirme DTO'ları
@@ -1623,7 +1623,7 @@ PDD-01, PDD-02, PDD-03 ve PDD-04 doğrultusunda iki ayrı yönetim alanı bulunu
 
 İlk sürümde APP_ADMIN tek, ayrı yetkilendirilmiş web rolüdür. FREE ve gelecekte PREMIUM üyelik planı rol değildir. Öneri ilk admin güvenilir kurulum işlemi ile oluşturulur, standart kayıt veya web formunda APP_ADMIN seçilemez; açık e-posta/şifre girişini takip eden Firebase kimlik doğrulama ve mevcut ACTIVE users.role=APP_ADMIN sunucu kontrolü şarttır. Kimlik doğrulanmış e-posta zorunluluğu, iptal edilmiş oturum kontrolü ve en az ayrıcalık geçerlidir. App Check ve admin yetki provisioning yöntemi PDD-06'da kesinleşir. Kullanıcı rolü değişikliğini istemciden kabul eden endpoint yoktur. Rolün mobilde değil ayrı webde bulunmasının ödevde çoklu rol şartına uygunluğu hocayla doğrulanmalıdır.
 
-### 12.2. Admin Web callable envanteri (önerilen)
+### 12.2. Admin Web callable envanteri
 
 Tüm çağrılar Bölüm 2 ortak zarfı; role=APP_ADMIN, ACTIVE, doğrulanmış Auth. Mobil USER çağrısında ROLE_NOT_ALLOWED; WEB platform beyanı tek başına yetki değildir. Mutasyon için operationId ve admin_audit_logs iş işlemi ile atomik/idempotent oluşturulur. İstemci Firestore'a doğrudan yazmaz.
 
@@ -1644,11 +1644,13 @@ Tüm çağrılar Bölüm 2 ortak zarfı; role=APP_ADMIN, ACTIVE, doğrulanmış 
 | adminCancelAnnouncement | Mutation | {announcementId, reason} |
 | adminGetAuditLogs | Read | {targetType, targetId, cursor} |
 
-Listelerde cursor null veya opak string; 20 kayıt, sıralama createdAt DESC ve ID DESC (audit için performedAt DESC, içerik için ID ASC), filtre+aktör ile bağlanmış. Mevcut PDD-04 indeks planında yeni admin kullanıcı/filtre ve yayın sayfalama sorgularının fiziksel indeksleri henüz yoktur; onay sonrası indeks ve sorgu planına eklenir. Ham Auth, Firestore veya sağlayıcı yanıtı UI'ya geçirilmez.
+ADMIN-API-001 sonrasında `adminGetContentReports`, `adminGetContentReport`, `adminReviewContentReport` ve `adminGetPublishedContent` **henüz uygulanmadı**; çağrılamazlar. Diğer on satır uygulanmıştır.
+
+Listelerde cursor null veya opak string; 20 kayıt, sıralama createdAt DESC ve ID DESC (audit için performedAt DESC, içerik için ID ASC), filtre+aktör ile bağlanmış. Ham Auth, Firestore veya sağlayıcı yanıtı UI'ya geçirilmez.
 
 #### WEB zarfı ve adminGetMobileConfig (ADMIN-API-AUTH-001, uygulandı)
 
-Envanterden yalnız `adminGetMobileConfig` uygulandı; diğer satırlar hâlâ tasarımdır. Yönetim çağrıları mobil zarftan yalnız `client` değerinde ayrılır ve iki zarf birbirinin yerine kabul edilmez:
+Yönetim çağrıları mobil zarftan yalnız `client` değerinde ayrılır ve iki zarf birbirinin yerine kabul edilmez:
 
 ```json
 {
@@ -1666,11 +1668,70 @@ Envanterden yalnız `adminGetMobileConfig` uygulandı; diğer satırlar hâlâ t
 - Bakım ve minimum sürüm bu okumayı engellemez. Ayar belgesi eksik veya bozuksa `TEMPORARILY_UNAVAILABLE` döner, değer varsayılmaz.
 - Admin Web, giriş sonrası yetkiyi bu çağrının başarısıyla anlar; sonraki her yönetim callable'ı aynı kontrolü yeniden yapar.
 
+#### Ortak davranış (ADMIN-API-001, uygulandı)
+
+| Fonksiyon | `data` |
+|---|---|
+| adminGetUsers | {items: UserDTO[], nextCursor} |
+| adminGetUser | UserDTO |
+| adminSetUserStatus | {userId, status, updatedAt, transitionStatus} |
+| adminGetMobileConfig, adminUpdateMobileConfig | {androidMinBuild, iosMinBuild, maintenanceEnabled, maintenanceMessage, configVersion, updatedAt} |
+| adminGetAnnouncements | {items: AnnouncementDTO[], nextCursor} |
+| adminCreateAnnouncement | {announcementId, status, createdAt, publishedAt} |
+| adminPublishAnnouncement | {announcementId, status, publishedAt, distributionStatus} |
+| adminCancelAnnouncement | {announcementId, status, updatedAt} |
+| adminGetAuditLogs | {items: AuditDTO[], nextCursor} |
+
+- UserDTO: {userId, username, firstName, lastName, email, role, membershipPlan, status, createdAt, updatedAt, transitionStatus}. AnnouncementDTO: {announcementId, title, body, status, audience, createdAt, updatedAt, publishedAt, distributionStatus}. AuditDTO: {logId, actorUserId, actionCode, targetType, targetId, operationId, changes, performedAt}; `changes` [PDD-04 10.6](04-database-design.md) tablosudur. Bütün zamanlar UTC ISO metnidir.
+- Hata önceliği: kimlik ve yönetici kontrolü, zarf, payload, tekrar, hedef, durum. Mutasyonda yönetici kontrolü aynı transaction'da okunur.
+- `OPERATION_CONFLICT` (taşıma kodu `aborted`): kayıt, ekranın gösterdiğinden farklıdır; istemci yeniden okur. `INVALID_STATE`: geçiş bu durumda yoktur. `ACCESS_DENIED`: hedef bu işlemle değiştirilemez. `RESOURCE_NOT_FOUND`: hedef yoktur.
+- Mutasyon, işlem kaydı ve tek audit kaydı aynı transaction'dadır. Aynı operationId ve aynı içerik hiçbir şey yazmadan ilk yanıtı verir; yalnız çalışanın ilerlettiği `transitionStatus` ve `distributionStatus` güncel değeri gösterir. Bir duyuru yayımlandıktan sonra iptal edilmişse yayın isteğinin tekrarı `distributionStatus: CANCELLED` dönebilir. Farklı içerik `OPERATION_ID_REUSED`.
+- Metinler trim edilir ve Unicode code point ile sayılır. Kontrol karakteri reddedilir; yalnız duyuru başlığı ve metninde satır sonu geçerlidir ve CRLF, LF olarak saklanır. HTML yorumlanmaz, istemci kaçışlar.
+- Cursor en fazla 2048 karakterlik base64url metindir; yöneticiye, listeye ve filtreye bağlıdır ve son kaydın tam zamanını taşır. İstemci onu çözmez. Son kayıt silinmiş, zamanı değişmiş veya filtreden çıkmışsa `INVALID_INPUT` döner ve liste baştan okunur. Tam dolu son sayfada `nextCursor` null'dur.
+
+Örnek (yapay veri), `adminSetUserStatus`:
+
+```json
+{
+  "contractVersion": 1,
+  "operationId": "7d9f3a52-6c1e-4b57-9a40-2f1c8e5b7a10",
+  "client": { "platform": "WEB", "buildNumber": null },
+  "payload": {
+    "userId": "uid-ornek",
+    "expectedStatus": "ACTIVE",
+    "nextStatus": "SUSPENDED",
+    "reason": "Kural ihlali"
+  }
+}
+```
+
+```json
+{
+  "contractVersion": 1,
+  "operationId": "7d9f3a52-6c1e-4b57-9a40-2f1c8e5b7a10",
+  "serverTime": "2026-12-29T10:00:00.120Z",
+  "data": {
+    "userId": "uid-ornek",
+    "status": "SUSPENDED",
+    "updatedAt": "2026-12-29T10:00:00.100Z",
+    "transitionStatus": "PENDING"
+  }
+}
+```
+
+#### Yönetim çalışanı (ADMIN-API-001, uygulandı)
+
+Askı telafisini ve duyuru dağıtımını aynı iç çalışan yapar; hiçbir callable onu başlatamaz. Yerelde `worker:admin:local` 15 saniyede bir çalışır. Bulut zamanlayıcısı yoktur, NOT RUN.
+
+- Tur başına iş türü başına en fazla 25 kayıt, transaction başına en fazla 25 kaynak ve 100 yazım; tur 75 saniye sonra yeni adım başlatmaz ve 90 saniyeyi aşmaz. Kalan iş sonraki turdadır.
+- Bir kaydın hatası diğerlerini durdurmaz ve kaydı PENDING bırakır. Çıktı yalnız sayılardır; kimlik, metin veya sağlayıcı hatası yazılmaz.
+- Aynı anda çalışan iki çalışan aynı sonucu üretir. Askı adımları [PDD-06 4.4](06-authentication-authorization.md), dağıtım adımları 12.5'tedir.
+
 ### 12.3. Kullanıcı yönetimi
 
-adminGetUsers data={items,nextCursor}; öğe {userId,username,firstName,lastName,email,role,membershipPlan,status,createdAt,updatedAt}. APP_ADMIN yetkili kullanıcı yönetimi ekranlarında ad, soyad ve e-posta görüntüleme onaylandı. firstName/lastName mevcut private users belgesinden, email Firebase Auth yetkili sunucu okumasından birleştirilir; e-posta Firestore'da tekrar saklanmaz. email string/null. PDD-06 5.3 DELETING hesapta yalnız gerekli UID, durum ve süreç özeti döner; firstName,lastName,email,username ve avatar dönmez (sabit nullable kimlik alanları için null); ham kişisel veri açılmaz. Geçici Auth servis hatasında yanlış/sahte e-posta üretilmez, güvenli TEMPORARILY_UNAVAILABLE dönüşü yapılır. Liste 20 kayıtla sınırlandırılır; isim/e-posta diğer mobil kullanıcılara, toplu export'a, audit changes alanına, bildirim push'ına veya stüdyo rapor aktarımına açılmaz. İlk sürüm kullanıcı adını/hesap alanlarını düzenleme, kullanıcı şifresini görme, rol/plan değiştirme, başkasını silme, otomatik premium veya toplu ban içermez. adminGetUser aynı yetkili DTO alanları ve gerekli durum bilgilerini döndürür; özel soru cevapları, kişisel AI talepleri, FCM tokenı ve Auth tokenı dönmez. Admin liste ve detay erişimi backend rol/hesap/oturum kontrolü ile korunur; personal DTO loglanmaz.
+adminGetUsers data={items,nextCursor}; öğe {userId,username,firstName,lastName,email,role,membershipPlan,status,createdAt,updatedAt,transitionStatus}. transitionStatus null (hiç durum geçişi yok), PENDING veya SUCCEEDED. APP_ADMIN hesapları listede görünür, değiştirilemez. APP_ADMIN yetkili kullanıcı yönetimi ekranlarında ad, soyad ve e-posta görüntüleme onaylandı. firstName/lastName mevcut private users belgesinden, email Firebase Auth yetkili sunucu okumasından birleştirilir; e-posta Firestore'da tekrar saklanmaz. email string/null. PDD-06 5.3 DELETING hesapta yalnız gerekli UID, durum ve süreç özeti döner; firstName,lastName,email,username ve avatar dönmez (sabit nullable kimlik alanları için null); ham kişisel veri açılmaz. Geçici Auth servis hatasında yanlış/sahte e-posta üretilmez, güvenli TEMPORARILY_UNAVAILABLE dönüşü yapılır. Liste 20 kayıtla sınırlandırılır; isim/e-posta diğer mobil kullanıcılara, toplu export'a, audit changes alanına, bildirim push'ına veya stüdyo rapor aktarımına açılmaz. İlk sürüm kullanıcı adını/hesap alanlarını düzenleme, kullanıcı şifresini görme, rol/plan değiştirme, başkasını silme, otomatik premium veya toplu ban içermez. adminGetUser aynı yetkili DTO alanları ve gerekli durum bilgilerini döndürür; özel soru cevapları, kişisel AI talepleri, FCM tokenı ve Auth tokenı dönmez. Admin liste ve detay erişimi backend rol/hesap/oturum kontrolü ile korunur; personal DTO loglanmaz.
 
-adminSetUserStatus yalnız USER hesabı üzerinde ACTIVE→SUSPENDED veya SUSPENDED→ACTIVE. expectedStatus ile optimistic kontrol; işlem çakışırsa OPERATION_CONFLICT. DELETING, kendi hesabı, başka APP_ADMIN, bilinmeyen kullanıcı veya istemcinin rol değiştirme isteği reddedilir. reason trim sonrası 1–500 Unicode code point, plain text. Başarı data={userId,status,updatedAt}; audit actionCode SUSPEND_USER veya RESTORE_USER, targetType USER; changes içinde previousStatus,nextStatus,reason. API işlemi ve durum/audit tekilleşir.
+adminSetUserStatus yalnız USER hesabı üzerinde ACTIVE→SUSPENDED veya SUSPENDED→ACTIVE. expectedStatus ile optimistic kontrol; işlem çakışırsa OPERATION_CONFLICT. DELETING, kendi hesabı, başka APP_ADMIN, bilinmeyen kullanıcı veya istemcinin rol değiştirme isteği reddedilir. reason trim sonrası 1–500 Unicode code point, plain text. Başarı data={userId,status,updatedAt,transitionStatus}; askıda ilk yanıt PENDING, geri açmada SUCCEEDED. Yönetici, silinen veya silme işi bulunan hedef `ACCESS_DENIED`; aynı duruma geçiş ve bitmemiş ya da kaydı olmayan askıdan geri açma `INVALID_STATE`. audit actionCode SUSPEND_USER veya RESTORE_USER, targetType USER; changes içinde previousStatus,nextStatus,reason. API işlemi ve durum/audit tekilleşir.
 
 PDD-06 Bölüm 4 onaylı davranış: durum/audit ve minAuthTimeSec + accountStatusOperationId atomik; geçerli iş guard'ları hem eski tokenı hem SUSPENDED hesabı reddeder. Önce tamamlanmamış bireysel test CANCELLED/ACCOUNT_SUSPENDED, düello/davet/queue iptal; güvenilir önceki kazanımlar korunur. Bekleyen askı telafisi bitmeden restore olmaz. Restore eski oturumu canlandırmaz; yeni şifreyle login ve yeni yetki eşiği gerekir. Sırf Karine askısı nedeniyle Auth disable/revoke işçisi yok. Gecikmiş işçi güncel accountStatusOperationId ile eşleşmeden yeni hesabı kapatamaz.
 
@@ -1688,11 +1749,13 @@ adminGetContentReports data={items,nextCursor}; öğe {reportId,targetKind,targe
 
 adminUpdateMobileConfig: expectedConfigVersion positive integer; mevcut değer eşleşirse configVersion+1 atomik yazılır. androidMinBuild ve iosMinBuild positive integer, maintenanceEnabled boolean; maintenanceMessage null veya trim edilmiş en fazla 500 Unicode code point. Geçmiş yapılandırmaya geri dönmek istenirse eski alanların değerleri yeni version olarak kayıt edilir; configVersion azaltılmaz. Başarı data, Bölüm 11.6 config DTO. audit UPDATE_APP_CONFIG, APP_CONFIG/mobile, izinli önceki/yeni alanlar. Kullanıcının yeni sürümü indirilebilir değilken minimum sürümü yükseltmesi güvenli işletim kontrolü gerektirir; yayın/rollback prosedürü PDD-07.
 
-adminCreateAnnouncement: title 1–80, body 1–500 Unicode code point önerisi; trim, plain text, boş/uygunsuz kontrol karakteri reddedilir. İlk durum DRAFT ve audience=ALL_ACTIVE_USERS; createdBy oturum UID; publishedAt=null. data={announcementId,status,createdAt,publishedAt}. DRAFT oluşturma eylemi için yeni audit actionCode CREATE_ANNOUNCEMENT önerilir. İlk sürüm taslak düzenleme endpointi yok; yanlış taslak iptal edilip yeni taslak hazırlanır. Mobil taslak okuyamaz.
+adminCreateAnnouncement: title 1–80, body 1–500 Unicode code point; trim, plain text, boş/uygunsuz kontrol karakteri reddedilir. İlk durum DRAFT ve audience=ALL_ACTIVE_USERS; createdBy oturum UID; publishedAt=null. data={announcementId,status,createdAt,publishedAt}. Audit actionCode CREATE_ANNOUNCEMENT. İlk sürüm taslak düzenleme endpointi yok; yanlış taslak iptal edilip yeni taslak hazırlanır. Mobil taslak okuyamaz.
 
-adminPublishAnnouncement yalnız DRAFT→PUBLISHED; ilk güvenilir publishedAt korunur. Aynı UUID ve aynı yayın olayı bir kez; durum ile audit PUBLISH_ANNOUNCEMENT tekilleşir. Dağıtım önerisi: yayın anından önce/anda oluşturulan, batch işlenirken ACTIVE ve doğrulanmış kullanıcılar; daha sonra kaydolan kullanıcıya geçmiş duyuru otomatik gönderilmez. UID sıralı sınırlı batch, her notification deterministik eventId ile oluşturulur. Uzun fanout tek transaction'a sığmaz; güvenilir dağıtım checkpoint/worker tasarımı gereklidir. data={announcementId,status,publishedAt,distributionStatus}; distributionStatus PENDING veya COMPLETED; asla tüm FCM'ler fiziksel teslim edildi anlamında değildir. Dağıtımın kesin checkpoint alanları ve sürüm şeması açık karardır.
+adminPublishAnnouncement yalnız DRAFT→PUBLISHED; ilk güvenilir publishedAt korunur. Aynı UUID ve aynı yayın olayı bir kez; durum ile audit PUBLISH_ANNOUNCEMENT tekilleşir. Dağıtım: yayın anından önce/anda oluşturulan, batch işlenirken ACTIVE ve doğrulanmış kullanıcılar; daha sonra kaydolan kullanıcıya geçmiş duyuru otomatik gönderilmez. UID sıralı sınırlı batch, her notification deterministik eventId ile oluşturulur. Uzun dağıtım tek transaction'a sığmaz; ilerleme belgedeki distributionCursor ile tutulur. data={announcementId,status,publishedAt,distributionStatus}; distributionStatus PENDING veya COMPLETED; asla tüm FCM'ler fiziksel teslim edildi anlamında değildir.
 
-adminCancelAnnouncement yalnız DRAFT veya PUBLISHED→CANCELLED; reason 1–500 plain text, audit CANCEL_ANNOUNCEMENT. Yeni fanout durur, mobil hedef detayı artık açılmaz, gönderilmiş cihaz bildirimi geri alınamaz; geçmiş bildirim metninin saklama politikası Bölüm 11.2. İptal sonrası aynı duyuru tekrar yayınlanmaz; yeni duyuru yeni ID. Yayınlanmış duyuru metnini değiştirme yoktur. adminGetAnnouncements data={items,nextCursor}; öğeler {announcementId,title,body,status,audience,createdAt,updatedAt,publishedAt}. Taslak oluşturma, dağıtım ve iptal iş kuralları proje sahibi onayı bekler.
+Dağıtım adımı: çalışan UID sırasıyla en fazla 25 hesap okur; USER, ACTIVE, createdAt <= publishedAt ve silme işi olmayanları seçer, bunların Auth kaydını okur ve doğrulanmamış, kapalı veya bulunmayan hesapları atlar. Ardından tek transaction'da duyurunun hâlâ PUBLISHED/PENDING ve aynı konumda olduğunu, her alıcının uygunluğunu yeniden denetler, olmayan bildirimleri yazar ve konumu ilerletir. Mevcut bildirimin readAt ve tarihi değişmez. Kısa veya boş sayfa COMPLETED yapar. Auth geçici hata verirse konum ilerlemez ve kimse atlanmaz. Yayının üzerinden 90 gün geçmişse yeni bildirim üretilmeden COMPLETED olur. Auth ile Firestore ortak transaction'a sahip değildir: Auth okuması ile yazım arasındaki kısa sürede e-posta doğrulaması veya kapatma değişirse son başarılı okuma geçerlidir.
+
+adminCancelAnnouncement yalnız DRAFT veya PUBLISHED→CANCELLED; reason 1–500 plain text, audit CANCEL_ANNOUNCEMENT. Yeni fanout durur, mobil hedef detayı artık açılmaz, gönderilmiş cihaz bildirimi geri alınamaz; geçmiş bildirim metninin saklama politikası Bölüm 11.2. İptal sonrası aynı duyuru tekrar yayınlanmaz; yeni duyuru yeni ID. Yayınlanmış duyuru metnini değiştirme yoktur. adminGetAnnouncements data={items,nextCursor}; öğeler {announcementId,title,body,status,audience,createdAt,updatedAt,publishedAt,distributionStatus}. Dağıtım sürerken iptal distributionStatus'ü CANCELLED yapar; bitmiş dağıtım COMPLETED, taslak null kalır.
 
 ### 12.6. İçerik Stüdyosu → mobil soru havuzu: servis sınırı
 
@@ -1784,14 +1847,14 @@ Geri çekme ürün kararları onaylandı. Teknik veri alanları, temel DTO ve so
 
 ### 12.8. Hata kodları ve aday kabul senaryoları
 
-Ek güvenli appCode önerileri: ADMIN_TARGET_NOT_ALLOWED (permission-denied), CONTENT_VERSION_CONFLICT (failed-precondition), VERSION_CONTENT_CONFLICT (failed-precondition), CONTENT_SOURCE_NOT_AUTHORIZED (permission-denied), CONTENT_NOT_PUBLISHED (failed-precondition), CONTENT_MAPPING_INVALID (invalid-argument), CONTENT_WITHDRAWN (failed-precondition; eski içerik erişimi/lock engeli). Yetkili kullanıcı ve ayrı servis çağrıları taşıma protokolüne uygun güvenli hata eşlemesi kullanır; source stack trace veya sır dönmez.
+Ek güvenli appCode önerileri: CONTENT_VERSION_CONFLICT (failed-precondition), VERSION_CONTENT_CONFLICT (failed-precondition), CONTENT_SOURCE_NOT_AUTHORIZED (permission-denied), CONTENT_NOT_PUBLISHED (failed-precondition), CONTENT_MAPPING_INVALID (invalid-argument), CONTENT_WITHDRAWN (failed-precondition; eski içerik erişimi/lock engeli). Yetkili kullanıcı ve ayrı servis çağrıları taşıma protokolüne uygun güvenli hata eşlemesi kullanır; source stack trace veya sır dönmez.
 
 | Kimlik | Senaryo | Beklenen |
 |---|---|---|
 | API-ADMIN-TC-001 | USER adminGetUsers/Mutation çağırır | ROLE_NOT_ALLOWED; veri yok |
 | API-ADMIN-TC-002 | Standart kayıt ile APP_ADMIN rolü istenir | Ayrıcalık atanmaz |
 | API-ADMIN-TC-003 | Admin normal USER hesabını askıya alır | Tek status değişimi ve audit |
-| API-ADMIN-TC-004 | Admin kendi hesabına/başka admin'e status işlemi yapar | ADMIN_TARGET_NOT_ALLOWED |
+| API-ADMIN-TC-004 | Admin kendi hesabına/başka admin'e status işlemi yapar | ACCESS_DENIED |
 | API-ADMIN-TC-005 | Eşzamanlı status işlemleri | expectedStatus ile çakışma reddi |
 | API-ADMIN-TC-006 | Rapor OPEN→IN_REVIEW→RESOLVED | Durum/audit tekil; kaynak soru değişmez |
 | API-ADMIN-TC-007 | Rapor terminal durumundan keyfi geçiş | INVALID_STATE |
