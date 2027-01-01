@@ -3,7 +3,7 @@ import { onCall } from 'firebase-functions/v2/https';
 
 import type { CallableDependencies } from '../../../core/contract/callable-boundary.js';
 import { runCallable } from '../../../core/contract/callable-boundary.js';
-import { callableOptions } from '../../../core/contract/callable-options.js';
+import { adminCallableOptions } from '../../../core/contract/callable-options.js';
 import type { AdminContext, AdminRequest, ParseAdmin } from '../application/admin-request.js';
 import type { AdminStore } from '../application/admin-store.js';
 import { getAdminAuditLogs } from '../application/get-admin-audit-logs.js';
@@ -43,7 +43,7 @@ export function buildAdminCallables(dependencies: AdminCallableDependencies) {
     parse: (data: unknown) => AdminRequest<TInput>,
     useCase: (context: AdminContext, parse: ParseAdmin<TInput>) => Promise<TData>,
   ) =>
-    onCall(callableOptions, (request: CallableRequest<unknown>) =>
+    onCall(adminCallableOptions, (request: CallableRequest<unknown>) =>
       runCallable(functionName, request, dependencies, (identity, data) => {
         const store = dependencies.adminStore();
         const context = { store, identity, clock, readAuthRecords, newAnnouncementId };

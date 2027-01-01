@@ -36,7 +36,13 @@ type Search =
 
 /** What came out of trying to match one waiting user. */
 export type MatchOutcome =
-  { readonly isMatched: true } | { readonly isMatched: false; readonly state: SearchState | null };
+  | { readonly isMatched: true }
+  | {
+      readonly isMatched: false;
+      readonly state: SearchState | null;
+      /** The time ran out between two attempts, so this user is not done. */
+      readonly isStopped?: true;
+    };
 
 /**
  * Looks for an opponent and creates the duel. The pair is checked again in
@@ -46,10 +52,14 @@ export async function matchWaitingUser(
   services: MatchServices,
   uid: string,
   state: SearchState | null = null,
+  isInTime: () => boolean = () => true,
 ): Promise<MatchOutcome> {
   for (let attempt = 0; attempt < MATCH_ATTEMPTS; attempt += 1) {
+    if (attempt > 0 && !isInTime()) {
+      return { isMatched: false, state, isStopped: true };
+    }
     const search = await services.store.read((reader) =>
-      findRival(reader, uid, services.clock(), state),
+      findRival(reader, uid, services.clock(), state, isInTime),
     );
     if (search.kind !== 'FOUND') {
       return { isMatched: false, state: search.kind === 'UNFINISHED' ? search.state : null };
@@ -70,6 +80,7 @@ async function findRival(
   uid: string,
   now: Date,
   state: SearchState | null,
+  isInTime: () => boolean,
 ): Promise<Search> {
   const own = await readCandidate(reader, uid, now);
   if (own === null) {
@@ -95,6 +106,9 @@ async function findRival(
     }
     if (page.length < PAGE_SIZE || previous === null) {
       return recentUid === null ? { kind: 'NOBODY' } : { kind: 'FOUND', uid: recentUid };
+    }
+    if (!isInTime()) {
+      break;
     }
   }
   return previous === null

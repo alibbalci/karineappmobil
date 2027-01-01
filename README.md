@@ -6,7 +6,7 @@ Geliştirme Prompt Driven Development (PDD) yaklaşımıyla yürütülür. Gerek
 
 ## Durum
 
-E-posta ve şifreyle kayıt, profil oluşturma, e-posta doğrulama, giriş, oturumun korunması, şifre sıfırlama ve çıkış çalışır (PDD-AUTH-001). Uygulama gerçek Firebase SDK'larını kullanır ve bugün yalnız bilgisayardaki Firebase Emulator Suite ile çalışır; gerçek e-posta gönderilmez. Çevrimiçi `karine-dev` projesi için kod hazırdır (PDD-CLOUD-001), ama oraya hiçbir şey dağıtılmadı.
+E-posta ve şifreyle kayıt, profil oluşturma, e-posta doğrulama, giriş, oturumun korunması, şifre sıfırlama ve çıkış çalışır (PDD-AUTH-001). Uygulama gerçek Firebase SDK'larını kullanır ve bugün yalnız bilgisayardaki Firebase Emulator Suite ile çalışır; gerçek e-posta gönderilmez. Çevrimiçi `karine-dev` projesi için kod, zamanlanmış çalışanlar ve dağıtım komutları hazırdır (PDD-CLOUD-001, PDD-CLOUD-002 A aşaması), ama oraya hiçbir şey dağıtılmadı.
 
 Girişten sonra gerçek ana sayfa açılır (PDD-HOME-001): ad, ders ilerlemesi, yarım kalan çalışma, lig durumu, davet ve bildirim sayısı `getHomeOverview` fonksiyonundan gelir. Çıkış, Profil sekmesindedir.
 
@@ -82,7 +82,7 @@ Yukarıdaki iki hazırlık komutundan sonra iki hesap gerekir. Bunlar iki ayrı 
 
 ### Yerel çalışan
 
-Mobil uygulama için tek bir çalışan yeterlidir. 15 saniyede bir biten haftaları kapatır, süresi dolan soruları, davetleri, düelloları ve aramaları sonuçlandırır, bekleyen lig kararlarını verir, bekleyenleri eşleştirir ve bitişine bir saatten az kalan düelloları henüz tamamlamamış oyunculara tek bir hatırlatma bildirimi yazar. `-- --once` ile bir kez çalışıp çıkar. Bulutta zamanlanmış bir görev henüz yoktur.
+Mobil uygulama için tek bir çalışan yeterlidir. 15 saniyede bir biten haftaları kapatır, süresi dolan soruları, davetleri, düelloları ve aramaları sonuçlandırır, bekleyen lig kararlarını verir, bekleyenleri eşleştirir ve bitişine bir saatten az kalan düelloları henüz tamamlamamış oyunculara tek bir hatırlatma bildirimi yazar. `-- --once` ile bir kez çalışıp çıkar. Çevrimiçi karşılığı aşağıdaki geliştirme ortamı bölümündedir ve henüz dağıtılmadı.
 
 ```sh
 GCLOUD_PROJECT=demo-karine-test \
@@ -136,7 +136,7 @@ npm --prefix functions run seed:local -- --admin \
 
 ## Çevrimiçi geliştirme ortamı (hazırlık)
 
-Yukarıdaki yerel komutlar değişmedi ve varsayılan proje hâlâ `demo-karine-test`. PDD-CLOUD-001 yalnız kodu hazırladı: `karine-dev` projesine dağıtım, veri yükleme ve bağlantı ayrı açık onay ister. O onaydan önce bu bölümdeki uygulama komutu çalıştırılmaz.
+Yukarıdaki yerel komutlar değişmedi ve varsayılan proje hâlâ `demo-karine-test`. PDD-CLOUD-001 ve PDD-CLOUD-002 A aşaması yalnız kodu hazırladı: `karine-dev` projesine dağıtım, veri yükleme ve bağlantı ayrı açık onay ister. O onaydan önce bu bölümdeki uygulama komutu çalıştırılmaz.
 
 | | Yerel | Geliştirme |
 |---|---|---|
@@ -166,11 +166,119 @@ Dağıtım onaylanıp tamamlandıktan sonra uygulama şöyle açılır:
 flutter run -d DEVICE_ID --dart-define-from-file=config/karine-dev.local.json
 ```
 
-Sunucunun iki ayarı, yine yok sayılan `functions/.env.karine-dev` dosyasındadır: `KARINE_ENV=dev` ve `KARINE_FUNCTIONS_REGION=europe-west3`. `check_toolchain.dart` repoda hiçbir `.env` dosyasına izin vermediği için bu dosya dururken `check_flutter.sh` başarısız olur; dosya yalnız dağıtım sırasında oluşturulur.
+Sunucunun üç ayarı, yine yok sayılan `functions/.env.karine-dev` dosyasındadır: `KARINE_ENV=dev`, `KARINE_FUNCTIONS_REGION=europe-west3` ve `KARINE_MOBILE_APP_CHECK=false`. Üçüncüsü eksik veya yanlış yazılmışsa bütün çağrılar kapanır. `check_toolchain.dart` repoda hiçbir `.env` dosyasına izin vermediği için bu dosya dururken `check_flutter.sh` başarısız olur; dosya yalnız dağıtım sırasında oluşturulur.
 
 - Her dağıtım komutu `--project karine-dev` içerir. Yalın `firebase deploy`, `firebase use` ile varsayılanı değiştirme, production hedefi ve CI'dan dağıtım yasaktır.
-- Örnek veri, çalışan ve yönetici komutları yalnız emülatörlerde çalışır; `karine-dev` için reddedilir.
-- Sonraki görev (PDD-CLOUD-002): bulut zamanlayıcısı, `karine-dev` başlangıç verisi ve yönetici hesabı, App Check, gerçek dağıtım ve iki hesapla çevrimiçi deneme. Bunlar bitmeden lig süreleri ve duyuru dağıtımı bulutta çalışmaz.
+- Yukarıdaki örnek veri, çalışan ve yönetici komutları yalnız emülatörlerde çalışır; `karine-dev` için reddedilir. Geliştirme ortamının kendi iki komutu aşağıdadır.
+- Uygulama App Check'i yalnız bu ortamda ve debug sağlayıcıyla açar. Cihazın ürettiği debug token gizlidir: yalnız Firebase Console'a girilir; günlük, ekran görüntüsü veya derleme paylaşılmaz.
+- Lig süreleri, hatırlatmalar, eşleşme kuyruğu, askı temizliği ve duyuru dağıtımı ancak iki zamanlanmış işlev dağıtılınca bulutta çalışır: `runLeagueMaintenance` ve `runAdminMaintenance`.
+
+### Dağıtım adımları (B aşaması, ayrı onay ister)
+
+**Bu adımların hiçbiri çalıştırılmadı.** PDD-CLOUD-002 yalnız A aşaması için onaylıdır. Aşağıdaki sıra, proje sahibi B aşamasını açıkça onayladıktan sonra, onun oturumuyla ve her adımda durarak izlenir. Yanlış proje, yarım kalan işlem, beklenmeyen yetki veya maliyet görülürse durulur; otomatik tekrar yapılmaz.
+
+#### 1. Ön kontrol
+
+- A aşamasının PR'ı merge edilmiş ve o SHA'da `pdd-gate` geçmiş olmalıdır.
+- Firebase Console'da proje kimliği `karine-dev`, Android ve iOS kayıtları `tr.com.karineapp.mobile` olmalıdır.
+- Firestore konumu `europe-west3` değilse durulur:
+
+```sh
+gcloud firestore databases describe --database='(default)' --project karine-dev --format='value(locationId)'
+```
+
+- Blaze planı, yalnız `karine-dev` için 25 TRY bütçe uyarısı, güncel harcama ve kotalar proje sahibiyle birlikte görülür. Uyarı harcamayı durdurmaz. Durum bilinmiyorsa durulur.
+- İki zamanlayıcı dakikada bir çalışır: 30 günde yaklaşık 86.400 tetikleme. Cloud Scheduler, Functions, Firestore, Cloud Build, Artifact Registry ve günlükler ayrı kalemlerdir; fiyatlar o gün resmî sayfalardan kontrol edilir.
+- Dağıtım gereken API'leri etkinleştirir ve yetki ekler: Cloud Functions, Cloud Run, Cloud Build, Artifact Registry, Eventarc, Pub/Sub, Cloud Scheduler. Bunun listesi ve yetkiler önce proje sahibine gösterilir. Sahip (Owner) yetkisi veya servis hesabı anahtarı verilmez. Çalışma kimliğinin Firestore veya Auth okuma izni eksikse yalnız `roles/datastore.user` ve `roles/firebaseauth.viewer` ayrı onayla değerlendirilir.
+- 47 callable, Firebase protokolü gereği HTTP düzeyinde herkese açık (`allUsers`) dağıtılır; Firebase CLI bunu kendisi yapar. Kullanıcı, rol ve ortam denetimi kodun içindedir. Zamanlanmış iki işlev herkese açılmaz.
+
+#### 2. Temiz çalışma ağacı
+
+```sh
+git worktree add --detach ../karine-dev-deploy MERGE_SHA
+cd ../karine-dev-deploy
+npm --prefix functions ci
+npm --prefix functions run build
+```
+
+`config/karine-dev.local.json` ve `functions/.env.karine-dev` yalnız bu klasörde oluşturulur. Android ve iOS yapılandırma dosyaları kopyalanmaz. Tam kalite kontrolleri `.env` dosyası oluşmadan önce biter.
+
+#### 3. Kurallar, indeksler ve başlangıç verisi
+
+```sh
+./functions/node_modules/.bin/firebase deploy --only firestore:rules,firestore:indexes --project karine-dev --non-interactive
+gcloud firestore indexes composite list --project karine-dev --format='value(state)'
+```
+
+Bütün indeksler `READY` olmadan devam edilmez. Sonra proje sahibi kendi hesabıyla giriş yapar; anahtar dosyası kullanılmaz:
+
+```sh
+gcloud auth application-default login
+gcloud auth application-default set-quota-project karine-dev
+KARINE_ENV=dev npm --prefix functions run seed:dev -- --project karine-dev --plan
+```
+
+`--plan` hiçbir şey yazmaz, yalnız sayıları gösterir. Sayılar uygunsa aynı komut `--apply` ile çalışır: ayar belgesi, altı rozet ve iki yapay ders (20 ve 5 test sorusu). Var olan belge değişmez, ikinci çalıştırma 0 belge oluşturur. Var olan kayıtlar birbiriyle çelişiyorsa komut hiçbir şey yazmadan durur.
+
+#### 4. İşlevler
+
+Callable adları açık liste olarak üretilir ve 47 olduğu görülür:
+
+```sh
+CALLABLES=$(node -p "Object.keys(require('./functions/lib/index.js')).filter((name) => !name.endsWith('Maintenance')).map((name) => 'functions:' + name).join()")
+echo "$CALLABLES" | tr ',' '\n' | wc -l
+./functions/node_modules/.bin/firebase deploy --only "$CALLABLES" --project karine-dev --non-interactive
+```
+
+Uygulama açılıp temel akış çalışınca zamanlayıcılar ayrıca dağıtılır:
+
+```sh
+./functions/node_modules/.bin/firebase deploy --only functions:runLeagueMaintenance,functions:runAdminMaintenance --project karine-dev --non-interactive
+./functions/node_modules/.bin/firebase functions:list --project karine-dev
+gcloud scheduler jobs list --location europe-west3 --project karine-dev
+```
+
+Komut eski derleme görüntüleri için temizlik kuralı isterse `firebase functions:artifacts:setpolicy --location europe-west3 --days 1 --project karine-dev` ayrıca onaylanır. `--force`, `--debug`, yalın `firebase deploy` ve `firebase use` kullanılmaz.
+
+#### 5. Yönetici hesabı
+
+```sh
+KARINE_ENV=dev npm --prefix functions run provision:dev:admin -- --project karine-dev \
+  --username KULLANICI_ADI --first-name AD --last-name SOYAD
+```
+
+Komut e-postayı, `karine-dev` onayını ve gizli parolayı terminalde sorar. E-posta, proje sahibinin açabildiği gerçek bir gelen kutusu olmalıdır. Var olan hesap yükseltilmez. Yarıda kalırsa hesap silinmez; Firebase Console'da elle incelenir.
+
+Yeni hesabın e-postası doğrulanmamıştır ve mobil uygulama yönetici oturumuna izin vermez. Proje sahibi uygulamanın giriş ekranında "Şifremi unuttum" ile o adrese gerçek bir sıfırlama e-postası ister ve bağlantıyı tamamlar; Firebase Auth gelen kutusuna erişim kanıtlandığı için adresi doğrulanmış sayar. Bu davranış Auth emülatörünün kodunda görüldü, gerçek projede B aşamasında doğrulanacaktır. Doğrulanmazsa durulur; işaret elle değiştirilmez. Yönetici erişimi yalnız `adminGetMobileConfig` gibi mevcut işlevlerle denenir.
+
+#### 6. Deneme ve App Check
+
+1. Zorunluluk kapalıyken iki platformda uygulama debug derlemesiyle açılır. Her cihazın debug tokenı Firebase Console > App Check > Apps > Manage debug tokens bölümüne girilir ve App Check ölçümlerinde geçerli istekler görülür.
+2. İki yeni test hesabı gerçek e-posta doğrulaması ve şifre sıfırlamayla denenir. Ardından ana sayfa, 5 ve 10 soruluk çalışma, sonuç, rozet, arkadaş ve lig düellosu, hatırlatma, bildirim, duyuru ve askı denenir; iki platformun sonucu ayrı yazılır. Uygulama 20 soruluk çalışma sunmaz; 20 soruluk havuz yalnız veridir.
+3. Ayrı bir onaydan sonra `KARINE_MOBILE_APP_CHECK=true` yazılır, 37 mobil işlev yeniden dağıtılır ve Firestore için zorunluluk Console'dan açılır. Geçerli token başarı, eksik veya geçersiz token ret, geçerli token ama yetkisiz kullanıcı yine ret vermelidir. Auth ve Storage zorunluluğu kapalı kalır.
+
+```sh
+MOBILE=$(echo "$CALLABLES" | tr ',' '\n' | grep -v '^functions:admin' | paste -sd, -)
+```
+
+Süreyi kısaltmak veya gerçek kayıtların saatini elle değiştirmek yasaktır. Haftanın kapanışı beklenmediyse NOT RUN yazılır.
+
+#### 7. Durdurma, geri dönüş ve yeniden açma
+
+Deneme bitince zamanlayıcılar duraklatılır ve durumları görülür:
+
+```sh
+for NAME in runLeagueMaintenance runAdminMaintenance; do
+  gcloud scheduler jobs pause "firebase-schedule-$NAME-europe-west3" --location europe-west3 --project karine-dev
+done
+gcloud scheduler jobs list --location europe-west3 --project karine-dev
+```
+
+- Duraklatma bütün masrafı durdurmaz; harcama ve çalışan örnekler ayrıca kontrol edilir. İşlevleri yeniden dağıtmak zamanlayıcıyı yeniden açabilir, bu yüzden her dağıtımdan sonra durum yeniden bakılır.
+- Debug tokenlar Console'dan silinir, `functions/.env.karine-dev` kaldırılır ve `gcloud auth application-default revoke` çalıştırılır.
+- Geri dönüşte önce zamanlayıcılar duraklatılır. Sonra doğrulanmış son SHA'dan temiz bir çalışma ağacı hazırlanır ve aynı açık hedeflerle dağıtılır. Veri silinmez, App Check sessizce kapatılmaz.
+- Yeniden açmak için aynı ön kontroller yapılır ve iki iş `gcloud scheduler jobs resume` ile başlatılır. Çalışan kaldığı yerden sürer.
+- İşlev silmek, test verisini temizlemek veya faturalandırmayı kapatmak ayrı açık onay ister. Başka hiçbir projeye dokunulmaz.
 
 ## Doğrulama
 

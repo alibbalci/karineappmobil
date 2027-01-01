@@ -24,27 +24,33 @@ export interface ReminderReport {
 /**
  * Reminds everyone who has not finished a duel in its last hour, once per
  * duel (PDD-11 11.2). Duels whose players already know are passed over, so
- * they never keep later ones waiting. It pushes nothing to a device.
+ * they never keep later ones waiting. It pushes nothing to a device. The
+ * position never passes a duel that was not visited.
  */
 export async function remindDeadlines(
   services: Pick<DuelServices, 'store' | 'clock'>,
   state: ReminderRoundState,
+  isInTime: () => boolean = () => true,
 ): Promise<ReminderReport> {
   let remindedCount = 0;
   let failedCount = 0;
-  for (let pages = 0; pages < PAGES_PER_ROUND; pages += 1) {
+  for (let pages = 0; pages < PAGES_PER_ROUND && isInTime(); pages += 1) {
     const now = services.clock();
     const until = new Date(now.getTime() + HOUR_MS);
     const page = await services.store.activeEndingAfter(now, until, state.position, PAGE_LIMIT);
-    for (const { id } of page) {
+    for (const duel of page) {
+      if (!isInTime()) {
+        return { remindedCount, failedCount };
+      }
       try {
-        remindedCount += await remindDuel(services, id);
+        remindedCount += await remindDuel(services, duel.id);
       } catch {
         failedCount += 1;
       }
+      state.position = duel;
     }
-    state.position = page.length < PAGE_LIMIT ? null : (page.at(-1) ?? null);
-    if (state.position === null) {
+    if (page.length < PAGE_LIMIT) {
+      state.position = null;
       break;
     }
   }

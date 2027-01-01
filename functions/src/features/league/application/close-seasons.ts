@@ -12,7 +12,7 @@ import { readMembers } from './enroll-member.js';
 import type { LeagueReader } from './league-store.js';
 
 /** One round closes at most this many groups, each in its own transaction. */
-const BATCH_LIMIT = 100;
+export const BATCH_LIMIT = 100;
 
 export interface ClosingReport {
   readonly closedSeasonCount: number;
@@ -23,18 +23,28 @@ export interface ClosingReport {
 /**
  * One round of the weekly closing (PDD-11 9.4), oldest week first. A group
  * that contradicts its points stays open and keeps its season from closing;
- * the others go on. Whatever is left is taken by the next round.
+ * the others go on. Whatever is left is taken by the next round. Nothing new
+ * starts once `isInTime` says no.
  */
-export async function closeDueSeasons(services: ClosingServices): Promise<ClosingReport> {
+export async function closeDueSeasons(
+  services: ClosingServices,
+  isInTime: () => boolean = () => true,
+): Promise<ClosingReport> {
   const { store, clock } = services;
   const report = { closedSeasonCount: 0, closedGroupCount: 0, failedCount: 0 };
   let left = BATCH_LIMIT;
   for (const seasonId of await store.dueSeasonIds(clock(), BATCH_LIMIT)) {
+    if (!isInTime()) {
+      break;
+    }
     try {
       await startClosing(services, seasonId);
       const groupIds = left > 0 ? await store.openGroupIds(seasonId, left) : [];
       left -= groupIds.length;
       for (const groupId of groupIds) {
+        if (!isInTime()) {
+          return report;
+        }
         const isClosed = await closeGroup(services, seasonId, groupId).then(
           () => true,
           () => false,

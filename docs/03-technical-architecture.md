@@ -180,17 +180,20 @@ Karine Mobile'a ait Flutter kodu, Firebase backend, rules, indeksler ve PDD dok�
 - Yerel ve geliştirme ortamının seçimi, proje kimlikleri ve bölgeleri Bölüm 7.1'dedir. Production kimliği, build flavor ve production dağıtımı ayrı görevlerde kesinleşir.
 - Production dağıtımı ayrı onaylı bir release işlemidir; normal test veya PR süreci üretime dağıtım yapmaz.
 
-### 7.1. Yerel ve geliştirme ortamının seçimi (PDD-CLOUD-001)
+### 7.1. Yerel ve geliştirme ortamının seçimi (PDD-CLOUD-001, PDD-CLOUD-002)
 
 | Özellik | Local | Development |
 |---|---|---|
 | `APP_ENV` / proje | `local` / `demo-karine-test` | `dev` / `karine-dev` |
 | Functions bölgesi | `us-central1` | `europe-west3` |
-| Sunucu kanıtı | proje ve iki emülatör adresinin birebir eşleşmesi | `KARINE_ENV=dev`, `FIREBASE_CONFIG` içindeki proje ve `KARINE_FUNCTIONS_REGION` |
+| Sunucu kanıtı | proje ve iki emülatör adresinin birebir eşleşmesi | `KARINE_ENV=dev`, `FIREBASE_CONFIG` içindeki proje, `KARINE_FUNCTIONS_REGION` ve açıkça `true`/`false` olan `KARINE_MOBILE_APP_CHECK` |
 
 - İstemcide ortam `lib/app/bootstrap/firebase_bootstrap.dart` içinde Firebase çağrısından önce denetlenir. Bölgenin tek kaynağı `lib/core/firebase/firebase_environment.dart`'tır; yedi uzak veri kaynağı bölgeyi bağlı uygulamanın proje kimliğinden alır, bilinmeyen kimlik hata verir.
 - Sunucuda `functions/src/core/auth/runtime-environment.ts` her callable'da kimlik ve veri erişiminden önce çalışır. `assertLocalEnvironment` yerel komutlar için değişmeden kalır; bu komutlar buluta açılmaz.
-- Bütün callable'lar `functions/src/core/contract/callable-options.ts` seçeneklerini kullanır: `minInstances=0`, her callable için `maxInstances=1`, `enforceAppCheck=false`. Bölge dağıtımda `KARINE_FUNCTIONS_REGION` parametresidir. Emülatör sabit `us-central1` alır, çünkü pinli CLI varsayılanı olan parametreyi de her açılışta sorar ve cevabı `functions/.env.local` dosyasına yazar.
+- Bütün callable'lar `functions/src/core/contract/callable-options.ts` seçeneklerini kullanır: `minInstances=0`, her callable için `maxInstances=1`. App Check zorunluluğu 10 `admin*` işlevinde her zaman kapalıdır; diğer 37 mobil işlevde `KARINE_MOBILE_APP_CHECK` parametresidir (varsayılan `false`, emülatörde sabit `false`). Bölge dağıtımda `KARINE_FUNCTIONS_REGION` parametresidir. Emülatör sabit `us-central1` alır, çünkü pinli CLI varsayılanı olan parametreyi de her açılışta sorar ve cevabı `functions/.env.local` dosyasına yazar.
+- Yalnız `karine-dev` için iki zamanlanmış işlev vardır: `runLeagueMaintenance` ve `runAdminMaintenance` (`onSchedule`, her dakika, UTC, `maxInstances=1`, `concurrency=1`, 90 saniye, tekrar deneme yok). Callable veya herkese açık uç değildir; emülatörde çalışmaz. Tur, kira ve konum kuralları [PDD-07 4.2](07-non-functional-requirements.md) ile PDD-04 10.11'dedir. Yerel 15 saniyelik çalışanlar değişmedi.
+- App Check istemcide yalnız `karine-dev` debug başlangıcında, Firebase açıldıktan hemen sonra ve Auth, Firestore, Functions kullanılmadan önce debug sağlayıcıyla etkinleşir. Yerel başlangıçta çağrılmaz.
+- `seed:dev` ve `provision:dev:admin` komutlarının kendi denetimi vardır (`core/auth/dev-cli-environment.ts`); sunucu denetiminden ve yerel komutlardan ayrıdır.
 - Production desteği yoktur; release ve profile derlemeleri reddedilir. Gerçek dağıtım ayrı onaya tabidir.
 
 ## 8. Veri akışı, modeller ve hata sözleşmesi — onaylanan yaklaşım

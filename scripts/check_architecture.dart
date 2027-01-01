@@ -202,7 +202,11 @@ final List<_Layer> _layers = [
   (
     files: RegExp(r'^lib/app/bootstrap/'),
     internal: ['core/'],
-    external: ['package:flutter/foundation.dart', ..._firebase],
+    external: [
+      'package:flutter/foundation.dart',
+      'package:firebase_app_check/',
+      ..._firebase,
+    ],
   ),
   (
     files: RegExp(r'^lib/app/di/'),

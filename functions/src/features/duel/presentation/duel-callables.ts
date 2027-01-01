@@ -3,7 +3,7 @@ import { onCall } from 'firebase-functions/v2/https';
 
 import type { CallableDependencies } from '../../../core/contract/callable-boundary.js';
 import { runCallable } from '../../../core/contract/callable-boundary.js';
-import { callableOptions } from '../../../core/contract/callable-options.js';
+import { mobileCallableOptions } from '../../../core/contract/callable-options.js';
 import {
   cancelDuelInvitation,
   createDuelInvitation,
@@ -59,7 +59,7 @@ export function buildDuelCallables(dependencies: DuelCallableDependencies) {
     parse: (data: unknown) => DuelRequest<TInput>,
     useCase: (context: DuelContext, parse: () => DuelRequest<TInput>) => Promise<TData>,
   ) =>
-    onCall(callableOptions, (request: CallableRequest<unknown>) =>
+    onCall(mobileCallableOptions, (request: CallableRequest<unknown>) =>
       runCallable(functionName, request, dependencies, (identity, data) => {
         const store = dependencies.duelStore();
         const context = {

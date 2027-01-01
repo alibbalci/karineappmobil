@@ -131,7 +131,12 @@ class CheckDocsTest(unittest.TestCase):
                 "functions/src/features/achievements/domain/badge-catalog.ts": "// x\n",
                 "functions/scripts/backfill_achievements_local.ts": "// x\n",
                 "functions/scripts/duel_worker_local.ts": "// fixture\n",
+                "functions/scripts/hidden_input.ts": "// fixture\n",
                 "functions/scripts/league_worker_local.ts": "// fixture\n",
+                "functions/scripts/provision_dev_admin.ts": "// fixture\n",
+                "functions/scripts/seed_dev.ts": "// fixture\n",
+                "functions/scripts/seed_dev_plan.ts": "// fixture\n",
+                "functions/scripts/seed_documents.ts": "// fixture\n",
                 "functions/scripts/seed_home_local.ts": "// fixture\n",
                 "functions/test/integration/auth.test.ts": "// fixture\n",
             }

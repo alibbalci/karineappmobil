@@ -3,7 +3,7 @@ import { onCall } from 'firebase-functions/v2/https';
 
 import type { CallableDependencies } from '../../../core/contract/callable-boundary.js';
 import { runCallable } from '../../../core/contract/callable-boundary.js';
-import { callableOptions } from '../../../core/contract/callable-options.js';
+import { mobileCallableOptions } from '../../../core/contract/callable-options.js';
 import type { ParsedRequest } from '../../../core/contract/payload-parser.js';
 import { getNotificationTarget } from '../application/get-notification-target.js';
 import { getNotifications, getNotificationUnreadCount } from '../application/get-notifications.js';
@@ -37,7 +37,7 @@ export function buildNotificationCallables(dependencies: NotificationCallableDep
     parse: (data: unknown) => ParsedRequest<TInput>,
     useCase: (context: NotificationContext, parse: () => ParsedRequest<TInput>) => Promise<TData>,
   ) =>
-    onCall(callableOptions, (request: CallableRequest<unknown>) => {
+    onCall(mobileCallableOptions, (request: CallableRequest<unknown>) => {
       // One server time decides expiry, is stored and is the reported time.
       const now = dependencies.now();
       return runCallable(

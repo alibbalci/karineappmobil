@@ -6,7 +6,7 @@ export const DEV_FUNCTIONS_REGION = 'europe-west3';
 type Environment = Readonly<Record<string, string | undefined>>;
 
 /** Any of these would mix emulators with the online project. */
-const EMULATOR_VARIABLES = [
+export const EMULATOR_VARIABLES = [
   'FUNCTIONS_EMULATOR',
   'FIREBASE_AUTH_EMULATOR_HOST',
   'FIRESTORE_EMULATOR_HOST',
@@ -15,7 +15,7 @@ const EMULATOR_VARIABLES = [
   'FIREBASE_DATABASE_EMULATOR_HOST',
 ] as const;
 
-const PROJECT_VARIABLES = ['GCLOUD_PROJECT', 'GCP_PROJECT', 'GOOGLE_CLOUD_PROJECT'] as const;
+export const PROJECT_VARIABLES = ['GCLOUD_PROJECT', 'GCP_PROJECT', 'GOOGLE_CLOUD_PROJECT'] as const;
 
 /** Names the variable only; its value never reaches a log. */
 export class RuntimeEnvironmentError extends Error {
@@ -40,6 +40,14 @@ export function requireRuntimeProject(environment: Environment): string {
   return requireDevProject(environment);
 }
 
+/** Only the online dev project; the scheduled workers never run anywhere else. */
+export function requireDevRuntimeProject(environment: Environment): string {
+  if (environment.KARINE_ENV !== 'dev') {
+    throw new RuntimeEnvironmentError('KARINE_ENV');
+  }
+  return requireDevProject(environment);
+}
+
 /** An Admin SDK app that already exists must belong to the same project. */
 export function assertAppProject(appProjectId: string | undefined, projectId: string): void {
   if (appProjectId !== projectId) {
@@ -49,8 +57,10 @@ export function assertAppProject(appProjectId: string | undefined, projectId: st
 
 function requireLocalProject(environment: Environment): string {
   assertLocalEnvironment(environment);
-  if (environment.KARINE_FUNCTIONS_REGION !== undefined) {
-    throw new RuntimeEnvironmentError('KARINE_FUNCTIONS_REGION');
+  for (const name of ['KARINE_FUNCTIONS_REGION', 'KARINE_MOBILE_APP_CHECK']) {
+    if (environment[name] !== undefined) {
+      throw new RuntimeEnvironmentError(name);
+    }
   }
   if (environment.FIREBASE_CONFIG !== undefined) {
     requireConfigProject(environment.FIREBASE_CONFIG, LOCAL_PROJECT_ID);
@@ -73,10 +83,14 @@ function requireDevProject(environment: Environment): string {
   if (environment.KARINE_FUNCTIONS_REGION !== DEV_FUNCTIONS_REGION) {
     throw new RuntimeEnvironmentError('KARINE_FUNCTIONS_REGION');
   }
+  // A missing or mistyped value would silently leave the callables open.
+  if (!['true', 'false'].includes(environment.KARINE_MOBILE_APP_CHECK ?? '')) {
+    throw new RuntimeEnvironmentError('KARINE_MOBILE_APP_CHECK');
+  }
   return DEV_PROJECT_ID;
 }
 
-function requireConfigProject(config: string | undefined, projectId: string): void {
+export function requireConfigProject(config: string | undefined, projectId: string): void {
   let parsed: unknown;
   try {
     parsed = JSON.parse(config ?? '');
