@@ -3,7 +3,7 @@ import { onCall } from 'firebase-functions/v2/https';
 
 import type { CallableDependencies } from '../../../core/contract/callable-boundary.js';
 import { runCallable } from '../../../core/contract/callable-boundary.js';
-import { callableOptions } from '../../../core/contract/callable-options.js';
+import { mobileCallableOptions } from '../../../core/contract/callable-options.js';
 import {
   abandonPracticeSession,
   advancePracticeQuestion,
@@ -45,7 +45,7 @@ export function buildPracticeCallables(dependencies: PracticeCallableDependencie
     parse: (data: unknown) => PracticeRequest<TInput>,
     useCase: (context: PracticeContext, parse: () => PracticeRequest<TInput>) => Promise<TData>,
   ) =>
-    onCall(callableOptions, (request: CallableRequest<unknown>) => {
+    onCall(mobileCallableOptions, (request: CallableRequest<unknown>) => {
       // One server time is stored, decides the day and is the reported time.
       const now = dependencies.now();
       return runCallable(

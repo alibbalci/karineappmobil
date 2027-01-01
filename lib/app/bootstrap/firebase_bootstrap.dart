@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
@@ -154,13 +155,32 @@ Future<FirebaseApp> _bootstrapLocal(String host) async {
 }
 
 /// Uses the online dev project; no emulator is connected.
-Future<FirebaseApp> _bootstrapDevelopment(FirebaseOptions options) async {
-  final app = await Firebase.initializeApp(options: options);
+Future<FirebaseApp> _bootstrapDevelopment(FirebaseOptions options) =>
+    startDevelopment(
+      initialize: () => Firebase.initializeApp(options: options),
+      configure: (app) async {
+        await FirebaseAuth.instanceFor(app: app).setLanguageCode('tr');
+        FirebaseFirestore.instanceFor(app: app).settings = const Settings(
+          persistenceEnabled: false,
+        );
+      },
+    );
+
+/// App Check is active before any other SDK of the dev project is touched.
+/// The debug providers make their token on the device; it is registered by
+/// hand in the Firebase Console and never read, logged or stored here.
+@visibleForTesting
+Future<FirebaseApp> startDevelopment({
+  required Future<FirebaseApp> Function() initialize,
+  required Future<void> Function(FirebaseApp app) configure,
+}) async {
+  final app = await initialize();
   _requireProject(app, devFirebaseProjectId);
-  await FirebaseAuth.instanceFor(app: app).setLanguageCode('tr');
-  FirebaseFirestore.instanceFor(app: app).settings = const Settings(
-    persistenceEnabled: false,
+  await FirebaseAppCheck.instanceFor(app: app).activate(
+    providerAndroid: const AndroidDebugProvider(),
+    providerApple: const AppleDebugProvider(),
   );
+  await configure(app);
   return app;
 }
 

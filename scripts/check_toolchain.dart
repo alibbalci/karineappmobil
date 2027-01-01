@@ -53,6 +53,7 @@ dependencies:
   flutter_svg: 2.6.0
   firebase_core: 5.3.0
   firebase_auth: 7.2.0
+  firebase_app_check: 0.5.3
   cloud_firestore: 7.3.0
   cloud_functions: 7.2.0
   flutter_secure_storage: 11.2.0
@@ -88,6 +89,7 @@ const Map<String, (String, String)> _lockedDirectPackages = {
   'flutter_svg': ('direct main', '2.6.0'),
   'firebase_core': ('direct main', '5.3.0'),
   'firebase_auth': ('direct main', '7.2.0'),
+  'firebase_app_check': ('direct main', '0.5.3'),
   'cloud_firestore': ('direct main', '7.3.0'),
   'cloud_functions': ('direct main', '7.2.0'),
   'flutter_secure_storage': ('direct main', '11.2.0'),

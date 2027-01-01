@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { assertLocalEnvironment } from '../../src/core/auth/local-environment.js';
 import {
   assertAppProject,
+  requireDevRuntimeProject,
   requireRuntimeProject,
   RuntimeEnvironmentError,
 } from '../../src/core/auth/runtime-environment.js';
@@ -19,6 +20,7 @@ const LOCAL: Environment = {
 const DEV: Environment = {
   KARINE_ENV: 'dev',
   KARINE_FUNCTIONS_REGION: 'europe-west3',
+  KARINE_MOBILE_APP_CHECK: 'false',
   FIREBASE_CONFIG: '{"projectId":"karine-dev"}',
 };
 
@@ -75,8 +77,24 @@ describe('runtime environment (CLOUD-TC-005)', () => {
     ['dev on the Storage emulator', { ...DEV, FIREBASE_STORAGE_EMULATOR_HOST: 'x' }],
     ['dev on a Storage host', { ...DEV, STORAGE_EMULATOR_HOST: 'x' }],
     ['dev on the Database emulator', { ...DEV, FIREBASE_DATABASE_EMULATOR_HOST: 'x' }],
+    ['dev without the App Check setting', { ...DEV, KARINE_MOBILE_APP_CHECK: undefined }],
+    ['an empty App Check setting', { ...DEV, KARINE_MOBILE_APP_CHECK: '' }],
+    ['a mistyped App Check setting', { ...DEV, KARINE_MOBILE_APP_CHECK: 'True' }],
+    ['local with the App Check setting', { ...LOCAL, KARINE_MOBILE_APP_CHECK: 'false' }],
   ])('refuses %s', (_name, environment) => {
     expect(() => requireRuntimeProject(environment)).toThrow('does not match');
+  });
+
+  it('gives the scheduled workers the dev project only (CLOUD2-TC-005)', () => {
+    expect(requireDevRuntimeProject({ ...DEV, KARINE_MOBILE_APP_CHECK: 'true' })).toBe(
+      'karine-dev',
+    );
+    for (const environment of [LOCAL, { ...LOCAL, FUNCTIONS_EMULATOR: 'true' }, {}]) {
+      expect(() => requireDevRuntimeProject(environment)).toThrow('KARINE_ENV');
+    }
+    expect(() => requireDevRuntimeProject({ ...DEV, FUNCTIONS_EMULATOR: 'true' })).toThrow(
+      'FUNCTIONS_EMULATOR',
+    );
   });
 
   it('refuses an Admin SDK app of another project', () => {

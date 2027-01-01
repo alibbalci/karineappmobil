@@ -33,7 +33,7 @@ Bu doküman fiziksel endpoint kurulumu, canlı API veya uygulama kodu değildir.
 
 Firebase callable protokolü kullanılır; Flutter ve web uygulamaları aynı TypeScript iş kurallarına erişir. Ayrı bir REST sunucusu ya da paralel özel JWT sistemi kurulmaz. Firebase SDK'nın protokol katmanının üzerine ikinci bir HTTP protokol tasarımı eklenmez.
 
-**Bölge (PDD-CLOUD-001):** yerel emülatörlerde `us-central1`, çevrimiçi geliştirme projesi `karine-dev` için `europe-west3`. İşlev adları, istek ve yanıt sözleşmesi ve hata kodları iki ortamda aynıdır.
+**Bölge (PDD-CLOUD-001):** yerel emülatörlerde `us-central1`, çevrimiçi geliştirme projesi `karine-dev` için `europe-west3`. İşlev adları, istek ve yanıt sözleşmesi ve hata kodları iki ortamda aynıdır. Zamanlanmış `runLeagueMaintenance` ve `runAdminMaintenance` yalnız `karine-dev` içindir, callable değildir ve istemci sözleşmesine eklenmez (PDD-CLOUD-002). App Check zorunluluğu açıldığında reddi SDK verir ve `details.appCode` taşımaz ([PDD-06 10.4](06-authentication-authorization.md)).
 
 **Açık altyapı kararları:** production bölgesi, server runtime timeout ve dağıtım stratejisi ilgili görevlerde belirlenir. PDD-07 Bölüm 4 istemci bekleme sınırları, güvenli retry ve AI lease kuralları onaylıdır. App Check sağlayıcı/enforcement yaklaşımı PDD-06 10.1; kesin SDK uyumu ve gerçek dev/release doğrulaması kurulum kapısıdır. Functions altyapısının ücret ve plan koşulları bu API belgesinde onaylanmış sayılmaz.
 
@@ -1158,7 +1158,7 @@ getLeagueHistory payload {cursor:string/null}, yalnız kendi kapanmış üyelikl
 - Önerilen hesap etkisi: askıya alınmış üyelik o haftanın zaten oluşmuş sonuç ve grup sırasını geriye dönük değiştirmez; yeni düello/üyelik yok. Silinen hesabın kesin ortak tarihçe ve etkin üye sayısı etkisi PDD-04/06 hesap silme sözleşmesinde ayrıca seçilir; yanlış anonimleştirme veya keyfi rank yeniden hesaplama yapılmaz.
 - Yeni hafta sona ermiş önceki dönemin nextTier sonucuyla oluşturulur; üyelik yeni seasonId ile yeni belge, LP ve haftalık sayılar sıfır. Eski tarihçe korunur, kalıcı unvan/rozet sıfırlanmaz.
 - Dönem sınırında düello LP olayı güvenilir **nihai sonuç kesinleşme** zamanındaki haftaya aittir. Eski hafta başlamış olması eski LP hakkı yaratmaz. İlgili yeni haftanın üyeliği henüz hazır değilse güvenilir resolve işlem ertelenir/yeniden denenir; RESOLVED gösterilip puan kaybolmuş gibi davranılmaz. PDD-11 Bölüm 8 ve PDD-04 transaction/event idempotency ile iki katılımcının sonucu ve doğru haftalık LP birlikte tamamlanır. Kapanış işlemi bitmeden eski dönem tekrar açılmaz.
-- Terfi/düşme bildirimi üyelik sonuç kimliğinden tekilleştirilir. Kapanış ve grup atama işleri tamamlanmadan sistem sahte haftalık sıralama göstermez. Scheduler çalışma sıklığı ve batch/lease sınırları kurulum ve operasyon sözleşmesinde sabitlenir.
+- Terfi/düşme bildirimi üyelik sonuç kimliğinden tekilleştirilir. Kapanış ve grup atama işleri tamamlanmadan sistem sahte haftalık sıralama göstermez. Scheduler çalışma sıklığı ve batch/lease sınırları [PDD-07 4.2](07-non-functional-requirements.md) içindedir: `karine-dev` için her dakika bir tur, tur başına en fazla 100 grup.
 
 ### 9.5. Bireysel ve düello istatistik projeksiyonları
 
@@ -1723,7 +1723,7 @@ Yönetim çağrıları mobil zarftan yalnız `client` değerinde ayrılır ve ik
 
 #### Yönetim çalışanı (ADMIN-API-001, uygulandı)
 
-Askı telafisini ve duyuru dağıtımını aynı iç çalışan yapar; hiçbir callable onu başlatamaz. Yerelde `worker:admin:local` 15 saniyede bir çalışır. Bulut zamanlayıcısı yoktur, NOT RUN.
+Askı telafisini ve duyuru dağıtımını aynı iç çalışan yapar; hiçbir callable onu başlatamaz. Yerelde `worker:admin:local` 15 saniyede bir çalışır. `karine-dev` için `runAdminMaintenance` her dakika aynı işi yapar; kodu hazırdır, dağıtımı NOT RUN (PDD-CLOUD-002 B aşaması).
 
 - Tur başına iş türü başına en fazla 25 kayıt, transaction başına en fazla 25 kaynak ve 100 yazım; tur 75 saniye sonra yeni adım başlatmaz ve 90 saniyeyi aşmaz. Kalan iş sonraki turdadır.
 - Bir kaydın hatası diğerlerini durdurmaz ve kaydı PENDING bırakır. Çıktı yalnız sayılardır; kimlik, metin veya sağlayıcı hatası yazılmaz.

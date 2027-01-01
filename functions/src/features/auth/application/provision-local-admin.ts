@@ -8,7 +8,7 @@ export interface NewAuthAccount {
   readonly emailVerified: boolean;
 }
 
-/** Auth and Firestore of the local emulators. No method changes an existing account. */
+/** Auth and Firestore of one environment. No method changes an existing account. */
 export interface AdminProvisionStore {
   isUsernameTaken(username: string): Promise<boolean>;
   /** Creates a disabled account and gives its UID; null when the e-mail is taken. */
@@ -78,15 +78,25 @@ export async function provisionLocalAdmin(
   }
 
   const { email, profile, verifiedFixture: emailVerified } = input;
-  const store = dependencies.openStore();
-  const uid = await createAccount(store, { email, password, emailVerified }, profile.username);
+  const account = { email, password, emailVerified };
+  const uid = await createAdministrator(dependencies.openStore(), account, profile);
+  return { uid, email, username: profile.username, emailVerified };
+}
+
+/** The steps after every check, without any knowledge of the environment. */
+export async function createAdministrator(
+  store: AdminProvisionStore,
+  account: NewAuthAccount,
+  profile: ProfileInput,
+): Promise<string> {
+  const uid = await createAccount(store, account, profile.username);
   try {
     await store.createAdminRecords(uid, profile);
     await store.enableAccount(uid);
   } catch {
     throw new AdminProvisionError('INCOMPLETE', uid);
   }
-  return { uid, email, username: profile.username, emailVerified };
+  return uid;
 }
 
 async function createAccount(

@@ -1,6 +1,3 @@
-import { createInterface } from 'node:readline';
-import { Writable } from 'node:stream';
-
 import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
@@ -10,25 +7,13 @@ import {
   EnvironmentError,
   LOCAL_PROJECT_ID,
 } from '../src/core/auth/local-environment.js';
-import { badgeDefinitions } from '../src/features/achievements/domain/badge-catalog.js';
 import {
   AdminProvisionError,
   provisionLocalAdmin,
 } from '../src/features/auth/application/provision-local-admin.js';
 import { createLocalAdminProvisionStore } from '../src/features/auth/data/local-admin-provision-store.js';
-
-/** What every local flow needs: the app configuration and the badge catalogue. */
-const baseDocuments = (now: Timestamp) => ({
-  'app_config/mobile': {
-    androidMinBuild: 1,
-    iosMinBuild: 1,
-    maintenanceEnabled: false,
-    maintenanceMessage: null,
-    configVersion: 1,
-    updatedAt: now,
-  },
-  ...badgeDefinitions(now),
-});
+import { readHiddenLine } from './hidden_input.js';
+import { baseDocuments } from './seed_documents.js';
 
 /** Creates the missing documents in the local emulator, never overwriting one. */
 async function seedLocal(): Promise<string> {
@@ -62,24 +47,7 @@ async function readPassword(): Promise<string> {
     // An empty password is refused by the caller's policy.
     return /[\r\n]/.test(line) ? '' : line;
   }
-  process.stderr.write('Password (hidden): ');
-  const silent = new Writable({
-    write: (_chunk, _encoding, done) => {
-      done();
-    },
-  });
-  const terminal = createInterface({ input: process.stdin, output: silent, terminal: true });
-  try {
-    return await new Promise<string>((resolve) => {
-      terminal.once('line', resolve);
-      terminal.once('close', () => {
-        resolve('');
-      });
-    });
-  } finally {
-    terminal.close();
-    process.stderr.write('\n');
-  }
+  return readHiddenLine('Password (hidden): ');
 }
 
 /** `--admin`: creates one new administrator instead of the base documents. */

@@ -3,7 +3,7 @@ import { onCall } from 'firebase-functions/v2/https';
 
 import type { CallableDependencies } from '../../../core/contract/callable-boundary.js';
 import { runCallable } from '../../../core/contract/callable-boundary.js';
-import { callableOptions } from '../../../core/contract/callable-options.js';
+import { mobileCallableOptions } from '../../../core/contract/callable-options.js';
 import type { ParsedRequest } from '../../../core/contract/payload-parser.js';
 import type { LeagueStore } from '../application/league-store.js';
 import type { LeagueContext } from '../application/league-use-cases.js';
@@ -31,7 +31,7 @@ export function buildLeagueCallables(dependencies: LeagueCallableDependencies) {
     parse: (data: unknown) => ParsedRequest<TInput>,
     useCase: (context: LeagueContext, parse: () => ParsedRequest<TInput>) => Promise<TData>,
   ) =>
-    onCall(callableOptions, (request: CallableRequest<unknown>) =>
+    onCall(mobileCallableOptions, (request: CallableRequest<unknown>) =>
       runCallable(functionName, request, dependencies, (identity, data) =>
         useCase({ store: dependencies.leagueStore(), identity, clock }, () => parse(data)),
       ),

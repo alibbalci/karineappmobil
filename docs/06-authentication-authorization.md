@@ -232,7 +232,7 @@ Kaynak: PDD-04 Bölüm 3, 10.6, 13, 17; PDD-11 Bölüm 12.2–12.3, 11.6, 6.8, 8
 3. İşlem yalnız açık hiçbir kaynak kalmadığını gösteren son transaction'da SUCCEEDED olur. Hata PENDING bırakır ve sonraki tur devam eder. İşaretçi ile kaynak uyuşmuyorsa onarılmaz, PENDING kalır ve hata sayısında görünür.
 4. Geri açma yalnız SUCCEEDED sonrasında olur; öncesinde `INVALID_STATE`. Geri açma eşiği yeniden yükseltir: yenilenmiş eski oturum `SESSION_INVALID` alır, yeni şifreli giriş açılır. İptal edilen hiçbir çalışma canlanmaz.
 
-Çalışan bugün yalnız yerel komuttur (`worker:admin:local`). Bulutta zamanlanmış karşılığı yoktur; kurulana kadar canlı ortamda askılar PENDING kalır ve geri açılamaz.
+Yerelde çalışan `worker:admin:local` komutudur. `karine-dev` için zamanlanmış karşılığı `runAdminMaintenance` kodda hazırdır (PDD-CLOUD-002) ama dağıtılmadı; dağıtılana veya duraklatıldığı sürece çevrimiçi askılar PENDING kalır ve geri açılamaz.
 
 ### 4.5. Taslak kabul testleri
 
@@ -366,7 +366,7 @@ Kuralların kendi içindeki `get()`/`exists()` ile owner durumuna bakması, kull
 
 Firebase Security Rules uygulama verisinin durumunu okuyabilir; Firebase Authentication'daki dışarıdan bağımsız parola sıfırlama, hesap devre dışı bırakma veya refresh-token revocation işlemini canlı Auth API sorgusuyla her Rules okumasında doğrulayamaz. Bu nedenle Karine'nin kendi suspend/restore/delete işlemlerindeki status/minAuthTimeSec/job koşulları doğrudan okumayı keser; bağımsız Auth iptallerinde önce verilmiş henüz geçerli tokenla en fazla bu hassas olmayan kataloglara erişim riski kalır, token süresi veya güvenilir durum eşiği ile kapanır. Firebase ID token'ın olağan ömrü en fazla yaklaşık 1 saattir; anlık tüm dış Auth iptali iddiası yok. Kişisel ve rekabet verileri bu artık riskten etkilenmemesi için her zaman revocation denetimli callable üzerinden döner. Harici toplu Auth iptali yapan yetkili bakım işlemi varsa minAuthTimeSec eşik güncellemesi güvenilir operasyon politikasına dahil edilir. Ayrı Firebase Storage erişimi Bölüm 7'de tartışılacaktır.
 
-### 6.2. 36 mantıksal koleksiyon için erişim matrisi (önerilen)
+### 6.2. 37 mantıksal koleksiyon için erişim matrisi (önerilen)
 
 `G`: tek belge `get` izinli, `L`: belirtilen kısıtla `list` izinli, `—`: doğrudan istemci erişimi yok. Tüm satırlarda **doğrudan create/update/delete = ret**. `catalogReader` yalnız açıkça istisna yazılan katalog satırları için gereklidir; `app_config/mobile` için anonim G istisnası ayrı.
 
@@ -408,8 +408,9 @@ Firebase Security Rules uygulama verisinin durumunu okuyabilir; Firebase Authent
 | 34 | `api_operations/{recordId}` | — | — | İç idempotency; endpoint kendi güvenli sonucunu döndürür |
 | 35 | `push_token_bindings/{tokenHash}` | — | — | Backend-only atomik tek etkin token sahipliği |
 | 36 | `account_deletions/{uid}` | — | — | Backend-only güvenilir silme iş kilidi; sınırlı durum DTO'su |
+| 37 | `maintenance_workers/{worker}` | — | — | Yalnız zamanlanmış çalışan; hiçbir DTO'da yer almaz |
 
-Bu matris 36 tür (5 doğrudan okunabilir katalog/yapılandırma türü, 31 backend-only); 5 alt koleksiyonun tamamı backend-only. Firestore'da varsayılan ret nedeniyle yeni koleksiyon/alt koleksiyon eklemek otomatik olarak okuma hakkı üretmez. `app_config/{anyOtherId}` ve app_config collection list dahi reddedilir.
+Bu matris 37 tür (5 doğrudan okunabilir katalog/yapılandırma türü, 32 backend-only); 5 alt koleksiyonun tamamı backend-only. Firestore'da varsayılan ret nedeniyle yeni koleksiyon/alt koleksiyon eklemek otomatik olarak okuma hakkı üretmez. `app_config/{anyOtherId}` ve app_config collection list dahi reddedilir.
 
 `public_profiles` için mevcut doğrudan get yöntemi kaldırılırsa kullanıcı deneyimi önceki callable DTO'larla korunur: tam username rakip araması `findDuelOpponent`, lig satırları `getLeagueOverview`, yetkili lobi/arena/geçmiş DTO'ları. Herhangi bir ekran farklı bir doğrudan açık profil detayı gerektiriyorsa yetkili bağlam ve alan sınırı PDD-11'de ayrı kesinleştirilmeden yeni genel profil arama/liste endpoint'i oluşturulmaz. TC-PROFILE-010 artık DTO alan sınırını test eder, ham public_profiles belgesini değil. Önceki PDD-04 owner okumalarına ait QRY satırları backend sahip sorguları olur; doğrudan kullanım yetkisi kalkar.
 
@@ -440,7 +441,7 @@ Bu matris 36 tür (5 doğrudan okunabilir katalog/yapılandırma türü, 31 back
 | SEC-RULES-TC-006 | Aktif olmayan courses veya badge_definitions G/L; list filtresi yok | Ret. |
 | SEC-RULES-TC-007 | Aktif topic'in üst course kaydı eksik/pasif; sorgu uygun değil | Ret; üst aktif ders ve doğru filtreyle izin veya güvenli callable fallback. |
 | SEC-RULES-TC-008 | Limit yok, 0/üst sınır üstü veya offset'li list | Ret; uygun kanonik sayfa izinli. |
-| SEC-RULES-TC-009 | Tüm 36 türde create/update/delete: AUTH yok, USER, APP_ADMIN | 36 × her desteklenen yazma işlemi × rol için ret. Bilinmeyen path'lerde de ret. |
+| SEC-RULES-TC-009 | Tüm 37 türde create/update/delete: AUTH yok, USER, APP_ADMIN | 37 × her desteklenen yazma işlemi × rol için ret. Bilinmeyen path'lerde de ret. |
 | SEC-RULES-TC-010 | USER kendi users/public_profiles/practice_answers/istatistik/league_membership/device token vb. backend-only belgelerini G/L dener | Ret; yalnız ilgili yetkili DTO erişebilir. |
 | SEC-RULES-TC-011 | USER başka hesap UID'si ve hash belge ID'sini biliyor; personal G/L dener | Ret; endpoint sahibini yeniden kontrol eder. |
 | SEC-RULES-TC-012 | APP_ADMIN questions/question_solutions/admin_audit_logs/account_deletions vb. ham G/L dener | Ret; yalnız sözleşme kapsamındaki yetkili DTO. |
@@ -688,7 +689,17 @@ PDD-11 uygulama kuralları (AI 5 kullanım/gün, avatar yükleme rezervasyonu 5/
 - Functions emülatörü `karine-dev` ile başlatılırsa da reddedilir, çünkü emülatör token imzasını doğrulamaz.
 - Admin SDK varsayılan uygulaması aynı projeye ait olmalıdır. Kimlik bilgisi çalışma ortamından gelir; servis hesabı anahtarı üretilmez ve kullanılmaz.
 - Yerel örnek veri, çalışan ve yönetici oluşturma komutları yalnız emülatörde çalışmaya devam eder.
-- `enforceAppCheck=false` yalnız yerel ortam ve bu hazırlık içindir. Gerçek test kullanıcılarından önce App Check, kota ve harcama incelemesi gerekir (10.1). `maxInstances=1` her callable için ayrıdır; proje harcamasına üst sınır koymaz.
+- App Check PDD-CLOUD-002 öncesinde her yerde kapalıydı; güncel kural aşağıdadır. Gerçek test kullanıcılarından önce App Check, kota ve harcama incelemesi gerekir (10.1). `maxInstances=1` her callable için ayrıdır; proje harcamasına üst sınır koymaz.
+
+#### Zamanlanmış çalışan, App Check ve dev komutları (PDD-CLOUD-002, A aşaması)
+
+- `KARINE_MOBILE_APP_CHECK` dev sunucusunda açıkça `true` veya `false` olmalıdır; eksik ya da yanlış yazılmış değer her çağrıyı kapatır. Yerel ortam değişkenin varlığını reddeder. 37 mobil callable bu tek ayara uyar, 10 `admin*` işlevi yalnız kendi Auth ve rol denetimine. Platform beyanına göre istisna yoktur.
+- Zorunluluk açıkken eksik veya geçersiz App Check tokenını SDK, iş kodundan önce 401 ile reddeder; uygulama hata kodu taşımaz. Geçerli token Auth, rol veya sahiplik yerine geçmez.
+- Uygulama debug tokenını okumaz, yazmaz ve saklamaz. Token cihaz günlüğünde görünebilir; kullanıcı onu yalnız Firebase Console'a girer, günlük veya derleme paylaşılmaz. Zorunluluğun gerçekten açılması B aşamasının ayrı onayıdır.
+- `runLeagueMaintenance` ve `runAdminMaintenance` iş verisine erişmeden önce yalnız `karine-dev` çalışma ortamını kabul eder. Çağırma izni Cloud Scheduler hedefinin kimliğine verilir, `allUsers` verilmez. Callable'lar ise protokol gereği HTTP düzeyinde herkese açıktır; onları kod içindeki denetimler korur.
+- `seed:dev` ve `provision:dev:admin` tam olarak bir `--project karine-dev` ve `KARINE_ENV=dev` ister; emülatör değişkeni, başka proje veya `GOOGLE_APPLICATION_CREDENTIALS` varsa hiçbir bağlantı açmadan durur. Kimlik, sahibinin kendi kısa ömürlü girişidir.
+- Dev yöneticisinin e-postası ve parolası yalnız etkileşimli terminalde sorulur; parola görünmez. Hesap doğrulanmamış e-postayla açılır, var olan hesap değiştirilmez, çıktı e-posta veya UID içermez. `--verified-fixture` dev'de yoktur.
+- Çalışan günlükleri yalnız çalışan adı, sonuç, sabit hata kodu ve toplam sayılardır.
 
 ### 10.5. Loglar ve hata davranışı
 

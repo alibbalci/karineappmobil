@@ -11,8 +11,15 @@ import {
   readOwnEmail,
   verifyIdentity,
 } from './core/auth/admin-identity-verifier.js';
-import { assertAppProject, requireRuntimeProject } from './core/auth/runtime-environment.js';
+import {
+  assertAppProject,
+  requireDevRuntimeProject,
+  requireRuntimeProject,
+} from './core/auth/runtime-environment.js';
+import type { Suspension } from './core/auth/suspension.js';
 import type { CallableDependencies } from './core/contract/callable-boundary.js';
+import { createMaintenanceStore } from './core/contract/maintenance-lease.js';
+import type { MaintenanceDependencies } from './core/contract/maintenance-worker.js';
 import { awardAchievements } from './features/achievements/application/award-achievements.js';
 import { createFirestoreAchievementStore } from './features/achievements/data/firestore-achievement-store.js';
 import { buildAchievementCallables } from './features/achievements/presentation/achievement-callables.js';
@@ -23,17 +30,22 @@ import {
 } from './features/auth/data/firestore-account-store.js';
 import { createFirestoreAdminStore } from './features/auth/data/firestore-admin-store.js';
 import { buildAdminCallables } from './features/auth/presentation/admin-callables.js';
+import { buildAdminWorker } from './features/auth/presentation/admin-worker-dev.js';
 import { buildAuthCallables } from './features/auth/presentation/auth-callables.js';
+import { cancelSuspendedDuels } from './features/duel/application/cancel-suspended-duels.js';
 import { resolveDuelTarget } from './features/duel/application/resolve-duel-target.js';
 import { createFirestoreDuelStore } from './features/duel/data/firestore-duel-store.js';
 import { buildDuelCallables } from './features/duel/presentation/duel-callables.js';
 import { createFirestoreHomeStore } from './features/home/data/firestore-home-store.js';
 import { buildHomeCallables } from './features/home/presentation/home-callables.js';
+import { enrollInternally } from './features/league/application/enroll-member.js';
 import { resolveLeagueTarget } from './features/league/application/resolve-league-target.js';
 import { createFirestoreLeagueStore } from './features/league/data/firestore-league-store.js';
 import { buildLeagueCallables } from './features/league/presentation/league-callables.js';
+import { buildLeagueWorker } from './features/league/presentation/league-worker-dev.js';
 import { createFirestoreNotificationStore } from './features/notifications/data/firestore-notification-store.js';
 import { buildNotificationCallables } from './features/notifications/presentation/notification-callables.js';
+import { cancelSuspendedPractice } from './features/practice/application/cancel-suspended-practice.js';
 import { createFirestorePracticeStore } from './features/practice/data/firestore-practice-store.js';
 import { buildPracticeCallables } from './features/practice/presentation/practice-callables.js';
 import { createFirestoreProfileStore } from './features/profile/data/firestore-profile-store.js';
@@ -127,6 +139,70 @@ const notificationCallables = buildNotificationCallables({
     createFirestoreNotificationStore(getFirestore(adminApp()), readReadyAccount),
   resolveDuelTarget,
   resolveLeagueTarget,
+});
+
+const maintenanceDependencies: MaintenanceDependencies = {
+  assertEnvironment: () => {
+    requireDevRuntimeProject(process.env);
+  },
+  clock: now,
+  newLeaseId: () => randomUUID(),
+  maintenanceStore: (worker) => createMaintenanceStore(getFirestore(adminApp()), worker),
+  log: (entry, isWarning) => {
+    logger[isWarning ? 'warn' : 'info']('maintenance', entry);
+  },
+};
+
+/** Scheduled, dev only: weeks, overdue duels, verdicts, reminders and the queue. */
+export const runLeagueMaintenance = buildLeagueWorker({
+  ...maintenanceDependencies,
+  leagueServices: () => {
+    const database = getFirestore(adminApp());
+    const league = {
+      store: createFirestoreLeagueStore(database, accountChecks),
+      clock: now,
+      awardAchievements,
+    };
+    const duels = {
+      store: createFirestoreDuelStore(database, accountChecks),
+      clock: now,
+      awardAchievements,
+      enrollMember: (uid: string) => enrollInternally(league, uid),
+      randomInt: (limit: number) => randomInt(limit),
+      newDuelId: () => randomUUID(),
+      reportEvent: (eventCode: string) => {
+        logger.warn('integrity', { eventCode });
+      },
+    };
+    return { league, duels };
+  },
+});
+
+/** Scheduled, dev only: accepted suspensions and published announcements. */
+export const runAdminMaintenance = buildAdminWorker({
+  ...maintenanceDependencies,
+  adminServices: () => {
+    const [auth, database] = [getAuth(adminApp()), getFirestore(adminApp())];
+    const practice = {
+      store: createFirestorePracticeStore(database, readReadyAccount),
+      clock: now,
+    };
+    const duels = {
+      store: createFirestoreDuelStore(database, accountChecks),
+      clock: now,
+      awardAchievements,
+    };
+    return {
+      store: createFirestoreAdminStore(database),
+      clock: now,
+      readAuthRecords: (uids: readonly string[]) => readAuthRecords(auth, uids),
+      steps: [
+        (suspension: Suspension) => cancelSuspendedPractice(practice, suspension),
+        (suspension: Suspension, isInTime: () => boolean) =>
+          cancelSuspendedDuels(duels, suspension, isInTime),
+      ],
+    };
+  },
 });
 
 export const createUserProfile = authCallables.createUserProfile;

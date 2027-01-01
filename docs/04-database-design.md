@@ -845,6 +845,23 @@ Backend-only. Belge ID Auth UID; eksik kullanıcı profili durumunda da aynı si
 
 Başarılı final kontrolden önce job/username rezervasyonu kaldırılmaz. Auth silme, Storage ve Firestore tek atomik transaction değildir; tekrar çalıştırılabilir worker, lease ve sahibi eşleşen güncel iş kontrolü zorunludur.
 
+### 10.11. `maintenance_workers/{worker}` — zamanlanmış çalışanın durumu (PDD-CLOUD-002)
+
+Belge kimliği `league` veya `admin`. Yalnız zamanlanmış iki işlev okur ve yazar; istemciye hiçbir erişim yoktur. Belgenin yokluğu hiç çalışmamış çalışan demektir.
+
+| Alan | Tip | Kural |
+|---|---|---|
+| schemaVersion | integer | 1 |
+| leaseId, leaseUntil | UUID ve Timestamp, ya da ikisi birden null | 120 saniyelik kira; yalnız sahibi süresi içinde konum yazar veya kirayı bırakır |
+| updatedAt | Timestamp | Son yazım |
+| cursors | map | `league`: verdict, reminder, queue, searches; `admin`: suspension, announcement |
+| attemptCount | integer >= 0 | Art arda başarısız tur sayısı |
+| lastErrorCode | `ITEM_FAILED`, `PHASE_FAILED`, `LEASE_EXPIRED` veya null | attemptCount 0 ise null |
+
+- Konum `{id, at}` veya null'dır. `at`, sorgunun sıraladığı alanın tam hassasiyetli değeridir: verdict, suspension ve announcement için createdAt, reminder için completionDeadlineAt, queue için requestedAt. Ziyaret edilen belgenin başka alanı kopyalanmaz.
+- `searches` en çok 100 bitmemiş kuyruk aramasıdır: `{uid, id, at, recentUid}`. Sınır dolunca yeni istek alınmaz, önce bunlar sürdürülür; hiçbiri sessizce silinmez.
+- Sözleşmeye uymayan belge sıfırlanmaz: tur iş yapmadan hata verir ve uyarı yazar.
+
 ## 11. Koleksiyon envanteri — ONAYLANAN KAPSAM
 
 Buradaki sayılar mantıksal koleksiyon türlerini ifade eder. Örneğin her kullanıcının ayrı question_progress yolu bulunabilir, ancak bu tasarım envanterinde yalnız bir alt koleksiyon türü olarak sayılır.
@@ -862,7 +879,8 @@ Buradaki sayılar mantıksal koleksiyon türlerini ifade eder. Örneğin her kul
 | API işlem tekilleştirme | 1 | 0 | 1 | Bölüm 10.8 / PDD-11 |
 | Global FCM token bağlama | 1 | 0 | 1 | Bölüm 10.9 / PDD-11 |
 | Hesap silme iş kilidi | 1 | 0 | 1 | Bölüm 10.10 / PDD-06 |
-| **Toplam** | **31** | **5** | **36** | |
+| Zamanlanmış çalışan durumu | 1 | 0 | 1 | Bölüm 10.11 / PDD-CLOUD-002 |
+| **Toplam** | **32** | **5** | **37** | |
 
 Ödevin en az 15 online koleksiyon beklentisi, alt koleksiyonları dahi saymadan tasarım düzeyinde karşılanır. Gerçek teslim kanıtı için ilgili koleksiyonların çalışan uygulamada oluşturulması ve işlevsel kullanımının test edilmesi gerekir. Firebase Auth hesapları, Storage dosyaları, FCM ve Drift tabloları bu sayıya dahil değildir.
 
@@ -994,6 +1012,7 @@ Aşağıdaki tablo mobil istemci ile güvenilir backend arasındaki sınırdır.
 | 34 | api_operations | Hayır | Ortak mutation tekilleştirme, güvenilir işlem sonucu ve yeniden deneme |
 | 35 | push_token_bindings | Hayır | Cihaz tokenının atomik tek etkin sahipliği; yalnız backend |
 | 36 | account_deletions | Hayır | Backend-only silme iş kilidi ve güvenilir worker |
+| 37 | maintenance_workers | Hayır | Zamanlanmış çalışanın kirası ve konumu; yalnız backend |
 
 PDD-06 Bölüm 6.1–6.3 kanonik G/L, katalog okuyucusu, sorgu ve varsayılan ret koşuludur; yalnız 5 koleksiyon türünün tanımlı okuması açık. Admin Web iş verisi okuma/yazması backend sözleşmesi üzerinden yürütülür; anonim app_config/mobile get istisnası rol yetkisi değildir. Mobil USER'ın admin işlemlerini çağırması reddedilir. Güvenilir sunucu SDK'sı Firestore Security Rules'u atlayabileceğinden bulut fonksiyonlarının her biri kendi kimlik, rol, sahiplik, iş kuralı ve parametre doğrulamasını yapmak zorundadır.
 
@@ -1083,6 +1102,7 @@ PDD-10 v1.0 Bölüm 4.4.1 ortak helper imzasını, safe integer/geçerli Unicode
 | admin_audit_logs | key("admin-audit", actorUserId, operationId) |
 | api_operations | key("api-operation", actorUserId, operationId); PDD-11 Bölüm 5 |
 | push_token_bindings | SHA-256(FCM token UTF-8 baytları), 64 küçük harf hex; Bölüm 10.9 |
+| maintenance_workers | Sabit league veya admin; Bölüm 10.11 |
 
 ID'nin deterministik olması tek başına idempotency sağlamaz. Aynı ID'li farklı payload reddedilmeli; aynı olayın tekrarında kayıt ve ilgili sayaçlar yalnız bir defa işlem görmelidir. Rastgele oluşturulan oturum/duello/duyuru gibi kaynaklarda istek tekrarlarını tekilleştirme sözleşmesi API tasarımında seçilecektir. İçerik Stüdyosu'nun gerçek sourceQuestionId ve sourceVersionId uyumluluğu doğrulanmadan entegrasyon başlamaz.
 
@@ -1206,6 +1226,7 @@ Bu bölüm ilk sürümün proje sahibi tarafından onaylanan genel teknik işley
 | API işlem kayıtları | İlk sürümde hesap etkin kaldığı sürece tekilleştirme; hesap silmede kaldırılır (PDD-11 Bölüm 5) |
 | AI istekleri ve günlük kullanım | İlk sürümde hesap etkin kaldığı sürece idempotency kotası/işlem kanıtı korunur; hesap silmede kişisel kayıtlar kaldırılır. Uzun vadeli sıkıştırma/saklama süreleri ayrıca kararlaştırılır |
 | Cihaz tokenı | Çıkış, izin iptali, hesap değişimi veya geçersizlikte kaldırılır ya da etkisizleştirilir; push_token_bindings kaydı aynı atomik sahiplik kontrolüyle temizlenir; artık gerekli olmayan kayıt temizlenir |
+| Zamanlanmış çalışan durumu | Tek belge yerinde güncellenir; en çok 100 bitmemiş arama ve bir konum için UID tutar, arama bitince kaldırılır |
 | Raporlar | Yönetim incelemesi için tutulur; hesap silmede kişisel rapor kaydı bütünüyle silinir (PDD-06 5.4) |
 | Duyuru/yapılandırma/denetim | Yetkili yönetim işlevi için tutulur; denetim ayrıntılarının kesin süresi ve silinen hesapla bağlantısı üretim gizlilik sözleşmesine tabidir |
 
@@ -1271,4 +1292,4 @@ Bir sonraki tasarım adımında API ve veri işlem sözleşmeleri, UI/UX, authen
 
 ## 20. PDD-07 kaynak ve güvenilirlik uyumu
 
-PDD-07 v1.0, NFR-008–014 ve NFR-020–021 kanoniktir: 5.000 sentetik soru/50 eşzamanlı test kullanıcı hedefi gerçek kapasite garantisi değildir; 20 öğe/sayfa gelen davetler dahil, güvenli cursor ve backend-only erişim. Hesap silme job'ı için 120 sn lease/90 sn işçi çalışma bütçesi, ≤100 yazım/silme batch ve 1/2/4/8/15/30 dk üst sınırlı geçici hata retry; başarılı dayanıklı ilerlemede attemptCount sıfır/lastErrorCode null. Diğer işlerin endpoint'e özgü batch sözleşmeleri korunur. Yeni koleksiyon eklenmedi: 36 tür (31 kök + 5 alt), 5 doğrudan okuma. Gerçek yedek/restore ve maliyet planı açık; yedek geri yükleme silinmiş kimliği canlandıramaz.
+PDD-07 v1.0, NFR-008–014 ve NFR-020–021 kanoniktir: 5.000 sentetik soru/50 eşzamanlı test kullanıcı hedefi gerçek kapasite garantisi değildir; 20 öğe/sayfa gelen davetler dahil, güvenli cursor ve backend-only erişim. Hesap silme job'ı için 120 sn lease/90 sn işçi çalışma bütçesi, ≤100 yazım/silme batch ve 1/2/4/8/15/30 dk üst sınırlı geçici hata retry; başarılı dayanıklı ilerlemede attemptCount sıfır/lastErrorCode null. Diğer işlerin endpoint'e özgü batch sözleşmeleri korunur. Yeni koleksiyon eklenmedi: 36 tür (31 kök + 5 alt), 5 doğrudan okuma. PDD-CLOUD-002 sonradan yalnız backend'e açık `maintenance_workers` türünü ekledi: 37 tür (32 kök + 5 alt), doğrudan okuma yine 5. Gerçek yedek/restore ve maliyet planı açık; yedek geri yükleme silinmiş kimliği canlandıramaz.

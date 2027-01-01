@@ -442,3 +442,30 @@ CLOUD-TC-010 gereği aşağıdakiler NOT RUN ve bu görevle kapanmaz:
 - Proje kimliği, bölge, kayıtlı uygulamalar, plan ve bütçe uyarısının dağıtım öncesi doğrulanması.
 
 Test edilen SHA, komutlar, exit code, sayılar, coverage ve CI bağlantısı görev PR'ının açıklamasındadır.
+
+## PDD-CLOUD-002 — Firebase Development çalışma ortamı, A aşaması
+
+[Görev promptu](prompts/setup/03-firebase-cloud-runtime.md) v1.0, proje sahibinin 1 Ocak 2027 tarihli ve yalnız A aşamasını kapsayan onayıyla `feature/firebase-cloud-runtime` branch'inde uygulandı. Bütün kanıt birim testlerine, CI'a ve yerel `demo-karine-test` emülatörlerine aittir; `karine-dev` projesine hiçbir çağrı yapılmadı.
+
+| İlgili test ID | Test dosyası | Kapsam |
+|---|---|---|
+| CLOUD2-TC-001 | `functions/test/unit/callable_options.test.ts`, `runtime_environment.test.ts`, mevcut testler | 47 callable ve varsayılan demo projesi aynı; iki zamanlanmış işlev ayrıca listelenir; yerel ortam yeni ayarı reddeder |
+| CLOUD2-TC-002 | `functions/test/unit/dev_cli.test.ts` | Yanlış veya eksik proje, emülatör, anahtar dosyası, karışık ve yinelenen argüman; hiçbir bağlantı, soru veya parola adımına ulaşılmaz |
+| CLOUD2-TC-003 | `functions/test/unit/dev_cli.test.ts`, `functions/test/integration/maintenance.test.ts` | 20 ve 5 yapay soruluk havuz, sabit kimlikler, çelişki reddi; gerçek emülatörde plan yazmaz, ikinci uygulama 0 oluşturur, var olan belge korunur |
+| CLOUD2-TC-004 | `functions/test/unit/dev_cli.test.ts`, `functions/test/integration/maintenance.test.ts` | Kapalı hesap, atomik kayıt, açma sırası; var olan hesap ve yarım kalma; etkileşimsiz terminal, `.test` adresi ve `--verified-fixture` reddi; çıktıda e-posta, parola, UID yok |
+| CLOUD2-TC-005 | `functions/test/unit/callable_options.test.ts`, `runtime_environment.test.ts` | Pinli SDK ve CLI çözümlemesinde dakika, UTC, bölge, 90 saniye, tek örnek, tekrar yok; dev dışında veri erişiminden önce ret |
+| CLOUD2-TC-006 | `functions/test/unit/maintenance.test.ts`, `functions/test/integration/maintenance.test.ts` | Yarışta tek sahip, süresi dolmuş sahibin yazamaması, yarıda kalan turdan devam, tam zaman hassasiyeti, 20 bozuk durum |
+| CLOUD2-TC-007 | `functions/test/unit/maintenance.test.ts`, `functions/test/integration/maintenance.test.ts` | Faz süreleri, süre kesimi ve devam, hata yalıtımı, beşinci hatada uyarı, arama sınırı; gerçek Firestore ve Auth emülatöründe hafta kapanışı, düello, eşleşme, askı ve duyuru, yinelenen çağrıda ikinci etki yok |
+| CLOUD2-TC-008 | `functions/test/rules/maintenance.rules.test.ts` | Ziyaretçi, kullanıcı ve yönetici için okuma, liste ve yazma reddi; kurallar ve indeksler değişmedi |
+| CLOUD2-TC-009 | `test/app/firebase_bootstrap_test.dart`, `functions/test/unit/callable_options.test.ts` | Debug sağlayıcı diğer SDK'lardan önce, yanlış projede hiç; gerçek SDK işleyicisinde eksik ve bozuk token 37 mobil işlevde ret, 10 yönetim işlevinde kendi denetimi |
+| CLOUD2-TC-010 | `scripts/check_*.sh`, CI `pdd-gate` | Pinli araçlarla tam kalite kontrolleri, emülatör ve Android uçtan uca testleri; iOS auth ve practice sonucu PR açıklamasındadır |
+
+CLOUD2-TC-011 (B aşaması) ve aşağıdakiler NOT RUN:
+
+- Dağıtım, indekslerin kurulumu, başlangıç verisi, yönetici hesabı, gerçek e-posta ve gerçek zamanlayıcı.
+- Geçerli App Check tokenıyla gerçek cihaz çağrısı ve zorunluluğun açılması.
+- Plan, bütçe uyarısı, yetki ve maliyet doğrulaması.
+
+Promptun B denemesindeki "5 ve 20 quiz" maddesi uygulamada karşılık bulmaz: uygulama 5 ve 10 soruluk çalışma sunar. Havuz 20 sorudur, B denemesi 5 ve 10 ile yapılacaktır.
+
+Test edilen SHA, komutlar, exit code, sayılar, coverage ve CI bağlantısı görev PR'ının açıklamasındadır. B aşaması proje sahibinin ayrı ve açık onayını bekler.

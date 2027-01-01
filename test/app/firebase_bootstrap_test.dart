@@ -1,5 +1,5 @@
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:karine_app/app/bootstrap/firebase_bootstrap.dart';
@@ -136,7 +136,73 @@ void main() {
     });
   });
 
+  // CLOUD2-TC-009
+  group('dev App Check', () {
+    const channel = BasicMessageChannel<Object?>(
+      'dev.flutter.pigeon.firebase_app_check_platform_interface'
+      '.FirebaseAppCheckHostApi.activate',
+      StandardMessageCodec(),
+    );
+    final messenger =
+        TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
+    late List<Object?> steps;
+
+    setUp(() {
+      steps = [];
+      messenger.setMockDecodedMessageHandler<Object?>(channel, (message) async {
+        steps.add(message);
+        return [null];
+      });
+    });
+    tearDown(
+      () => messenger.setMockDecodedMessageHandler<Object?>(channel, null),
+    );
+
+    Future<FirebaseApp> start(String projectId) => startDevelopment(
+      initialize: () async {
+        steps.add('initialize');
+        return _App(projectId);
+      },
+      configure: (_) async => steps.add('configure'),
+    );
+
+    test('the debug providers are active before the other SDKs', () async {
+      await start('karine-dev');
+      expect(steps, [
+        'initialize',
+        // App, Android and Apple provider; no token, site key or Windows.
+        [defaultFirebaseAppName, 'debug', 'debug', null, null, null],
+        'configure',
+      ]);
+    });
+
+    test('another project stops before App Check', () async {
+      await expectLater(start('demo-karine-test'), throwsStateError);
+      expect(steps, ['initialize']);
+    });
+  });
+
   test('a start without the defines stops before Firebase', () async {
     await expectLater(bootstrapFirebase(), throwsStateError);
   });
+}
+
+class _App extends Fake implements FirebaseApp {
+  _App(String projectId)
+    : options = FirebaseOptions(
+        apiKey: 'synthetic',
+        appId: 'synthetic',
+        messagingSenderId: 'synthetic',
+        projectId: projectId,
+      );
+
+  @override
+  final String name = defaultFirebaseAppName;
+  @override
+  final FirebaseOptions options;
+  @override
+  Object? noSuchMethod(Invocation invocation) =>
+      invocation.memberName == #registerService
+      ? null
+      : super.noSuchMethod(invocation);
 }

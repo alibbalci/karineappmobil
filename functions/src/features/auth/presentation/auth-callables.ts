@@ -1,6 +1,6 @@
 import type { CallableDependencies } from '../../../core/contract/callable-boundary.js';
 import { runCallable } from '../../../core/contract/callable-boundary.js';
-import { callableOptions } from '../../../core/contract/callable-options.js';
+import { mobileCallableOptions } from '../../../core/contract/callable-options.js';
 import type { CallableRequest } from 'firebase-functions/v2/https';
 import { onCall } from 'firebase-functions/v2/https';
 import type { AccountStore } from '../application/account-store.js';
@@ -19,7 +19,7 @@ export interface AuthCallableDependencies extends CallableDependencies {
 
 export function buildAuthCallables(dependencies: AuthCallableDependencies) {
   return {
-    createUserProfile: onCall(callableOptions, (request: CallableRequest<unknown>) =>
+    createUserProfile: onCall(mobileCallableOptions, (request: CallableRequest<unknown>) =>
       runCallable(CREATE_USER_PROFILE, request, dependencies, async (identity, data) => {
         const store = dependencies.accountStore();
         await assertProfileWorkAllowed(store, identity);
@@ -27,7 +27,7 @@ export function buildAuthCallables(dependencies: AuthCallableDependencies) {
         return createUserProfile(store, identity, operationId, input);
       }),
     ),
-    getSessionState: onCall(callableOptions, (request: CallableRequest<unknown>) =>
+    getSessionState: onCall(mobileCallableOptions, (request: CallableRequest<unknown>) =>
       runCallable('getSessionState', request, dependencies, (identity, data) => {
         parseGetSessionState(data);
         return getSessionState(dependencies.accountStore(), identity);
