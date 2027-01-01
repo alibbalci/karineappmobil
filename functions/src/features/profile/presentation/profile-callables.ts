@@ -3,6 +3,7 @@ import { onCall } from 'firebase-functions/v2/https';
 
 import type { CallableDependencies } from '../../../core/contract/callable-boundary.js';
 import { runCallable } from '../../../core/contract/callable-boundary.js';
+import { callableOptions } from '../../../core/contract/callable-options.js';
 import type { ParsedRequest } from '../../../core/contract/payload-parser.js';
 import type { ProfileContext } from '../application/get-my-profile-overview.js';
 import { getMyProfileOverview } from '../application/get-my-profile-overview.js';
@@ -17,8 +18,6 @@ export interface ProfileCallableDependencies
 }
 
 export function buildProfileCallables(dependencies: ProfileCallableDependencies) {
-  // App Check enforcement stays off until its own dev gate (PDD-06 10.1).
-  const options = { region: 'us-central1', enforceAppCheck: false };
   const { readOwnEmail } = dependencies;
 
   const callable = <TInput, TData>(
@@ -26,7 +25,7 @@ export function buildProfileCallables(dependencies: ProfileCallableDependencies)
     parse: (data: unknown) => ParsedRequest<TInput>,
     useCase: (context: ProfileContext, parse: () => ParsedRequest<TInput>) => Promise<TData>,
   ) =>
-    onCall(options, (request: CallableRequest<unknown>) => {
+    onCall(callableOptions, (request: CallableRequest<unknown>) => {
       // One server time is stored, decides the streak and is the reported time.
       const now = dependencies.now();
       return runCallable(

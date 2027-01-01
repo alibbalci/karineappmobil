@@ -3,9 +3,9 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | PDD-11 |
-| Sürüm | 0.15 |
+| Sürüm | 0.16 |
 | Durum | DRAFT — API grupları belgelendi, geri çekme/istatistik kararları onaylandı; PR incelemesine hazır, açık teknik kapılar mevcut |
-| Referanslar | PDD-00, PDD-01, PDD-02, PDD-03, PDD-04 v0.22, PDD-06 v0.12, PDD-07 v1.0, MOD-AUTH, MOD-PROFILE, MOD-AI, MOD-NOTIFICATION, MOD-SYSTEM |
+| Referanslar | PDD-00, PDD-01, PDD-02, PDD-03, PDD-04 v0.22, PDD-06 v0.13, PDD-07 v1.0, MOD-AUTH, MOD-PROFILE, MOD-AI, MOD-NOTIFICATION, MOD-SYSTEM |
 | Başlangıç commit'i | 907e295 |
 
 ## 1. Amaç ve kapsam
@@ -33,7 +33,9 @@ Bu doküman fiziksel endpoint kurulumu, canlı API veya uygulama kodu değildir.
 
 Firebase callable protokolü kullanılır; Flutter ve web uygulamaları aynı TypeScript iş kurallarına erişir. Ayrı bir REST sunucusu ya da paralel özel JWT sistemi kurulmaz. Firebase SDK'nın protokol katmanının üzerine ikinci bir HTTP protokol tasarımı eklenmez.
 
-**Açık altyapı kararları:** kesin Firebase bölgesi, Node/TypeScript/Flutter paket sürümleri, server runtime timeout ve dağıtım stratejisi kurulum promptunda belirlenir. PDD-07 Bölüm 4 istemci bekleme sınırları, güvenli retry ve AI lease kuralları onaylıdır. App Check sağlayıcı/enforcement yaklaşımı PDD-06 10.1; kesin SDK uyumu ve gerçek dev/release doğrulaması kurulum kapısıdır. Functions altyapısının ücret ve plan koşulları bu API belgesinde onaylanmış sayılmaz.
+**Bölge (PDD-CLOUD-001):** yerel emülatörlerde `us-central1`, çevrimiçi geliştirme projesi `karine-dev` için `europe-west3`. İşlev adları, istek ve yanıt sözleşmesi ve hata kodları iki ortamda aynıdır.
+
+**Açık altyapı kararları:** production bölgesi, server runtime timeout ve dağıtım stratejisi ilgili görevlerde belirlenir. PDD-07 Bölüm 4 istemci bekleme sınırları, güvenli retry ve AI lease kuralları onaylıdır. App Check sağlayıcı/enforcement yaklaşımı PDD-06 10.1; kesin SDK uyumu ve gerçek dev/release doğrulaması kurulum kapısıdır. Functions altyapısının ücret ve plan koşulları bu API belgesinde onaylanmış sayılmaz.
 
 ### 2.2. Standart istek
 
@@ -1662,7 +1664,7 @@ Yönetim çağrıları mobil zarftan yalnız `client` değerinde ayrılır ve ik
 ```
 
 - Alan listesi kesindir; fazla, eksik veya farklı türde alan `INVALID_INPUT`, başka bir tam sayı sürüm `INVALID_CONTRACT_VERSION` döner. Okumada `operationId` null, mutasyonda UUID v4'tür.
-- Bölge `us-central1`. Yerel adres: `http://127.0.0.1:5001/demo-karine-test/us-central1/adminGetMobileConfig`. Firebase callable protokolü kullanılır: `POST`, gövde `{"data": <zarf>}`, `Authorization: Bearer <ID token>`.
+- Bölge yerelde `us-central1`, `karine-dev` projesinde `europe-west3` (henüz dağıtılmadı). Yerel adres: `http://127.0.0.1:5001/demo-karine-test/us-central1/adminGetMobileConfig`. Firebase callable protokolü kullanılır: `POST`, gövde `{"data": <zarf>}`, `Authorization: Bearer <ID token>`.
 - Kontrol sırası: kimlik, yönetici kontrolü ([PDD-06 2.2](06-authentication-authorization.md)), sonra zarf ve payload. Yetkisiz çağıran isteğinin geçerli olup olmadığını öğrenmez.
 - Başarıda `data`, 11.6'daki altı alanın tam kendisidir; belgede bulunan başka alan dönmez. `updatedAt` UTC ISO metnidir.
 - Bakım ve minimum sürüm bu okumayı engellemez. Ayar belgesi eksik veya bozuksa `TEMPORARILY_UNAVAILABLE` döner, değer varsayılmaz.

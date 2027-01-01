@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | PDD-09 |
-| Sürüm | 0.9 |
+| Sürüm | 0.10 |
 | Durum | DRAFT — modül, API, UI, güvenlik, NFR ve E2E tasarım indeksi; uygulama kanıtları açık |
 | Referans | PDD-00, PDD-02, PDD-08 v1.1, PDD-10 v1.0 ve modül kaynakları |
 
@@ -416,3 +416,29 @@ Aşağıdakiler bu görevle kapanmaz:
 - Flutter ve cihaz testleri kapsam gereği çalıştırılmadı; mobil istemci değişmedi.
 
 Test edilen SHA, sayılar, coverage ve CI bağlantısı görev PR'ının açıklamasındadır.
+
+## PDD-CLOUD-001 — Firebase Development ortamına hazırlık
+
+[Görev promptu](prompts/setup/02-firebase-cloud-development.md) v1.0, proje sahibinin 1 Ocak 2027 tarihli yürütme talimatıyla `feature/firebase-cloud-development` branch'inde uygulandı. Bütün kanıt birim testlerine ve yerel `demo-karine-test` emülatörlerine aittir; `karine-dev` projesine hiçbir çağrı yapılmadı. Prompt listesinde olmayan iki kontrol dosyası (`scripts/check_architecture.dart` yeni ortam dosyası, `scripts/check_toolchain.dart` `dev` alias'ı) proje sahibinin aynı günkü onayıyla güncellendi.
+
+| İlgili test ID | Test dosyası | Kapsam |
+|---|---|---|
+| CLOUD-TC-001 | `test/app/firebase_bootstrap_test.dart`, `scripts/test_check_docs.py` | Yerel host, platform ve proje koşulları aynı; tanımsız başlangıç ve dev değeri karışan yerel başlangıç Firebase'den önce durur |
+| CLOUD-TC-002 | `test/app/firebase_bootstrap_test.dart` | Sentetik değerlerle Android ve iOS seçenekleri; yanlış ortam, proje, derleme, platform, gönderici, uygulama kimliği, bundle ve boş ya da yer tutucu değerin reddi; hatada değer görünmez |
+| CLOUD-TC-003 | `test/core/firebase/firebase_environment_test.dart` | Yedi veri kaynağı iki projeyi kabul eder, bilinmeyeni reddeder; `lib/` içinde bölge adı tek dosyadadır |
+| CLOUD-TC-004 | `functions/test/unit/runtime_environment.test.ts`, `contract_keys.test.ts`, `admin_provision.test.ts` | Yerel denetim değişmedi; dev ortamı yerel komutlarda reddedilir |
+| CLOUD-TC-005 | `functions/test/unit/runtime_environment.test.ts` | Kabul koşulları, 30 ret durumu, yabancı Admin SDK uygulaması; istek verisi ortamı değiştirmez, kimlik ve veri adımına ulaşılmaz |
+| CLOUD-TC-006 | `functions/test/unit/callable_options.test.ts` | Gerçek giriş noktasındaki 47 işlev, pinli SDK ve CLI çözümlemesiyle: emülatörde parametresiz `us-central1`, dev parametresiyle `europe-west3`; en az 0, en çok 1 örnek |
+| CLOUD-TC-007 | `functions/test/rules/`, `functions/test/integration/` | Mevcut kural ve callable testleri gerçek emülatörlerde, değiştirilmeden |
+| CLOUD-TC-008 | `scripts/test_check_docs.py`, `scripts/check_docs.py`, `scripts/check_toolchain.dart` | İki yerel yapılandırma dosyası PR'da reddedilir; gizli değer taraması; varsayılan demo, açık `dev` alias'ı |
+| CLOUD-TC-009 | CI `pdd-gate` | Zorunlu işler ve Android uçtan uca testleri |
+
+CLOUD-TC-010 gereği aşağıdakiler NOT RUN ve bu görevle kapanmaz:
+
+- Gerçek Firebase çağrısı, dağıtım, başlangıç verisi, yönetici hesabı ve gerçek cihaz denemesi.
+- Console'dan indirilen Android ve iOS yapılandırma dosyalarının doğrulanması ve `config/karine-dev.local.json` dosyasının hazırlanması: dosyaların yeri bildirilmedi (BLOCKED).
+- Bulut zamanlayıcısı; lig süreleri ve duyuru dağıtımı bulutta hazır değildir.
+- App Check, kota ve harcama incelemesi.
+- Proje kimliği, bölge, kayıtlı uygulamalar, plan ve bütçe uyarısının dağıtım öncesi doğrulanması.
+
+Test edilen SHA, komutlar, exit code, sayılar, coverage ve CI bağlantısı görev PR'ının açıklamasındadır.

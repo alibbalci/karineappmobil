@@ -56,6 +56,7 @@ FLUTTER_FILES = {
     "lib/core/errors/result.dart",
     "lib/core/firebase/callable_envelope.dart",
     "lib/core/firebase/callable_failure.dart",
+    "lib/core/firebase/firebase_environment.dart",
     AUTH + "data/datasources/auth_remote_data_source.dart",
     AUTH + "data/datasources/secure_verification_cooldown_store.dart",
     AUTH + "data/mappers/auth_failure_mapper.dart",
@@ -238,6 +239,7 @@ FLUTTER_FILES = {
     "test/app/app_router_test.dart",
     "test/app/firebase_bootstrap_test.dart",
     "test/architecture/check_architecture_test.dart",
+    "test/core/firebase/firebase_environment_test.dart",
     "test/features/auth/auth_fakes.dart",
     "test/features/auth/auth_flow_test.dart",
     # Replaced by auth_flow_test.dart; the deletion is part of its diff.

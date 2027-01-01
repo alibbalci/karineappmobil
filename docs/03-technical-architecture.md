@@ -3,7 +3,7 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | PDD-03 |
-| Sürüm | 0.11 |
+| Sürüm | 0.12 |
 | Durum | DRAFT — temel mimari kararlar onaylandı; uygulama sözleşmeleri açık |
 | Referanslar | PDD-00, PDD-01, PDD-02, PDD-06, PDD-07, PDD-11, modül gereksinimleri |
 
@@ -145,7 +145,7 @@ Firebase Cloud Functions backend kodu TypeScript ile geliştirilecektir. Flutter
 - Atomik veri değişiklikleri, idempotency, süre ve kuyruk koşulları ilgili backend sözleşmelerinde tanımlanacaktır.
 - Çevrimdışı bireysel cevaplar geçici olarak saklanabilir ancak güvenilir kayıt, sonuç ve istatistikler online backend doğrulamasına tabidir.
 
-Firestore direct-write allowlist boştur. PDD-06 Bölüm 2–10 kimlik, rol, reauth, hesap yaşam döngüsü, App Check, Storage ve abuse sınırlarını; PDD-11 API sözleşmelerini belirler. Bölge, paket/runtime sürümleri ve açık uygulama kapıları daha sonra sabitlenir.
+Firestore direct-write allowlist boştur. PDD-06 Bölüm 2–10 kimlik, rol, reauth, hesap yaşam döngüsü, App Check, Storage ve abuse sınırlarını; PDD-11 API sözleşmelerini belirler. Bölge ortama göre Bölüm 7.1'de sabittir; açık uygulama kapıları ilgili görevlerde kapanır.
 
 ## 7. Monorepo ve ortamlar
 
@@ -177,8 +177,21 @@ Karine Mobile'a ait Flutter kodu, Firebase backend, rules, indeksler ve PDD dok�
 - Yerel/test ortamında AI sağlayıcı ve bildirim yan etkileri test doubles ile doğrulanabilir; CI'da gerçek API çağrısı varsayılmaz.
 - Ortam seçimi açık olmalıdır; varsayılan geliştirme çalıştırması gizlice production ortamına bağlanmamalıdır.
 - Service account anahtarları, OpenAI API anahtarı, imzalama anahtarları ve gerçek ortam sırları repo dışında tutulur.
-- Ortam seçimi, proje kimlikleri, build flavor, emülatör portları, deploy hedefleri ve CI gizli değerleri proje kurulum promptunda kesinleştirilecektir.
+- Yerel ve geliştirme ortamının seçimi, proje kimlikleri ve bölgeleri Bölüm 7.1'dedir. Production kimliği, build flavor ve production dağıtımı ayrı görevlerde kesinleşir.
 - Production dağıtımı ayrı onaylı bir release işlemidir; normal test veya PR süreci üretime dağıtım yapmaz.
+
+### 7.1. Yerel ve geliştirme ortamının seçimi (PDD-CLOUD-001)
+
+| Özellik | Local | Development |
+|---|---|---|
+| `APP_ENV` / proje | `local` / `demo-karine-test` | `dev` / `karine-dev` |
+| Functions bölgesi | `us-central1` | `europe-west3` |
+| Sunucu kanıtı | proje ve iki emülatör adresinin birebir eşleşmesi | `KARINE_ENV=dev`, `FIREBASE_CONFIG` içindeki proje ve `KARINE_FUNCTIONS_REGION` |
+
+- İstemcide ortam `lib/app/bootstrap/firebase_bootstrap.dart` içinde Firebase çağrısından önce denetlenir. Bölgenin tek kaynağı `lib/core/firebase/firebase_environment.dart`'tır; yedi uzak veri kaynağı bölgeyi bağlı uygulamanın proje kimliğinden alır, bilinmeyen kimlik hata verir.
+- Sunucuda `functions/src/core/auth/runtime-environment.ts` her callable'da kimlik ve veri erişiminden önce çalışır. `assertLocalEnvironment` yerel komutlar için değişmeden kalır; bu komutlar buluta açılmaz.
+- Bütün callable'lar `functions/src/core/contract/callable-options.ts` seçeneklerini kullanır: `minInstances=0`, her callable için `maxInstances=1`, `enforceAppCheck=false`. Bölge dağıtımda `KARINE_FUNCTIONS_REGION` parametresidir. Emülatör sabit `us-central1` alır, çünkü pinli CLI varsayılanı olan parametreyi de her açılışta sorar ve cevabı `functions/.env.local` dosyasına yazar.
+- Production desteği yoktur; release ve profile derlemeleri reddedilir. Gerçek dağıtım ayrı onaya tabidir.
 
 ## 8. Veri akışı, modeller ve hata sözleşmesi — onaylanan yaklaşım
 

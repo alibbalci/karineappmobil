@@ -35,6 +35,7 @@ const Set<String> _allowedFiles = {
   'lib/core/errors/result.dart',
   'lib/core/firebase/callable_envelope.dart',
   'lib/core/firebase/callable_failure.dart',
+  'lib/core/firebase/firebase_environment.dart',
   '$_auth/data/datasources/auth_remote_data_source.dart',
   '$_auth/data/datasources/secure_verification_cooldown_store.dart',
   '$_auth/data/mappers/auth_failure_mapper.dart',

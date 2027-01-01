@@ -3,10 +3,10 @@
 | Alan | Değer |
 |---|---|
 | Doküman kimliği | PDD-06 |
-| Sürüm | 0.12 |
+| Sürüm | 0.13 |
 | Durum | DRAFT — Bölüm 2–10 kararları onaylandı; doğrulama planı ve belge uyumu PR incelemesine hazır; açık uygulama kapıları mevcut |
 | Başlangıç commit'i | 49f5da9 (PR #6 sonrası main) |
-| Referanslar | PDD-03 v0.11, PDD-04 v0.22, PDD-05 v1.2, PDD-07 v1.0, PDD-11 v0.15, MOD-AUTH, MOD-PROFILE, MOD-SYSTEM |
+| Referanslar | PDD-03 v0.12, PDD-04 v0.22, PDD-05 v1.2, PDD-07 v1.0, PDD-11 v0.16, MOD-AUTH, MOD-PROFILE, MOD-SYSTEM |
 
 ## 1. Amaç ve kapsam
 
@@ -681,6 +681,14 @@ PDD-11 uygulama kuralları (AI 5 kullanım/gün, avatar yükleme rezervasyonu 5/
 - OpenAI anahtarı yalnız ilgili backend çalışma kimliğine erişebilir Secret Manager secret parametresi olarak bağlanır (`defineSecret` ve ilgili function binding). İlgisiz işlevlere geniş secret erişimi verilmez. Local/CI testleri kontrollü AI fake kullanır; gerçek OpenAI çağrısı, secret veya ücretli işleme bağımlı olmaz. Yerel secret dosyaları ignore edilir; örnek dosyalar yalnız değişken adları veya sentetik placeholder içerir.
 - Backend runtime ve deploy kimliğine yalnız gereken IAM yetkisi verilir. İstemci Firebase Admin SDK kullanmaz. İçerik Stüdyosu entegrasyon kimliği mobil USER/APP_ADMIN oturumlarından ayrıdır; yayın/geri çekme isteği güvenilir servis kimliğiyle doğrulanır. Mevcut motorun gerçek erişim sözleşmesi/hosting'i incelenmeden canlı endpoint veya hazır kimlik yöntemi varsayılmaz. Desteklenirse kısa ömürlü servis kimliği ve IAM tercih edilir; kullanıcı e-postası, ortak admin parolası veya istemci Firebase API key sunucudan sunucuya kimlik ispatı yerine geçmez.
 - Local: sadece Emulator Suite/synthetic veriler. Dev: ayrı online Firebase projesi, test hesabı ve test verisi. Prod: ayrı proje, erişimi kontrollü gerçek veriler. Aktif project ID/ortam eşleşmiyorsa kurulum ve deploy script'i fail-closed davranır; açık hedef/alias seçilir. PR kontrolleri yerel emülatörde çalışır, otomatik prod deploy yapmaz. Bu aşamada proje, plan, bölge, IAM veya secret oluşturulmaz ve canlı Firebase erişimi yapılmaz; ücretli servis etkinleştirme ve yayın ayrı proje sahibi onayına tabidir.
+
+#### Geliştirme ortamı denetimi (PDD-CLOUD-001, yalnız kod hazırlığı)
+
+- Sunucu `karine-dev` projesini yalnız platformun verdiği süreç değişkenleriyle tanır: `KARINE_ENV=dev`, `FIREBASE_CONFIG` içindeki proje, `KARINE_FUNCTIONS_REGION=europe-west3` ve varsa aynı proje kimliğini taşıyan diğer değişkenler. Herhangi bir emülatör değişkeni doluysa veya değerler karışıksa çağrı, kimlik ve veri erişiminden önce `INTERNAL_ERROR` ile biter. İstek verisi, header ve platform beyanı ortamı değiştiremez.
+- Functions emülatörü `karine-dev` ile başlatılırsa da reddedilir, çünkü emülatör token imzasını doğrulamaz.
+- Admin SDK varsayılan uygulaması aynı projeye ait olmalıdır. Kimlik bilgisi çalışma ortamından gelir; servis hesabı anahtarı üretilmez ve kullanılmaz.
+- Yerel örnek veri, çalışan ve yönetici oluşturma komutları yalnız emülatörde çalışmaya devam eder.
+- `enforceAppCheck=false` yalnız yerel ortam ve bu hazırlık içindir. Gerçek test kullanıcılarından önce App Check, kota ve harcama incelemesi gerekir (10.1). `maxInstances=1` her callable için ayrıdır; proje harcamasına üst sınır koymaz.
 
 ### 10.5. Loglar ve hata davranışı
 

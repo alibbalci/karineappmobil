@@ -3,6 +3,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 
+import 'package:karine_app/core/firebase/firebase_environment.dart';
 import 'package:karine_app/features/auth/domain/entities/auth_session.dart';
 
 /// Raw calls of the Firebase SDKs of one app instance.
@@ -12,10 +13,9 @@ final class AuthRemoteDataSource {
       _firestore = FirebaseFirestore.instanceFor(app: app),
       _functions = FirebaseFunctions.instanceFor(
         app: app,
-        region: functionsRegion,
+        region: functionsRegionOf(app.options.projectId),
       );
 
-  static const functionsRegion = 'us-central1';
   static const _timeout = Duration(seconds: 10);
 
   final FirebaseAuth _auth;

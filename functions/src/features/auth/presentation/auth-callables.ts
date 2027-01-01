@@ -1,5 +1,6 @@
 import type { CallableDependencies } from '../../../core/contract/callable-boundary.js';
 import { runCallable } from '../../../core/contract/callable-boundary.js';
+import { callableOptions } from '../../../core/contract/callable-options.js';
 import type { CallableRequest } from 'firebase-functions/v2/https';
 import { onCall } from 'firebase-functions/v2/https';
 import type { AccountStore } from '../application/account-store.js';
@@ -17,10 +18,8 @@ export interface AuthCallableDependencies extends CallableDependencies {
 }
 
 export function buildAuthCallables(dependencies: AuthCallableDependencies) {
-  // App Check enforcement stays off until its own dev gate (PDD-06 10.1).
-  const options = { region: 'us-central1', enforceAppCheck: false };
   return {
-    createUserProfile: onCall(options, (request: CallableRequest<unknown>) =>
+    createUserProfile: onCall(callableOptions, (request: CallableRequest<unknown>) =>
       runCallable(CREATE_USER_PROFILE, request, dependencies, async (identity, data) => {
         const store = dependencies.accountStore();
         await assertProfileWorkAllowed(store, identity);
@@ -28,7 +27,7 @@ export function buildAuthCallables(dependencies: AuthCallableDependencies) {
         return createUserProfile(store, identity, operationId, input);
       }),
     ),
-    getSessionState: onCall(options, (request: CallableRequest<unknown>) =>
+    getSessionState: onCall(callableOptions, (request: CallableRequest<unknown>) =>
       runCallable('getSessionState', request, dependencies, (identity, data) => {
         parseGetSessionState(data);
         return getSessionState(dependencies.accountStore(), identity);

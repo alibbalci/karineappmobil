@@ -3,6 +3,7 @@ import { onCall } from 'firebase-functions/v2/https';
 
 import type { CallableDependencies } from '../../../core/contract/callable-boundary.js';
 import { runCallable } from '../../../core/contract/callable-boundary.js';
+import { callableOptions } from '../../../core/contract/callable-options.js';
 import type { ParsedRequest } from '../../../core/contract/payload-parser.js';
 import { getNotificationTarget } from '../application/get-notification-target.js';
 import { getNotifications, getNotificationUnreadCount } from '../application/get-notifications.js';
@@ -29,8 +30,6 @@ export interface NotificationCallableDependencies
 }
 
 export function buildNotificationCallables(dependencies: NotificationCallableDependencies) {
-  // App Check enforcement stays off until its own dev gate (PDD-06 10.1).
-  const options = { region: 'us-central1', enforceAppCheck: false };
   const { resolveDuelTarget, resolveLeagueTarget } = dependencies;
 
   const callable = <TInput, TData>(
@@ -38,7 +37,7 @@ export function buildNotificationCallables(dependencies: NotificationCallableDep
     parse: (data: unknown) => ParsedRequest<TInput>,
     useCase: (context: NotificationContext, parse: () => ParsedRequest<TInput>) => Promise<TData>,
   ) =>
-    onCall(options, (request: CallableRequest<unknown>) => {
+    onCall(callableOptions, (request: CallableRequest<unknown>) => {
       // One server time decides expiry, is stored and is the reported time.
       const now = dependencies.now();
       return runCallable(

@@ -3,6 +3,7 @@ import { onCall } from 'firebase-functions/v2/https';
 
 import type { CallableDependencies } from '../../../core/contract/callable-boundary.js';
 import { runCallable } from '../../../core/contract/callable-boundary.js';
+import { callableOptions } from '../../../core/contract/callable-options.js';
 import {
   abandonPracticeSession,
   advancePracticeQuestion,
@@ -37,8 +38,6 @@ export interface PracticeCallableDependencies
 }
 
 export function buildPracticeCallables(dependencies: PracticeCallableDependencies) {
-  // App Check enforcement stays off until its own dev gate (PDD-06 10.1).
-  const options = { region: 'us-central1', enforceAppCheck: false };
   const { randomInt, newSessionId, awardAchievements, reportEvent } = dependencies;
 
   const callable = <TInput, TData>(
@@ -46,7 +45,7 @@ export function buildPracticeCallables(dependencies: PracticeCallableDependencie
     parse: (data: unknown) => PracticeRequest<TInput>,
     useCase: (context: PracticeContext, parse: () => PracticeRequest<TInput>) => Promise<TData>,
   ) =>
-    onCall(options, (request: CallableRequest<unknown>) => {
+    onCall(callableOptions, (request: CallableRequest<unknown>) => {
       // One server time is stored, decides the day and is the reported time.
       const now = dependencies.now();
       return runCallable(

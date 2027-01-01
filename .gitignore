@@ -37,6 +37,7 @@ functions/lib/
 lib/firebase_options.dart
 **/local.properties
 *.env.local
+/config/karine-dev.local.json
 *.pem
 *.key
 *.xcuserstate

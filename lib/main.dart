@@ -7,7 +7,7 @@ import 'package:karine_app/app/bootstrap/firebase_bootstrap.dart';
 import 'package:karine_app/app/di/auth_providers.dart';
 
 Future<void> main() async {
-  // Only the local debug environment exists; there is no cloud backend yet.
+  // Both environments, local and dev, are debug only.
   if (!kDebugMode) {
     throw StateError('Local build is not distributable.');
   }

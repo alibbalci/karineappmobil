@@ -3,6 +3,7 @@ import { onCall } from 'firebase-functions/v2/https';
 
 import type { CallableDependencies } from '../../../core/contract/callable-boundary.js';
 import { runCallable } from '../../../core/contract/callable-boundary.js';
+import { callableOptions } from '../../../core/contract/callable-options.js';
 import type { AdminContext, AdminRequest, ParseAdmin } from '../application/admin-request.js';
 import type { AdminStore } from '../application/admin-store.js';
 import { getAdminAuditLogs } from '../application/get-admin-audit-logs.js';
@@ -35,8 +36,6 @@ export interface AdminCallableDependencies
 }
 
 export function buildAdminCallables(dependencies: AdminCallableDependencies) {
-  // App Check enforcement stays off until its own dev gate (PDD-06 10.1).
-  const options = { region: 'us-central1', enforceAppCheck: false };
   const { now: clock, readAuthRecords, newAnnouncementId } = dependencies;
 
   const callable = <TInput, TData>(
@@ -44,7 +43,7 @@ export function buildAdminCallables(dependencies: AdminCallableDependencies) {
     parse: (data: unknown) => AdminRequest<TInput>,
     useCase: (context: AdminContext, parse: ParseAdmin<TInput>) => Promise<TData>,
   ) =>
-    onCall(options, (request: CallableRequest<unknown>) =>
+    onCall(callableOptions, (request: CallableRequest<unknown>) =>
       runCallable(functionName, request, dependencies, (identity, data) => {
         const store = dependencies.adminStore();
         const context = { store, identity, clock, readAuthRecords, newAnnouncementId };

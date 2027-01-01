@@ -1,12 +1,14 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_core/firebase_core.dart';
 
+import 'package:karine_app/core/firebase/firebase_environment.dart';
+
 /// The raw league callables of one app instance.
 final class LeagueRemoteDataSource {
   LeagueRemoteDataSource(FirebaseApp app)
     : _functions = FirebaseFunctions.instanceFor(
         app: app,
-        region: 'us-central1',
+        region: functionsRegionOf(app.options.projectId),
       );
 
   static const _timeout = Duration(seconds: 10);
