@@ -210,11 +210,20 @@ npm --prefix functions run build
 gcloud firestore indexes composite list --project karine-dev --format='value(state)'
 ```
 
-Bütün indeksler `READY` olmadan devam edilmez. Sonra proje sahibi kendi hesabıyla giriş yapar; anahtar dosyası kullanılmaz:
+Bütün indeksler `READY` olmadan devam edilmez. Sonra proje sahibi kendi hesabıyla giriş yapar; servis hesabı anahtarı kullanılmaz. Firebase Authentication, gcloud'un kendi OAuth istemcisiyle alınan girişi kabul etmez; [Firebase belgelerindeki yol](https://firebase.google.com/docs/admin/setup) projenin kendi istemcisiyle giriş yapmaktır:
+
+1. Google Cloud Console'da `karine-dev` seçiliyken Google Auth Platform açılır. Kurulu değilse kitle "External", yayın durumu "Testing" seçilir ve yalnız proje sahibinin hesabı test kullanıcısı olarak eklenir.
+2. Clients bölümünde türü "Desktop app" olan bir istemci oluşturulur ve JSON dosyası repo dışında, yalnız sahibinin okuyabildiği bir klasöre indirilir. Bu dosya servis hesabı anahtarı değildir ve tek başına yetki vermez, yine de gizlidir; paylaşılmaz ve commit edilmez.
+3. Giriş bu dosyayla yapılır. `GOOGLE_APPLICATION_CREDENTIALS` tanımlanmaz.
 
 ```sh
-gcloud auth application-default login
-gcloud auth application-default set-quota-project karine-dev
+chmod 600 ISTEMCI_DOSYASI
+gcloud auth application-default login --client-id-file=ISTEMCI_DOSYASI
+```
+
+Aynı giriş hem başlangıç verisi hem yönetici komutu içindir. Kota, istemcinin ait olduğu `karine-dev` projesine yazılır; `set-quota-project` gerekmez. Proje kimliğini komutlar kendileri verir.
+
+```sh
 KARINE_ENV=dev npm --prefix functions run seed:dev -- --project karine-dev --plan
 ```
 
@@ -247,9 +256,51 @@ KARINE_ENV=dev npm --prefix functions run provision:dev:admin -- --project karin
   --username KULLANICI_ADI --first-name AD --last-name SOYAD
 ```
 
-Komut e-postayı, `karine-dev` onayını ve gizli parolayı terminalde sorar. E-posta, proje sahibinin açabildiği gerçek bir gelen kutusu olmalıdır. Var olan hesap yükseltilmez. Yarıda kalırsa hesap silinmez; Firebase Console'da elle incelenir.
+Komut e-postayı, `karine-dev` onayını ve gizli parolayı terminalde sorar. E-posta, proje sahibinin açabildiği gerçek bir gelen kutusu olmalıdır. Hiçbir şey yazmadan önce girişi Firebase Authentication'a salt okuma isteğiyle dener; kabul edilmezse 3. adımdaki giriş yenilenir. Var olan hesap yükseltilmez. Yarıda kalırsa hesap silinmez; Firebase Console'da elle incelenir.
 
-Yeni hesabın e-postası doğrulanmamıştır ve mobil uygulama yönetici oturumuna izin vermez. Proje sahibi uygulamanın giriş ekranında "Şifremi unuttum" ile o adrese gerçek bir sıfırlama e-postası ister ve bağlantıyı tamamlar; Firebase Auth gelen kutusuna erişim kanıtlandığı için adresi doğrulanmış sayar. Bu davranış Auth emülatörünün kodunda görüldü, gerçek projede B aşamasında doğrulanacaktır. Doğrulanmazsa durulur; işaret elle değiştirilmez. Yönetici erişimi yalnız `adminGetMobileConfig` gibi mevcut işlevlerle denenir.
+Yeni hesabın e-postası doğrulanmamıştır ve mobil uygulama yönetici oturumuna izin vermez. Doğrulama e-postası bu yüzden [Firebase Auth REST API](https://firebase.google.com/docs/reference/rest/auth) ile, hesabın kendi girişiyle istenir: `accounts:signInWithPassword`, ardından `accounts:sendOobCode` (`VERIFY_EMAIL`). E-postayı Firebase gönderir. Aşağıdaki komut temiz çalışma ağacında, proje sahibinin terminalinde çalışır. Web API anahtarını (Firebase Console > Project settings), e-postayı ve parolayı ekranda göstermeden sorar; hiçbirini, token'ı veya yanıtı yazmaz:
+
+```sh
+node --input-type=module -e '
+import { createInterface } from "node:readline/promises";
+import { Writable } from "node:stream";
+const silent = new Writable({ write: (chunk, encoding, done) => done() });
+const terminal = createInterface({ input: process.stdin, output: silent, terminal: true });
+const ask = (label) => (process.stderr.write(label + " (gizli): "), terminal.question(""));
+const key = (await ask("Web API anahtari")).trim();
+const email = (await ask("\nE-posta")).trim();
+const password = await ask("\nParola");
+terminal.close();
+const call = async (method, body) => {
+  const response = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:" + method + "?key=" + encodeURIComponent(key), {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-firebase-locale": "tr" },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error(method);
+  return response.json();
+};
+try {
+  const { idToken } = await call("signInWithPassword", { email, password, returnSecureToken: true });
+  const { users } = await call("lookup", { idToken });
+  if (users[0].emailVerified === true) {
+    console.log("\nAdres dogrulanmis.");
+  } else {
+    await call("sendOobCode", { requestType: "VERIFY_EMAIL", idToken });
+    console.log("\nDogrulama e-postasi istendi.");
+  }
+} catch (error) {
+  console.log("\nDurdu: " + error.message);
+  process.exitCode = 1;
+}
+'
+```
+
+1. Komut "Dogrulama e-postasi istendi." yazınca proje sahibi gelen kutusundaki bağlantıyı açar.
+2. Aynı komut bir kez daha çalıştırılır ve "Adres dogrulanmis." yazması beklenir.
+3. E-posta gelmezse veya komut durursa devam edilmez. Admin SDK ile doğrulama linki üretilmez, `emailVerified` elle değiştirilmez. Şifre sıfırlama doğrulama yerine sayılmaz; Firebase belgeleri böyle bir sonuç belirtmez.
+
+Yönetici erişimi bundan sonra, yeni bir girişle ve yalnız `adminGetMobileConfig` gibi mevcut işlevlerle denenir.
 
 #### 6. Deneme ve App Check
 
@@ -275,7 +326,7 @@ gcloud scheduler jobs list --location europe-west3 --project karine-dev
 ```
 
 - Duraklatma bütün masrafı durdurmaz; harcama ve çalışan örnekler ayrıca kontrol edilir. İşlevleri yeniden dağıtmak zamanlayıcıyı yeniden açabilir, bu yüzden her dağıtımdan sonra durum yeniden bakılır.
-- Debug tokenlar Console'dan silinir, `functions/.env.karine-dev` kaldırılır ve `gcloud auth application-default revoke` çalıştırılır.
+- Debug tokenlar Console'dan silinir, `functions/.env.karine-dev` kaldırılır, `gcloud auth application-default revoke` çalıştırılır, indirilen OAuth istemci dosyası ve Console'daki istemci silinir.
 - Geri dönüşte önce zamanlayıcılar duraklatılır. Sonra doğrulanmış son SHA'dan temiz bir çalışma ağacı hazırlanır ve aynı açık hedeflerle dağıtılır. Veri silinmez, App Check sessizce kapatılmaz.
 - Yeniden açmak için aynı ön kontroller yapılır ve iki iş `gcloud scheduler jobs resume` ile başlatılır. Çalışan kaldığı yerden sürer.
 - İşlev silmek, test verisini temizlemek veya faturalandırmayı kapatmak ayrı açık onay ister. Başka hiçbir projeye dokunulmaz.
