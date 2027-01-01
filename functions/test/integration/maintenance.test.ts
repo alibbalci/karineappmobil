@@ -107,6 +107,24 @@ async function domainDocuments(): Promise<Record<string, unknown>> {
   );
 }
 
+/**
+ * Two calls of the same minute. The second one finds the lease, or comes after
+ * the release and has nothing left; either way the work happens once.
+ */
+async function callTwice(round: () => Promise<MaintenanceLogEntry>) {
+  const calls = await Promise.all([round(), round()]);
+  const totals: Record<string, number> = {};
+  for (const { result, isBacklog, counts } of calls) {
+    expect(['BUSY', 'SUCCEEDED']).toContain(result);
+    expect(isBacklog).toBe(false);
+    for (const [name, total] of Object.entries(counts)) {
+      totals[name] = (totals[name] ?? 0) + total;
+    }
+  }
+  expect(calls.map(({ result }) => result)).toContain('SUCCEEDED');
+  return totals;
+}
+
 describe('lease in Firestore (CLOUD2-TC-006)', () => {
   it('has one owner, keeps the precision and shuts out an expired one', async () => {
     let now = Date.now();
@@ -164,12 +182,22 @@ describe('scheduled rounds over the real stores (CLOUD2-TC-007)', () => {
     // A day after the week, when the duel has ended too.
     const now = new Date(seasonWeekAt(new Date()).endsAt.getTime() + 25 * HOUR_MS);
     const clock = () => now;
-    const calls = await Promise.all([leagueRound(clock), leagueRound(clock)]);
-    expect(calls.map(({ result }) => result).sort()).toEqual(['BUSY', 'SUCCEEDED']);
-    expect(calls.find(({ result }) => result === 'SUCCEEDED')).toMatchObject({
-      attemptCount: 0,
-      isBacklog: false,
-      counts: { closedSeasons: 1, closedGroups: 1, settledDuels: 1, matches: 0 },
+    const before = await domainDocuments();
+    const running = await acquireLease(
+      'league',
+      createMaintenanceStore(database, 'league'),
+      clock,
+      () => randomUUID(),
+    );
+    expect(await leagueRound(clock)).toMatchObject({ result: 'BUSY', counts: {} });
+    expect(await domainDocuments()).toEqual(before);
+    expect(await running?.release(running.cursors, null)).toBe(0);
+
+    expect(await callTwice(() => leagueRound(clock))).toMatchObject({
+      closedSeasons: 1,
+      closedGroups: 1,
+      settledDuels: 1,
+      matches: 0,
     });
     expect(await read(`duels/${matchedDuelId ?? ''}`)).not.toMatchObject({ status: 'ACTIVE' });
     const settled = await domainDocuments();
@@ -216,11 +244,10 @@ describe('scheduled rounds over the real stores (CLOUD2-TC-007)', () => {
         reason: 'Kural ihlali',
       }),
     );
-    const calls = await Promise.all([adminRound(), adminRound()]);
-    expect(calls.map(({ result }) => result).sort()).toEqual(['BUSY', 'SUCCEEDED']);
-    expect(calls.find(({ result }) => result === 'SUCCEEDED')).toMatchObject({
-      isBacklog: false,
-      counts: { cleanedSuspensions: 1, distributedAnnouncements: 1, notifications: 1 },
+    expect(await callTwice(adminRound)).toMatchObject({
+      cleanedSuspensions: 1,
+      distributedAnnouncements: 1,
+      notifications: 1,
     });
     const done = await domainDocuments();
     expect(await adminRound()).toMatchObject({
