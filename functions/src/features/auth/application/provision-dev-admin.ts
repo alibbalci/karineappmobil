@@ -18,7 +18,7 @@ export interface DevProvisionDependencies {
   readonly environment: Readonly<Record<string, string | undefined>>;
   readonly args: readonly string[];
   readonly terminal: OwnerTerminal;
-  /** Fails when the owner is not signed in. */
+  /** Fails when Firebase Authentication does not accept the owner's login. */
   readonly verifyCredentials: () => Promise<void>;
   /** Built only after every check has passed. */
   readonly openStore: () => AdminProvisionStore;
@@ -34,7 +34,9 @@ const MESSAGES = {
   INVALID_PASSWORD:
     'the password needs 8 or more characters, an upper case letter, a lower case letter ' +
     'and a digit; nothing was changed',
-  NO_CREDENTIALS: 'no usable application default credentials; nothing was changed',
+  NO_CREDENTIALS:
+    'Firebase Authentication did not accept the application default credentials. Sign in with ' +
+    "the project's own OAuth client, as the README describes; nothing was changed",
   EMAIL_TAKEN: 'this e-mail already has an account; nothing was changed',
   USERNAME_TAKEN: 'this username is already reserved; nothing was changed',
   NOT_CREATED:

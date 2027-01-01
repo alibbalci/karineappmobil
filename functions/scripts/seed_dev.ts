@@ -8,7 +8,7 @@ import { runDevSeed, SeedError, seedDocuments } from './seed_dev_plan.js';
 /**
  * Synthetic start data of the dev project. `--plan` only reads; `--apply`
  * needs the owner's separate approval. The credentials are the owner's own
- * `gcloud auth application-default login`.
+ * login, see the README.
  */
 runDevSeed({
   environment: process.env,

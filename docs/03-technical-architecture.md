@@ -138,7 +138,7 @@ Firebase Cloud Functions backend kodu TypeScript ile geliştirilecektir. Flutter
 | Cihaz bildirimi | Güvenilir backend + Firebase Cloud Messaging |
 | Profil fotoğrafı dosyası | Cloud Storage yalnız süreli kendi staging create; commit ve görüntü okuma yetkili Cloud Functions (PDD-06 Bölüm 7) |
 
-- Mobil ve web istemcisi hiçbir Firestore iş verisini doğrudan yazmaz. Yalnız PDD-06 Bölüm 6'daki beş katalog/config türünün tanımlı get/list işlemleri doğrudan okunabilir; 31 tür backend-only.
+- Mobil ve web istemcisi hiçbir Firestore iş verisini doğrudan yazmaz. Yalnız PDD-06 Bölüm 6'daki beş katalog/config türünün tanımlı get/list işlemleri doğrudan okunabilir; 32 tür backend-only.
 - Soru cevap anahtarları, rol, LP, sonuç, istatistik, unvan, ödül, kota ve güvenilir zaman alanları sıradan istemci tarafından atanamaz veya değiştirilemez.
 - Firestore Security Rules varsayılan olarak erişime izin vermez; izinli erişimler kaynak, sahiplik, rol ve işlem bazında açıkça tanımlanır.
 - Cloud Functions her korumalı istekte ilgili kimlik, e-posta doğrulaması, hesap durumu ve yetkiyi bağımsız doğrular; istemci parametrelerine güvenmez.
