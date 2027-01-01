@@ -353,7 +353,7 @@ void _checkBackend() {
 
   _expect(
     '.firebaserc',
-    '{projects: {default: demo-karine-test}}',
+    '{projects: {default: demo-karine-test, dev: karine-dev}}',
     '${_readJson('.firebaserc')}',
   );
   final emulators = _readJson('firebase.json')?['emulators'];

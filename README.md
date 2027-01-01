@@ -6,7 +6,7 @@ Geliştirme Prompt Driven Development (PDD) yaklaşımıyla yürütülür. Gerek
 
 ## Durum
 
-E-posta ve şifreyle kayıt, profil oluşturma, e-posta doğrulama, giriş, oturumun korunması, şifre sıfırlama ve çıkış çalışır (PDD-AUTH-001). Uygulama gerçek Firebase SDK'larını kullanır, ancak yalnız bilgisayardaki Firebase Emulator Suite'e bağlanır; canlı bir Firebase projesi yoktur ve gerçek e-posta gönderilmez.
+E-posta ve şifreyle kayıt, profil oluşturma, e-posta doğrulama, giriş, oturumun korunması, şifre sıfırlama ve çıkış çalışır (PDD-AUTH-001). Uygulama gerçek Firebase SDK'larını kullanır ve bugün yalnız bilgisayardaki Firebase Emulator Suite ile çalışır; gerçek e-posta gönderilmez. Çevrimiçi `karine-dev` projesi için kod hazırdır (PDD-CLOUD-001), ama oraya hiçbir şey dağıtılmadı.
 
 Girişten sonra gerçek ana sayfa açılır (PDD-HOME-001): ad, ders ilerlemesi, yarım kalan çalışma, lig durumu, davet ve bildirim sayısı `getHomeOverview` fonksiyonundan gelir. Çıkış, Profil sekmesindedir.
 
@@ -18,7 +18,7 @@ Lig sekmesi haftalık ligi gösterir (PDD-LEAGUE-001). Doğrulanmış her hesap 
 
 Ana sayfadaki zil bildirim listesini açar (PDD-NOTIF-001). Bir satıra dokunmak bildirimi okundu yapar ve ilgili düelloyu, lig haftasını, profil bölümünü veya duyuruyu açar; liste tek dokunuşla da okundu işaretlenir. Bildirimler 90 gün görünür. Bitişine bir saatten az kalan düello için yerel çalışan tek bir hatırlatma yazar. Telefona anlık bildirim (push) ve duyuru yayınlama ekranı henüz yoktur.
 
-Uygulama yalnız debug modunda ve aşağıdaki iki `--dart-define` değeriyle açılır. Değerler eksik veya farklıysa Firebase'e bağlanmadan `StateError` verir. Fiziksel cihaz desteklenmez.
+Uygulama yalnız debug modunda ve açıkça seçilen ortamla açılır: yerel çalıştırma aşağıdaki iki `--dart-define` değerini, geliştirme ortamı kendi yapılandırma dosyasını ister. Değerler eksik, yanlış veya karışıksa Firebase'e bağlanmadan `StateError` verir. Yerel ortamda fiziksel cihaz desteklenmez.
 
 ## Kurulum
 
@@ -133,6 +133,44 @@ npm --prefix functions run seed:local -- --admin \
 - Komut her zaman yeni hesap açar. E-posta veya kullanıcı adı kullanılıyorsa hatayla çıkar ve hiçbir hesabı değiştirmez ya da yükseltmez.
 - "provisioning did not finish" hatasında yarım hesap kullanılmaz ve kendiliğinden silinmez. Hesap <http://127.0.0.1:4000/auth> adresinden elle silinir veya emülatörler yeniden başlatılır.
 - Yönetici hesabı mobil uygulamada çalışmaz; soru çözme, düello ve lig çağrıları `ROLE_NOT_ALLOWED` döner.
+
+## Çevrimiçi geliştirme ortamı (hazırlık)
+
+Yukarıdaki yerel komutlar değişmedi ve varsayılan proje hâlâ `demo-karine-test`. PDD-CLOUD-001 yalnız kodu hazırladı: `karine-dev` projesine dağıtım, veri yükleme ve bağlantı ayrı açık onay ister. O onaydan önce bu bölümdeki uygulama komutu çalıştırılmaz.
+
+| | Yerel | Geliştirme |
+|---|---|---|
+| `APP_ENV` | `local` | `dev` |
+| Firebase projesi | `demo-karine-test` | `karine-dev` |
+| Functions bölgesi | `us-central1` | `europe-west3` |
+| Sunucu | emülatörler | çevrimiçi proje |
+
+Uygulamanın değerleri Git'in yok saydığı `config/karine-dev.local.json` dosyasında durur. Değerler Firebase Console'dan indirilen Android ve iOS yapılandırma dosyalarından elle alınır; o iki dosya repoya kopyalanmaz. Aşağıdakiler sahte yer tutuculardır ve uygulama bunları reddeder:
+
+```json
+{
+  "APP_ENV": "dev",
+  "FIREBASE_PROJECT_ID": "karine-dev",
+  "FIREBASE_MESSAGING_SENDER_ID": "SENDER_ID",
+  "FIREBASE_ANDROID_APP_ID": "ANDROID_APP_ID",
+  "FIREBASE_ANDROID_API_KEY": "ANDROID_API_KEY",
+  "FIREBASE_IOS_APP_ID": "IOS_APP_ID",
+  "FIREBASE_IOS_API_KEY": "IOS_API_KEY",
+  "FIREBASE_IOS_BUNDLE_ID": "tr.com.karineapp.mobile"
+}
+```
+
+Dağıtım onaylanıp tamamlandıktan sonra uygulama şöyle açılır:
+
+```sh
+flutter run -d DEVICE_ID --dart-define-from-file=config/karine-dev.local.json
+```
+
+Sunucunun iki ayarı, yine yok sayılan `functions/.env.karine-dev` dosyasındadır: `KARINE_ENV=dev` ve `KARINE_FUNCTIONS_REGION=europe-west3`. `check_toolchain.dart` repoda hiçbir `.env` dosyasına izin vermediği için bu dosya dururken `check_flutter.sh` başarısız olur; dosya yalnız dağıtım sırasında oluşturulur.
+
+- Her dağıtım komutu `--project karine-dev` içerir. Yalın `firebase deploy`, `firebase use` ile varsayılanı değiştirme, production hedefi ve CI'dan dağıtım yasaktır.
+- Örnek veri, çalışan ve yönetici komutları yalnız emülatörlerde çalışır; `karine-dev` için reddedilir.
+- Sonraki görev (PDD-CLOUD-002): bulut zamanlayıcısı, `karine-dev` başlangıç verisi ve yönetici hesabı, App Check, gerçek dağıtım ve iki hesapla çevrimiçi deneme. Bunlar bitmeden lig süreleri ve duyuru dağıtımı bulutta çalışmaz.
 
 ## Doğrulama
 

@@ -4,8 +4,23 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
-const localProjectId = 'demo-karine-test';
-const _functionsRegion = 'us-central1';
+import 'package:karine_app/core/firebase/firebase_environment.dart';
+
+const localProjectId = localFirebaseProjectId;
+
+/// The dev values of the ignored config/karine-dev.local.json, by define name.
+const _devConfig = {
+  'FIREBASE_MESSAGING_SENDER_ID': String.fromEnvironment(
+    'FIREBASE_MESSAGING_SENDER_ID',
+  ),
+  'FIREBASE_ANDROID_APP_ID': String.fromEnvironment('FIREBASE_ANDROID_APP_ID'),
+  'FIREBASE_ANDROID_API_KEY': String.fromEnvironment(
+    'FIREBASE_ANDROID_API_KEY',
+  ),
+  'FIREBASE_IOS_APP_ID': String.fromEnvironment('FIREBASE_IOS_APP_ID'),
+  'FIREBASE_IOS_API_KEY': String.fromEnvironment('FIREBASE_IOS_API_KEY'),
+  'FIREBASE_IOS_BUNDLE_ID': String.fromEnvironment('FIREBASE_IOS_BUNDLE_ID'),
+};
 
 /// The host machine as each virtual device reaches it (PDD-AUTH-001 2.1).
 const _emulatorHosts = {
@@ -30,23 +45,99 @@ String requireLocalEnvironment({
   return host;
 }
 
-/// Connects every SDK to the local emulators before its first use.
+/// A local start that also carries dev values is a mixed configuration.
+void requireNoDevelopmentConfig(Map<String, String> config) {
+  if (config.values.any((value) => value.isNotEmpty)) {
+    throw StateError('Local and dev configuration are mixed.');
+  }
+}
+
+/// Returns the options of the dev project, or throws before any Firebase call.
+/// Both platforms are checked; an error names the define, never its value.
+FirebaseOptions requireDevelopmentEnvironment({
+  required bool isDebug,
+  required String appEnv,
+  required String projectId,
+  required TargetPlatform platform,
+  required Map<String, String> config,
+}) {
+  if (!isDebug || appEnv != 'dev' || projectId != devFirebaseProjectId) {
+    throw StateError('Only the debug build of the dev project is supported.');
+  }
+  String read(String name, String pattern) {
+    final value = config[name] ?? '';
+    if (!RegExp('^(?:$pattern)\$').hasMatch(value)) {
+      throw StateError('$name is missing or invalid.');
+    }
+    return value;
+  }
+
+  // An API key is long and has no spaces, so a placeholder does not pass.
+  const apiKey = r'\S{30,}';
+  final senderId = read('FIREBASE_MESSAGING_SENDER_ID', r'\d+');
+  final androidAppId = read(
+    'FIREBASE_ANDROID_APP_ID',
+    '1:$senderId:android:[0-9a-f]+',
+  );
+  final androidApiKey = read('FIREBASE_ANDROID_API_KEY', apiKey);
+  final iosAppId = read('FIREBASE_IOS_APP_ID', '1:$senderId:ios:[0-9a-f]+');
+  final iosApiKey = read('FIREBASE_IOS_API_KEY', apiKey);
+  final iosBundleId = read(
+    'FIREBASE_IOS_BUNDLE_ID',
+    r'tr\.com\.karineapp\.mobile',
+  );
+  return switch (platform) {
+    TargetPlatform.android => FirebaseOptions(
+      apiKey: androidApiKey,
+      appId: androidAppId,
+      messagingSenderId: senderId,
+      projectId: projectId,
+    ),
+    TargetPlatform.iOS => FirebaseOptions(
+      apiKey: iosApiKey,
+      appId: iosAppId,
+      messagingSenderId: senderId,
+      projectId: projectId,
+      iosBundleId: iosBundleId,
+    ),
+    _ => throw StateError('Only Android and iOS are supported.'),
+  };
+}
+
+/// Starts the environment named by the defines; there is no default.
 Future<FirebaseApp> bootstrapFirebase() async {
+  const appEnv = String.fromEnvironment('APP_ENV');
+  const projectId = String.fromEnvironment('FIREBASE_PROJECT_ID');
+  if (appEnv == 'dev') {
+    return _bootstrapDevelopment(
+      requireDevelopmentEnvironment(
+        isDebug: kDebugMode,
+        appEnv: appEnv,
+        projectId: projectId,
+        platform: defaultTargetPlatform,
+        config: _devConfig,
+      ),
+    );
+  }
   final host = requireLocalEnvironment(
     isDebug: kDebugMode,
-    appEnv: const String.fromEnvironment('APP_ENV'),
-    projectId: const String.fromEnvironment('FIREBASE_PROJECT_ID'),
+    appEnv: appEnv,
+    projectId: projectId,
     platform: defaultTargetPlatform,
   );
+  requireNoDevelopmentConfig(_devConfig);
+  return _bootstrapLocal(host);
+}
+
+/// Connects every SDK to the local emulators before its first use.
+Future<FirebaseApp> _bootstrapLocal(String host) async {
   // Firestore needs the default app, but a demo app is otherwise named after
   // its project.
   final app = await Firebase.initializeApp(
     name: defaultFirebaseAppName,
     demoProjectId: localProjectId,
   );
-  if (app.options.projectId != localProjectId) {
-    throw StateError('Unexpected Firebase project.');
-  }
+  _requireProject(app, localProjectId);
 
   // The hosts are final, so the SDKs must not map them a second time.
   final auth = FirebaseAuth.instanceFor(app: app);
@@ -57,7 +148,25 @@ Future<FirebaseApp> bootstrapFirebase() async {
     ..useFirestoreEmulator(host, 8080, automaticHostMapping: false);
   FirebaseFunctions.instanceFor(
     app: app,
-    region: _functionsRegion,
+    region: functionsRegionOf(app.options.projectId),
   ).useFunctionsEmulator(host, 5001, automaticHostMapping: false);
   return app;
+}
+
+/// Uses the online dev project; no emulator is connected.
+Future<FirebaseApp> _bootstrapDevelopment(FirebaseOptions options) async {
+  final app = await Firebase.initializeApp(options: options);
+  _requireProject(app, devFirebaseProjectId);
+  await FirebaseAuth.instanceFor(app: app).setLanguageCode('tr');
+  FirebaseFirestore.instanceFor(app: app).settings = const Settings(
+    persistenceEnabled: false,
+  );
+  return app;
+}
+
+/// A native default app may already exist with other options.
+void _requireProject(FirebaseApp app, String projectId) {
+  if (app.options.projectId != projectId) {
+    throw StateError('Unexpected Firebase project.');
+  }
 }

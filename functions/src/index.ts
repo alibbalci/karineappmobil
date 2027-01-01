@@ -11,7 +11,7 @@ import {
   readOwnEmail,
   verifyIdentity,
 } from './core/auth/admin-identity-verifier.js';
-import { assertLocalEnvironment } from './core/auth/local-environment.js';
+import { assertAppProject, requireRuntimeProject } from './core/auth/runtime-environment.js';
 import type { CallableDependencies } from './core/contract/callable-boundary.js';
 import { awardAchievements } from './features/achievements/application/award-achievements.js';
 import { createFirestoreAchievementStore } from './features/achievements/data/firestore-achievement-store.js';
@@ -39,12 +39,18 @@ import { buildPracticeCallables } from './features/practice/presentation/practic
 import { createFirestoreProfileStore } from './features/profile/data/firestore-profile-store.js';
 import { buildProfileCallables } from './features/profile/presentation/profile-callables.js';
 
-const adminApp = () => getApps()[0] ?? initializeApp();
+/** The default app, only for the trusted project; credentials come from the runtime. */
+const adminApp = () => {
+  const projectId = requireRuntimeProject(process.env);
+  const app = getApps().find(({ name }) => name === '[DEFAULT]') ?? initializeApp();
+  assertAppProject(app.options.projectId, projectId);
+  return app;
+};
 const now = () => new Date();
 
 const callableDependencies: CallableDependencies = {
   assertEnvironment: () => {
-    assertLocalEnvironment(process.env);
+    requireRuntimeProject(process.env);
   },
   verifyIdentity: (rawToken) => verifyIdentity(getAuth(adminApp()), rawToken),
   now,

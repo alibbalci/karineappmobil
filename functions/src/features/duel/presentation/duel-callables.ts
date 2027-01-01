@@ -3,6 +3,7 @@ import { onCall } from 'firebase-functions/v2/https';
 
 import type { CallableDependencies } from '../../../core/contract/callable-boundary.js';
 import { runCallable } from '../../../core/contract/callable-boundary.js';
+import { callableOptions } from '../../../core/contract/callable-options.js';
 import {
   cancelDuelInvitation,
   createDuelInvitation,
@@ -51,8 +52,6 @@ export interface DuelCallableDependencies
 }
 
 export function buildDuelCallables(dependencies: DuelCallableDependencies) {
-  // App Check enforcement stays off until its own dev gate (PDD-06 10.1).
-  const options = { region: 'us-central1', enforceAppCheck: false };
   const { now: clock, randomInt, newDuelId, awardAchievements, reportEvent } = dependencies;
 
   const callable = <TInput, TData>(
@@ -60,7 +59,7 @@ export function buildDuelCallables(dependencies: DuelCallableDependencies) {
     parse: (data: unknown) => DuelRequest<TInput>,
     useCase: (context: DuelContext, parse: () => DuelRequest<TInput>) => Promise<TData>,
   ) =>
-    onCall(options, (request: CallableRequest<unknown>) =>
+    onCall(callableOptions, (request: CallableRequest<unknown>) =>
       runCallable(functionName, request, dependencies, (identity, data) => {
         const store = dependencies.duelStore();
         const context = {

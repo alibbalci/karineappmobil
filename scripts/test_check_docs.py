@@ -100,6 +100,8 @@ class CheckDocsTest(unittest.TestCase):
                 "lib/main.dart": "void main() {}\n",
                 "lib/features/home/presentation/pages/home_page.dart": "// x\n",
                 "lib/app/di/practice_providers.dart": "// x\n",
+                "lib/core/firebase/firebase_environment.dart": "// x\n",
+                "test/core/firebase/firebase_environment_test.dart": "// x\n",
                 "lib/features/duel/presentation/pages/duel_play_page.dart": "// x\n",
                 "lib/features/league/domain/entities/league.dart": "// x\n",
                 "lib/features/notifications/presentation/pages/notifications_page.dart": "// x\n",
@@ -115,6 +117,10 @@ class CheckDocsTest(unittest.TestCase):
                 "docs/guide.md": "# Guide\n\nUpdated.\n",
                 "firestore.rules": "// fixture\n",
                 "functions/src/index.ts": "// fixture\n",
+                "functions/src/core/auth/runtime-environment.ts": "// x\n",
+                "functions/src/core/contract/callable-options.ts": "// x\n",
+                "functions/test/unit/callable_options.test.ts": "// x\n",
+                "functions/test/unit/runtime_environment.test.ts": "// x\n",
                 "functions/src/features/auth/domain/profile-input.ts": "// x\n",
                 "functions/src/features/duel/domain/duel-moves.ts": "// x\n",
                 "functions/src/features/home/domain/course-progress.ts": "// x\n",
@@ -175,6 +181,8 @@ class CheckDocsTest(unittest.TestCase):
     def test_unknown_path_fails(self):
         for path in (
             "functions/.env.local",
+            "functions/.env.karine-dev",
+            "config/karine-dev.local.json",
             "functions/lib/index.js",
             "functions/src/core/other/x.ts",
             "functions/src/features/other/domain/x.ts",
