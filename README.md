@@ -82,7 +82,7 @@ Yukarıdaki iki hazırlık komutundan sonra iki hesap gerekir. Bunlar iki ayrı 
 
 ### Yerel çalışan
 
-Mobil uygulama için tek bir çalışan yeterlidir. 15 saniyede bir biten haftaları kapatır, süresi dolan soruları, davetleri, düelloları ve aramaları sonuçlandırır, bekleyen lig kararlarını verir, bekleyenleri eşleştirir ve bitişine bir saatten az kalan düelloları henüz tamamlamamış oyunculara tek bir hatırlatma bildirimi yazar. `-- --once` ile bir kez çalışıp çıkar. Çevrimiçi karşılığı aşağıdaki geliştirme ortamı bölümündedir ve henüz dağıtılmadı.
+Mobil uygulama için tek bir çalışan yeterlidir. 15 saniyede bir biten haftaları kapatır, süresi dolan soruları, davetleri, düelloları ve aramaları sonuçlandırır, bekleyen lig kararlarını verir, bekleyenleri eşleştirir ve bitişine bir saatten az kalan düelloları henüz tamamlamamış oyunculara tek bir hatırlatma bildirimi yazar. `-- --once` ile bir kez çalışıp çıkar. Çevrimiçi karşılığı aşağıdaki geliştirme ortamı bölümündedir ve bugün duraklatılmıştır.
 
 ```sh
 GCLOUD_PROJECT=demo-karine-test \
