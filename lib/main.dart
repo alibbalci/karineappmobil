@@ -7,8 +7,8 @@ import 'package:karine_app/app/bootstrap/firebase_bootstrap.dart';
 import 'package:karine_app/app/di/auth_providers.dart';
 
 Future<void> main() async {
-  // Both environments, local and dev, are debug only.
-  if (!kDebugMode) {
+  // No release yet: local is debug only, dev also allows a profile build.
+  if (kReleaseMode) {
     throw StateError('Local build is not distributable.');
   }
   WidgetsFlutterBinding.ensureInitialized();

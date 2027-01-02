@@ -45,13 +45,13 @@ void main() {
     };
 
     FirebaseOptions optionsFor({
-      bool isDebug = true,
+      bool isRelease = false,
       String appEnv = 'dev',
       String projectId = 'karine-dev',
       TargetPlatform platform = TargetPlatform.android,
       Map<String, String> changes = const {},
     }) => requireDevelopmentEnvironment(
-      isDebug: isDebug,
+      isRelease: isRelease,
       appEnv: appEnv,
       projectId: projectId,
       platform: platform,
@@ -76,7 +76,7 @@ void main() {
 
     test('another environment, project, build or platform is refused', () {
       for (final start in [
-        () => optionsFor(isDebug: false),
+        () => optionsFor(isRelease: true),
         () => optionsFor(appEnv: ''),
         () => optionsFor(appEnv: 'local'),
         () => optionsFor(appEnv: 'prod'),

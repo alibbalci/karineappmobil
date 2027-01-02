@@ -1,6 +1,6 @@
 import { createInterface } from 'node:readline/promises';
 
-import { applicationDefault, initializeApp } from 'firebase-admin/app';
+import { applicationDefault, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 
@@ -22,6 +22,9 @@ async function ask(prompt: string): Promise<string> {
   }
 }
 
+const devApp = () =>
+  getApps()[0] ?? initializeApp({ credential: applicationDefault(), projectId: DEV_PROJECT_ID });
+
 /** One new administrator of the dev project, run by the owner in a terminal. */
 provisionDevAdmin({
   environment: process.env,
@@ -32,10 +35,12 @@ provisionDevAdmin({
     askHidden: readHiddenLine,
   },
   verifyCredentials: async () => {
-    await applicationDefault().getAccessToken();
+    // Auth refuses a login made with the OAuth client of gcloud itself, although
+    // it gives a token. This only reads, and names an account that cannot exist.
+    await getAuth(devApp()).getUsers([{ uid: 'credential-check' }]);
   },
   openStore: () => {
-    const app = initializeApp({ credential: applicationDefault(), projectId: DEV_PROJECT_ID });
+    const app = devApp();
     return createLocalAdminProvisionStore(getAuth(app), getFirestore(app));
   },
 }).then(
