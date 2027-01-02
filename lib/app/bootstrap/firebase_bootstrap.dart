@@ -55,15 +55,16 @@ void requireNoDevelopmentConfig(Map<String, String> config) {
 
 /// Returns the options of the dev project, or throws before any Firebase call.
 /// Both platforms are checked; an error names the define, never its value.
+/// A profile build is allowed because iOS opens a debug one only from a computer.
 FirebaseOptions requireDevelopmentEnvironment({
-  required bool isDebug,
+  required bool isRelease,
   required String appEnv,
   required String projectId,
   required TargetPlatform platform,
   required Map<String, String> config,
 }) {
-  if (!isDebug || appEnv != 'dev' || projectId != devFirebaseProjectId) {
-    throw StateError('Only the debug build of the dev project is supported.');
+  if (isRelease || appEnv != 'dev' || projectId != devFirebaseProjectId) {
+    throw StateError('A release build or another project is not supported.');
   }
   String read(String name, String pattern) {
     final value = config[name] ?? '';
@@ -112,7 +113,7 @@ Future<FirebaseApp> bootstrapFirebase() async {
   if (appEnv == 'dev') {
     return _bootstrapDevelopment(
       requireDevelopmentEnvironment(
-        isDebug: kDebugMode,
+        isRelease: kReleaseMode,
         appEnv: appEnv,
         projectId: projectId,
         platform: defaultTargetPlatform,
