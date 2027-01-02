@@ -232,7 +232,7 @@ Kaynak: PDD-04 Bölüm 3, 10.6, 13, 17; PDD-11 Bölüm 12.2–12.3, 11.6, 6.8, 8
 3. İşlem yalnız açık hiçbir kaynak kalmadığını gösteren son transaction'da SUCCEEDED olur. Hata PENDING bırakır ve sonraki tur devam eder. İşaretçi ile kaynak uyuşmuyorsa onarılmaz, PENDING kalır ve hata sayısında görünür.
 4. Geri açma yalnız SUCCEEDED sonrasında olur; öncesinde `INVALID_STATE`. Geri açma eşiği yeniden yükseltir: yenilenmiş eski oturum `SESSION_INVALID` alır, yeni şifreli giriş açılır. İptal edilen hiçbir çalışma canlanmaz.
 
-Yerelde çalışan `worker:admin:local` komutudur. `karine-dev` için zamanlanmış karşılığı `runAdminMaintenance` kodda hazırdır (PDD-CLOUD-002) ama dağıtılmadı; dağıtılana veya duraklatıldığı sürece çevrimiçi askılar PENDING kalır ve geri açılamaz.
+Yerelde çalışan `worker:admin:local` komutudur. `karine-dev` için zamanlanmış karşılığı `runAdminMaintenance` dağıtıldı ama duraklatılmıştır (PDD-CLOUD-002); duraklatıldığı sürece çevrimiçi askılar PENDING kalır ve geri açılamaz.
 
 ### 4.5. Taslak kabul testleri
 
@@ -695,8 +695,9 @@ PDD-11 uygulama kuralları (AI 5 kullanım/gün, avatar yükleme rezervasyonu 5/
 
 - `KARINE_MOBILE_APP_CHECK` dev sunucusunda açıkça `true` veya `false` olmalıdır; eksik ya da yanlış yazılmış değer her çağrıyı kapatır. Yerel ortam değişkenin varlığını reddeder. 37 mobil callable bu tek ayara uyar, 10 `admin*` işlevi yalnız kendi Auth ve rol denetimine. Platform beyanına göre istisna yoktur.
 - Zorunluluk açıkken eksik veya geçersiz App Check tokenını SDK, iş kodundan önce 401 ile reddeder; uygulama hata kodu taşımaz. Geçerli token Auth, rol veya sahiplik yerine geçmez.
-- Uygulama debug tokenını okumaz, yazmaz ve saklamaz. Token cihaz günlüğünde görünebilir; kullanıcı onu yalnız Firebase Console'a girer, günlük veya derleme paylaşılmaz. Zorunluluğun gerçekten açılması B aşamasının ayrı onayıdır.
+- Uygulama debug tokenını okumaz, yazmaz ve saklamaz. Token cihaz günlüğünde görünebilir; kullanıcı onu yalnız Firebase Console'a girer, günlük veya derleme paylaşılmaz. Zorunluluk `karine-dev` üzerinde bugün kapalıdır ve hiçbir debug token kayıtlı değildir; proje sahibi bunu 2 Ocak 2027'de erteledi. Gerçek kullanıcılardan önce açılması ayrı onay ister.
 - `runLeagueMaintenance` ve `runAdminMaintenance` iş verisine erişmeden önce yalnız `karine-dev` çalışma ortamını kabul eder. Çağırma izni Cloud Scheduler hedefinin kimliğine verilir, `allUsers` verilmez. Callable'lar ise protokol gereği HTTP düzeyinde herkese açıktır; onları kod içindeki denetimler korur.
+- `karine-dev` çalışma kimliği varsayılan Compute servis hesabıdır ve yalnız `roles/datastore.user`, `roles/firebaseauth.viewer` ve `roles/cloudbuild.builds.builder` taşır. Google'ın kendiliğinden verdiği Editor, 1 Ocak 2027'de Compute ve App Engine hesaplarından kaldırıldı.
 - `seed:dev` ve `provision:dev:admin` tam olarak bir `--project karine-dev` ve `KARINE_ENV=dev` ister; emülatör değişkeni, başka proje veya `GOOGLE_APPLICATION_CREDENTIALS` varsa hiçbir bağlantı açmadan durur. Kimlik, sahibinin kendi Google girişidir; Firebase Authentication gcloud'un varsayılan OAuth istemcisiyle alınan girişi kabul etmediği için giriş projenin kendi "Desktop app" istemcisiyle yapılır (README, dağıtım adımı 3). `provision:dev:admin` herhangi bir şey yazmadan önce bu girişi Firebase Authentication'a salt okuma isteğiyle dener.
 - Dev yöneticisinin e-postası ve parolası yalnız etkileşimli terminalde sorulur; parola görünmez. Hesap doğrulanmamış e-postayla açılır, var olan hesap değiştirilmez, çıktı e-posta veya UID içermez. `--verified-fixture` dev'de yoktur. Adres yalnız Firebase Authentication'ın gönderdiği doğrulama e-postasındaki bağlantıyla doğrulanır; Admin SDK ile link üretilmez ve işaret elle değiştirilmez.
 - Çalışan günlükleri yalnız çalışan adı, sonuç, sabit hata kodu ve toplam sayılardır.

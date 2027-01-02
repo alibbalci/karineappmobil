@@ -6,7 +6,7 @@ Geliştirme Prompt Driven Development (PDD) yaklaşımıyla yürütülür. Gerek
 
 ## Durum
 
-E-posta ve şifreyle kayıt, profil oluşturma, e-posta doğrulama, giriş, oturumun korunması, şifre sıfırlama ve çıkış çalışır (PDD-AUTH-001). Uygulama gerçek Firebase SDK'larını kullanır ve bugün yalnız bilgisayardaki Firebase Emulator Suite ile çalışır; gerçek e-posta gönderilmez. Çevrimiçi `karine-dev` projesi için kod, zamanlanmış çalışanlar ve dağıtım komutları hazırdır (PDD-CLOUD-001, PDD-CLOUD-002 A aşaması), ama oraya hiçbir şey dağıtılmadı.
+E-posta ve şifreyle kayıt, profil oluşturma, e-posta doğrulama, giriş, oturumun korunması, şifre sıfırlama ve çıkış çalışır (PDD-AUTH-001). Uygulama gerçek Firebase SDK'larını kullanır. Günlük geliştirme bilgisayardaki Firebase Emulator Suite ile yapılır ve orada gerçek e-posta gönderilmez. Çevrimiçi `karine-dev` projesine sunucu 1–2 Ocak 2027'de dağıtıldı ve iOS'ta gerçek hesaplarla denendi (PDD-CLOUD-002 B aşaması). İki zamanlayıcı kurulu ama duraklatılmıştır, App Check zorunluluğu kapalıdır; sonuçlar ve denenmeyenler [PDD-09](docs/09-requirements-traceability.md) içindedir.
 
 Girişten sonra gerçek ana sayfa açılır (PDD-HOME-001): ad, ders ilerlemesi, yarım kalan çalışma, lig durumu, davet ve bildirim sayısı `getHomeOverview` fonksiyonundan gelir. Çıkış, Profil sekmesindedir.
 
@@ -82,7 +82,7 @@ Yukarıdaki iki hazırlık komutundan sonra iki hesap gerekir. Bunlar iki ayrı 
 
 ### Yerel çalışan
 
-Mobil uygulama için tek bir çalışan yeterlidir. 15 saniyede bir biten haftaları kapatır, süresi dolan soruları, davetleri, düelloları ve aramaları sonuçlandırır, bekleyen lig kararlarını verir, bekleyenleri eşleştirir ve bitişine bir saatten az kalan düelloları henüz tamamlamamış oyunculara tek bir hatırlatma bildirimi yazar. `-- --once` ile bir kez çalışıp çıkar. Çevrimiçi karşılığı aşağıdaki geliştirme ortamı bölümündedir ve henüz dağıtılmadı.
+Mobil uygulama için tek bir çalışan yeterlidir. 15 saniyede bir biten haftaları kapatır, süresi dolan soruları, davetleri, düelloları ve aramaları sonuçlandırır, bekleyen lig kararlarını verir, bekleyenleri eşleştirir ve bitişine bir saatten az kalan düelloları henüz tamamlamamış oyunculara tek bir hatırlatma bildirimi yazar. `-- --once` ile bir kez çalışıp çıkar. Çevrimiçi karşılığı aşağıdaki geliştirme ortamı bölümündedir ve bugün duraklatılmıştır.
 
 ```sh
 GCLOUD_PROJECT=demo-karine-test \
@@ -160,7 +160,7 @@ Uygulamanın değerleri Git'in yok saydığı `config/karine-dev.local.json` dos
 }
 ```
 
-Dağıtım onaylanıp tamamlandıktan sonra uygulama şöyle açılır:
+Uygulama şöyle açılır:
 
 ```sh
 flutter run -d DEVICE_ID --dart-define-from-file=config/karine-dev.local.json
@@ -173,11 +173,11 @@ Sunucunun üç ayarı, yine yok sayılan `functions/.env.karine-dev` dosyasında
 - Her dağıtım komutu `--project karine-dev` içerir. Yalın `firebase deploy`, `firebase use` ile varsayılanı değiştirme, production hedefi ve CI'dan dağıtım yasaktır.
 - Yukarıdaki örnek veri, çalışan ve yönetici komutları yalnız emülatörlerde çalışır; `karine-dev` için reddedilir. Geliştirme ortamının kendi iki komutu aşağıdadır.
 - Uygulama App Check'i yalnız bu ortamda ve debug sağlayıcıyla açar. Cihazın ürettiği debug token gizlidir: yalnız Firebase Console'a girilir; günlük, ekran görüntüsü veya derleme paylaşılmaz.
-- Lig süreleri, hatırlatmalar, eşleşme kuyruğu, askı temizliği ve duyuru dağıtımı ancak iki zamanlanmış işlev dağıtılınca bulutta çalışır: `runLeagueMaintenance` ve `runAdminMaintenance`.
+- Lig süreleri, hatırlatmalar, eşleşme kuyruğu, askı temizliği ve duyuru dağıtımı bulutta yalnız iki zamanlanmış işlev açıkken çalışır: `runLeagueMaintenance` ve `runAdminMaintenance`. İkisi de bugün duraklatılmıştır, bu yüzden bu işler bulutta kendiliğinden yapılmaz.
 
 ### Dağıtım adımları (B aşaması, ayrı onay ister)
 
-**Bu adımların hiçbiri çalıştırılmadı.** PDD-CLOUD-002 yalnız A aşaması için onaylıdır. Aşağıdaki sıra, proje sahibi B aşamasını açıkça onayladıktan sonra, onun oturumuyla ve her adımda durarak izlenir. Yanlış proje, yarım kalan işlem, beklenmeyen yetki veya maliyet görülürse durulur; otomatik tekrar yapılmaz.
+1–4. adımlar ve 7. adımdaki duraklatma 1–2 Ocak 2027'de `dddd971`, 5. adım (yönetici hesabı) 2 Ocak'ta `10eea82` kodundan uygulandı. 6. adımdaki App Check uygulanmadı, denemeleri kısmen yapıldı. Her yeni dağıtım proje sahibinin açık onayıyla, onun oturumuyla ve her adımda durarak yapılır. Yanlış proje, yarım kalan işlem, beklenmeyen yetki veya maliyet görülürse durulur; otomatik tekrar yapılmaz.
 
 #### 1. Ön kontrol
 
@@ -192,6 +192,7 @@ gcloud firestore databases describe --database='(default)' --project karine-dev 
 - Blaze planı, yalnız `karine-dev` için 25 TRY bütçe uyarısı, güncel harcama ve kotalar proje sahibiyle birlikte görülür. Uyarı harcamayı durdurmaz. Durum bilinmiyorsa durulur.
 - İki zamanlayıcı dakikada bir çalışır: 30 günde yaklaşık 86.400 tetikleme. Cloud Scheduler, Functions, Firestore, Cloud Build, Artifact Registry ve günlükler ayrı kalemlerdir; fiyatlar o gün resmî sayfalardan kontrol edilir.
 - Dağıtım gereken API'leri etkinleştirir ve yetki ekler: Cloud Functions, Cloud Run, Cloud Build, Artifact Registry, Eventarc, Pub/Sub, Cloud Scheduler. Bunun listesi ve yetkiler önce proje sahibine gösterilir. Sahip (Owner) yetkisi veya servis hesabı anahtarı verilmez. Çalışma kimliğinin Firestore veya Auth okuma izni eksikse yalnız `roles/datastore.user` ve `roles/firebaseauth.viewer` ayrı onayla değerlendirilir.
+- Google, API'ler açılınca varsayılan Compute ve App Engine servis hesaplarına kendiliğinden Editor verebilir. `karine-dev` projesinde böyle oldu; proje sahibinin onayıyla Editor ikisinden de kaldırıldı ve Compute hesabına yalnız `roles/datastore.user`, `roles/firebaseauth.viewer` ve `roles/cloudbuild.builds.builder` verildi. Yetkiler her dağıtımdan sonra yeniden görülür.
 - 47 callable, Firebase protokolü gereği HTTP düzeyinde herkese açık (`allUsers`) dağıtılır; Firebase CLI bunu kendisi yapar. Kullanıcı, rol ve ortam denetimi kodun içindedir. Zamanlanmış iki işlev herkese açılmaz.
 
 #### 2. Temiz çalışma ağacı
@@ -223,7 +224,7 @@ chmod 600 ISTEMCI_DOSYASI
 gcloud auth application-default login --client-id-file=ISTEMCI_DOSYASI
 ```
 
-Aynı giriş hem başlangıç verisi hem yönetici komutu içindir. Kota, istemcinin ait olduğu `karine-dev` projesine yazılır; `set-quota-project` gerekmez. Proje kimliğini komutlar kendileri verir.
+Aynı giriş hem başlangıç verisi hem yönetici komutu içindir. Yalnız başlangıç verisi yazılacaksa istemci dosyası gerekmez; `gcloud auth application-default login` yeterlidir, çünkü o komut Firebase Authentication'a bağlanmaz. Kota, istemcinin ait olduğu `karine-dev` projesine yazılır; `set-quota-project` gerekmez. Proje kimliğini komutlar kendileri verir.
 
 ```sh
 KARINE_ENV=dev npm --prefix functions run seed:dev -- --project karine-dev --plan
@@ -249,7 +250,7 @@ Uygulama açılıp temel akış çalışınca zamanlayıcılar ayrıca dağıtı
 gcloud scheduler jobs list --location europe-west3 --project karine-dev
 ```
 
-Komut eski derleme görüntüleri için temizlik kuralı isterse `firebase functions:artifacts:setpolicy --location europe-west3 --days 1 --project karine-dev` ayrıca onaylanır. `--force`, `--debug`, yalın `firebase deploy` ve `firebase use` kullanılmaz.
+Komut eski derleme görüntüleri için temizlik kuralı isterse `firebase functions:artifacts:setpolicy --location europe-west3 --days 1 --project karine-dev` ayrıca onaylanır. Kural yokken CLI, işlevler başarıyla dağıtılsa bile hata koduyla biter; sonuç `functions:list` ile doğrulanır. `karine-dev` için 1 günlük kural kuruludur. `--force`, `--debug`, yalın `firebase deploy` ve `firebase use` kullanılmaz.
 
 #### 5. Yönetici hesabı
 
@@ -260,7 +261,7 @@ KARINE_ENV=dev npm --prefix functions run provision:dev:admin -- --project karin
 
 Komut e-postayı, `karine-dev` onayını ve gizli parolayı terminalde sorar. E-posta, proje sahibinin açabildiği gerçek bir gelen kutusu olmalıdır. Hiçbir şey yazmadan önce girişi Firebase Authentication'a salt okuma isteğiyle dener; kabul edilmezse 3. adımdaki giriş yenilenir. Var olan hesap yükseltilmez. Yarıda kalırsa hesap silinmez; Firebase Console'da elle incelenir.
 
-Yeni hesabın e-postası doğrulanmamıştır ve mobil uygulama yönetici oturumuna izin vermez. Doğrulama e-postası bu yüzden [Firebase Auth REST API](https://firebase.google.com/docs/reference/rest/auth) ile, hesabın kendi girişiyle istenir: `accounts:signInWithPassword`, ardından `accounts:sendOobCode` (`VERIFY_EMAIL`). E-postayı Firebase gönderir. Aşağıdaki komut temiz çalışma ağacında, proje sahibinin terminalinde çalışır. Web API anahtarını (Firebase Console > Project settings), e-postayı ve parolayı ekranda göstermeden sorar; hiçbirini, token'ı veya yanıtı yazmaz:
+Yeni hesabın e-postası doğrulanmamıştır ve mobil uygulama yönetici oturumuna izin vermez. Doğrulama e-postası bu yüzden [Firebase Auth REST API](https://firebase.google.com/docs/reference/rest/auth) ile, hesabın kendi girişiyle istenir: `accounts:signInWithPassword`, ardından `accounts:sendOobCode` (`VERIFY_EMAIL`). E-postayı Firebase gönderir. Aşağıdaki komut temiz çalışma ağacında, proje sahibinin terminalinde çalışır. Web API anahtarını (Firebase Console > Project settings; orada görünmüyorsa iOS yapılandırma dosyasındaki `API_KEY`), e-postayı ve parolayı ekranda göstermeden sorar; hiçbirini, token'ı veya yanıtı yazmaz:
 
 ```sh
 node --input-type=module -e '
