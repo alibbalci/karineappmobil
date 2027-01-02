@@ -486,6 +486,7 @@ Test edilen SHA, komutlar, exit code, sayılar, coverage ve CI bağlantısı gö
 | İşlevler | 47 callable `ACTIVE`, `europe-west3`, Node.js 22, en çok 1 örnek; girişsiz çağrı 401 `AUTH_REQUIRED` | PASS |
 | Yetkiler | Google'ın verdiği Editor, Compute ve App Engine hesaplarından kaldırıldı; Google APIs Service Agent'taki Editor Google'ın yönettiği hesapta kaldı | PASS |
 | Zamanlayıcılar | 13:07–13:37 arası 31+31 tur, hepsi başarılı, çakışma yok; girişsiz istek 403; sonra ikisi de `PAUSED`, yeni tetik yok | PASS |
+| Yönetici hesabı | `10eea82` kodundan `provision:dev:admin` ve gerçek doğrulama e-postası; hesap `APP_ADMIN`, `ACTIVE`, doğrulanmış; var olan iki `USER` hesabı değişmedi | PASS |
 | Güncel fatura tutarı | Dağıtım hesabının fatura erişimi sınırlı | NOT RUN |
 
 ### Gerçek deneme
@@ -507,6 +508,6 @@ Sonuçlar proje sahibinin cihazlarında ve sunucu çağrı kayıtlarında görü
 
 - Hafta kapanışı, süresi dolan düellonun sonuçlanması, hatırlatma, askı ve duyuru dağıtımı: zamanlayıcı turlarında bekleyen iş yoktu. Yerel emülatör kanıtı CLOUD2-TC-007'dedir.
 - App Check token kaydı ve zorunluluğu: proje sahibi erteledi. Cihaz tokenları kayıtlı değildir; zorunluluk kapalı olduğu için istekler kabul edilir.
-- Yönetici hesabı, duyuru ve askı; başka kullanıcının verisine gerçek istemciyle erişim reddi.
+- Yönetici girişiyle `admin*` işlev çağrısı, duyuru ve askı; başka kullanıcının verisine gerçek istemciyle erişim reddi.
 
 Gerçek kullanıcılardan önce App Check, zamanlayıcıların açılması ve Android denemesi tamamlanmalıdır. Zamanlayıcılar sürekli açık kalırsa 31 günde 89.280 çağrı olur. 30 dakikalık ölçümden çıkarılan kaba tahmin, ücretsiz kota hesaba katılmadan ayda yaklaşık 2 USD'dir; kullanıcı sayısıyla artar, bölge fiyatı farklı olabilir ve garanti değildir. Duraklatma öbür kalemlerin masrafını durdurmaz.

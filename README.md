@@ -6,7 +6,7 @@ Geliştirme Prompt Driven Development (PDD) yaklaşımıyla yürütülür. Gerek
 
 ## Durum
 
-E-posta ve şifreyle kayıt, profil oluşturma, e-posta doğrulama, giriş, oturumun korunması, şifre sıfırlama ve çıkış çalışır (PDD-AUTH-001). Uygulama gerçek Firebase SDK'larını kullanır. Günlük geliştirme bilgisayardaki Firebase Emulator Suite ile yapılır ve orada gerçek e-posta gönderilmez. Çevrimiçi `karine-dev` projesine sunucu 1–2 Ocak 2027'de dağıtıldı ve iOS'ta gerçek hesaplarla denendi (PDD-CLOUD-002 B aşaması). İki zamanlayıcı kurulu ama duraklatılmıştır, App Check zorunluluğu kapalıdır ve yönetici hesabı açılmamıştır; sonuçlar ve denenmeyenler [PDD-09](docs/09-requirements-traceability.md) içindedir.
+E-posta ve şifreyle kayıt, profil oluşturma, e-posta doğrulama, giriş, oturumun korunması, şifre sıfırlama ve çıkış çalışır (PDD-AUTH-001). Uygulama gerçek Firebase SDK'larını kullanır. Günlük geliştirme bilgisayardaki Firebase Emulator Suite ile yapılır ve orada gerçek e-posta gönderilmez. Çevrimiçi `karine-dev` projesine sunucu 1–2 Ocak 2027'de dağıtıldı ve iOS'ta gerçek hesaplarla denendi (PDD-CLOUD-002 B aşaması). İki zamanlayıcı kurulu ama duraklatılmıştır, App Check zorunluluğu kapalıdır; sonuçlar ve denenmeyenler [PDD-09](docs/09-requirements-traceability.md) içindedir.
 
 Girişten sonra gerçek ana sayfa açılır (PDD-HOME-001): ad, ders ilerlemesi, yarım kalan çalışma, lig durumu, davet ve bildirim sayısı `getHomeOverview` fonksiyonundan gelir. Çıkış, Profil sekmesindedir.
 
@@ -177,7 +177,7 @@ Sunucunun üç ayarı, yine yok sayılan `functions/.env.karine-dev` dosyasında
 
 ### Dağıtım adımları (B aşaması, ayrı onay ister)
 
-1–4. adımlar ve 7. adımdaki duraklatma, 1–2 Ocak 2027'de `dddd971` kodundan uygulandı. 5. adım (yönetici hesabı) ve 6. adımdaki App Check uygulanmadı; 6. adımın denemeleri kısmen yapıldı. Her yeni dağıtım proje sahibinin açık onayıyla, onun oturumuyla ve her adımda durarak yapılır. Yanlış proje, yarım kalan işlem, beklenmeyen yetki veya maliyet görülürse durulur; otomatik tekrar yapılmaz.
+1–4. adımlar ve 7. adımdaki duraklatma 1–2 Ocak 2027'de `dddd971`, 5. adım (yönetici hesabı) 2 Ocak'ta `10eea82` kodundan uygulandı. 6. adımdaki App Check uygulanmadı, denemeleri kısmen yapıldı. Her yeni dağıtım proje sahibinin açık onayıyla, onun oturumuyla ve her adımda durarak yapılır. Yanlış proje, yarım kalan işlem, beklenmeyen yetki veya maliyet görülürse durulur; otomatik tekrar yapılmaz.
 
 #### 1. Ön kontrol
 
@@ -261,7 +261,7 @@ KARINE_ENV=dev npm --prefix functions run provision:dev:admin -- --project karin
 
 Komut e-postayı, `karine-dev` onayını ve gizli parolayı terminalde sorar. E-posta, proje sahibinin açabildiği gerçek bir gelen kutusu olmalıdır. Hiçbir şey yazmadan önce girişi Firebase Authentication'a salt okuma isteğiyle dener; kabul edilmezse 3. adımdaki giriş yenilenir. Var olan hesap yükseltilmez. Yarıda kalırsa hesap silinmez; Firebase Console'da elle incelenir.
 
-Yeni hesabın e-postası doğrulanmamıştır ve mobil uygulama yönetici oturumuna izin vermez. Doğrulama e-postası bu yüzden [Firebase Auth REST API](https://firebase.google.com/docs/reference/rest/auth) ile, hesabın kendi girişiyle istenir: `accounts:signInWithPassword`, ardından `accounts:sendOobCode` (`VERIFY_EMAIL`). E-postayı Firebase gönderir. Aşağıdaki komut temiz çalışma ağacında, proje sahibinin terminalinde çalışır. Web API anahtarını (Firebase Console > Project settings), e-postayı ve parolayı ekranda göstermeden sorar; hiçbirini, token'ı veya yanıtı yazmaz:
+Yeni hesabın e-postası doğrulanmamıştır ve mobil uygulama yönetici oturumuna izin vermez. Doğrulama e-postası bu yüzden [Firebase Auth REST API](https://firebase.google.com/docs/reference/rest/auth) ile, hesabın kendi girişiyle istenir: `accounts:signInWithPassword`, ardından `accounts:sendOobCode` (`VERIFY_EMAIL`). E-postayı Firebase gönderir. Aşağıdaki komut temiz çalışma ağacında, proje sahibinin terminalinde çalışır. Web API anahtarını (Firebase Console > Project settings; orada görünmüyorsa iOS yapılandırma dosyasındaki `API_KEY`), e-postayı ve parolayı ekranda göstermeden sorar; hiçbirini, token'ı veya yanıtı yazmaz:
 
 ```sh
 node --input-type=module -e '

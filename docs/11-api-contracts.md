@@ -1664,7 +1664,7 @@ Yönetim çağrıları mobil zarftan yalnız `client` değerinde ayrılır ve ik
 ```
 
 - Alan listesi kesindir; fazla, eksik veya farklı türde alan `INVALID_INPUT`, başka bir tam sayı sürüm `INVALID_CONTRACT_VERSION` döner. Okumada `operationId` null, mutasyonda UUID v4'tür.
-- Bölge yerelde `us-central1`, `karine-dev` projesinde `europe-west3` (dağıtıldı; yönetici hesabı henüz açılmadı). Yerel adres: `http://127.0.0.1:5001/demo-karine-test/us-central1/adminGetMobileConfig`. Firebase callable protokolü kullanılır: `POST`, gövde `{"data": <zarf>}`, `Authorization: Bearer <ID token>`.
+- Bölge yerelde `us-central1`, `karine-dev` projesinde `europe-west3` (dağıtıldı). Yerel adres: `http://127.0.0.1:5001/demo-karine-test/us-central1/adminGetMobileConfig`. Firebase callable protokolü kullanılır: `POST`, gövde `{"data": <zarf>}`, `Authorization: Bearer <ID token>`.
 - Kontrol sırası: kimlik, yönetici kontrolü ([PDD-06 2.2](06-authentication-authorization.md)), sonra zarf ve payload. Yetkisiz çağıran isteğinin geçerli olup olmadığını öğrenmez.
 - Başarıda `data`, 11.6'daki altı alanın tam kendisidir; belgede bulunan başka alan dönmez. `updatedAt` UTC ISO metnidir.
 - Bakım ve minimum sürüm bu okumayı engellemez. Ayar belgesi eksik veya bozuksa `TEMPORARILY_UNAVAILABLE` döner, değer varsayılmaz.
