@@ -18,7 +18,7 @@ Lig sekmesi haftalık ligi gösterir (PDD-LEAGUE-001). Doğrulanmış her hesap 
 
 Ana sayfadaki zil bildirim listesini açar (PDD-NOTIF-001). Bir satıra dokunmak bildirimi okundu yapar ve ilgili düelloyu, lig haftasını, profil bölümünü veya duyuruyu açar; liste tek dokunuşla da okundu işaretlenir. Bildirimler 90 gün görünür. Bitişine bir saatten az kalan düello için yerel çalışan tek bir hatırlatma yazar. Telefona anlık bildirim (push) ve duyuru yayınlama ekranı henüz yoktur.
 
-Uygulama yalnız debug modunda ve açıkça seçilen ortamla açılır: yerel çalıştırma aşağıdaki iki `--dart-define` değerini, geliştirme ortamı kendi yapılandırma dosyasını ister. Değerler eksik, yanlış veya karışıksa Firebase'e bağlanmadan `StateError` verir. Yerel ortamda fiziksel cihaz desteklenmez.
+Uygulama yalnız açıkça seçilen ortamla açılır; yerel ortam yalnız debug, geliştirme ortamı debug veya profile derlemesini kabul eder, release reddedilir: yerel çalıştırma aşağıdaki iki `--dart-define` değerini, geliştirme ortamı kendi yapılandırma dosyasını ister. Değerler eksik, yanlış veya karışıksa Firebase'e bağlanmadan `StateError` verir. Yerel ortamda fiziksel cihaz desteklenmez.
 
 ## Kurulum
 
@@ -165,6 +165,8 @@ Dağıtım onaylanıp tamamlandıktan sonra uygulama şöyle açılır:
 ```sh
 flutter run -d DEVICE_ID --dart-define-from-file=config/karine-dev.local.json
 ```
+
+iOS, Flutter'ın debug derlemesini ana ekrandaki simgeden açtırmaz. Bilgisayara bağlı olmadan denemek için aynı komuta `--profile` eklenir; bu derleme de yalnız `karine-dev` ile çalışır, App Check'te debug sağlayıcı kullanır ve dağıtılmaz. iOS simülatörü profile derlemesini desteklemez.
 
 Sunucunun üç ayarı, yine yok sayılan `functions/.env.karine-dev` dosyasındadır: `KARINE_ENV=dev`, `KARINE_FUNCTIONS_REGION=europe-west3` ve `KARINE_MOBILE_APP_CHECK=false`. Üçüncüsü eksik veya yanlış yazılmışsa bütün çağrılar kapanır. `check_toolchain.dart` repoda hiçbir `.env` dosyasına izin vermediği için bu dosya dururken `check_flutter.sh` başarısız olur; dosya yalnız dağıtım sırasında oluşturulur.
 

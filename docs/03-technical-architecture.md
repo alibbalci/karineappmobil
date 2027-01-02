@@ -192,9 +192,9 @@ Karine Mobile'a ait Flutter kodu, Firebase backend, rules, indeksler ve PDD dok�
 - Sunucuda `functions/src/core/auth/runtime-environment.ts` her callable'da kimlik ve veri erişiminden önce çalışır. `assertLocalEnvironment` yerel komutlar için değişmeden kalır; bu komutlar buluta açılmaz.
 - Bütün callable'lar `functions/src/core/contract/callable-options.ts` seçeneklerini kullanır: `minInstances=0`, her callable için `maxInstances=1`. App Check zorunluluğu 10 `admin*` işlevinde her zaman kapalıdır; diğer 37 mobil işlevde `KARINE_MOBILE_APP_CHECK` parametresidir (varsayılan `false`, emülatörde sabit `false`). Bölge dağıtımda `KARINE_FUNCTIONS_REGION` parametresidir. Emülatör sabit `us-central1` alır, çünkü pinli CLI varsayılanı olan parametreyi de her açılışta sorar ve cevabı `functions/.env.local` dosyasına yazar.
 - Yalnız `karine-dev` için iki zamanlanmış işlev vardır: `runLeagueMaintenance` ve `runAdminMaintenance` (`onSchedule`, her dakika, UTC, `maxInstances=1`, `concurrency=1`, 90 saniye, tekrar deneme yok). Callable veya herkese açık uç değildir; emülatörde çalışmaz. Tur, kira ve konum kuralları [PDD-07 4.2](07-non-functional-requirements.md) ile PDD-04 10.11'dedir. Yerel 15 saniyelik çalışanlar değişmedi.
-- App Check istemcide yalnız `karine-dev` debug başlangıcında, Firebase açıldıktan hemen sonra ve Auth, Firestore, Functions kullanılmadan önce debug sağlayıcıyla etkinleşir. Yerel başlangıçta çağrılmaz.
+- App Check istemcide yalnız `karine-dev` başlangıcında (debug veya profile), Firebase açıldıktan hemen sonra ve Auth, Firestore, Functions kullanılmadan önce debug sağlayıcıyla etkinleşir. Yerel başlangıçta çağrılmaz.
 - `seed:dev` ve `provision:dev:admin` komutlarının kendi denetimi vardır (`core/auth/dev-cli-environment.ts`); sunucu denetiminden ve yerel komutlardan ayrıdır.
-- Production desteği yoktur; release ve profile derlemeleri reddedilir. Gerçek dağıtım ayrı onaya tabidir.
+- Production desteği yoktur; release derlemesi her ortamda, profile derlemesi `karine-dev` dışında reddedilir. Gerçek dağıtım ayrı onaya tabidir.
 
 ## 8. Veri akışı, modeller ve hata sözleşmesi — onaylanan yaklaşım
 
