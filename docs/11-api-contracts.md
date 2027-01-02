@@ -1664,7 +1664,7 @@ Yönetim çağrıları mobil zarftan yalnız `client` değerinde ayrılır ve ik
 ```
 
 - Alan listesi kesindir; fazla, eksik veya farklı türde alan `INVALID_INPUT`, başka bir tam sayı sürüm `INVALID_CONTRACT_VERSION` döner. Okumada `operationId` null, mutasyonda UUID v4'tür.
-- Bölge yerelde `us-central1`, `karine-dev` projesinde `europe-west3` (henüz dağıtılmadı). Yerel adres: `http://127.0.0.1:5001/demo-karine-test/us-central1/adminGetMobileConfig`. Firebase callable protokolü kullanılır: `POST`, gövde `{"data": <zarf>}`, `Authorization: Bearer <ID token>`.
+- Bölge yerelde `us-central1`, `karine-dev` projesinde `europe-west3` (dağıtıldı; yönetici hesabı henüz açılmadı). Yerel adres: `http://127.0.0.1:5001/demo-karine-test/us-central1/adminGetMobileConfig`. Firebase callable protokolü kullanılır: `POST`, gövde `{"data": <zarf>}`, `Authorization: Bearer <ID token>`.
 - Kontrol sırası: kimlik, yönetici kontrolü ([PDD-06 2.2](06-authentication-authorization.md)), sonra zarf ve payload. Yetkisiz çağıran isteğinin geçerli olup olmadığını öğrenmez.
 - Başarıda `data`, 11.6'daki altı alanın tam kendisidir; belgede bulunan başka alan dönmez. `updatedAt` UTC ISO metnidir.
 - Bakım ve minimum sürüm bu okumayı engellemez. Ayar belgesi eksik veya bozuksa `TEMPORARILY_UNAVAILABLE` döner, değer varsayılmaz.
@@ -1723,7 +1723,7 @@ Yönetim çağrıları mobil zarftan yalnız `client` değerinde ayrılır ve ik
 
 #### Yönetim çalışanı (ADMIN-API-001, uygulandı)
 
-Askı telafisini ve duyuru dağıtımını aynı iç çalışan yapar; hiçbir callable onu başlatamaz. Yerelde `worker:admin:local` 15 saniyede bir çalışır. `karine-dev` için `runAdminMaintenance` her dakika aynı işi yapar; kodu hazırdır, dağıtımı NOT RUN (PDD-CLOUD-002 B aşaması).
+Askı telafisini ve duyuru dağıtımını aynı iç çalışan yapar; hiçbir callable onu başlatamaz. Yerelde `worker:admin:local` 15 saniyede bir çalışır. `karine-dev` için `runAdminMaintenance` her dakika aynı işi yapar; dağıtıldı ama duraklatılmıştır, duyuru ve askı bulutta NOT RUN (PDD-CLOUD-002 B aşaması).
 
 - Tur başına iş türü başına en fazla 25 kayıt, transaction başına en fazla 25 kaynak ve 100 yazım; tur 75 saniye sonra yeni adım başlatmaz ve 90 saniyeyi aşmaz. Kalan iş sonraki turdadır.
 - Bir kaydın hatası diğerlerini durdurmaz ve kaydı PENDING bırakır. Çıktı yalnız sayılardır; kimlik, metin veya sağlayıcı hatası yazılmaz.

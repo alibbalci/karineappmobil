@@ -460,7 +460,7 @@ Test edilen SHA, komutlar, exit code, sayılar, coverage ve CI bağlantısı gö
 | CLOUD2-TC-009 | `test/app/firebase_bootstrap_test.dart`, `functions/test/unit/callable_options.test.ts` | Debug sağlayıcı diğer SDK'lardan önce, yanlış projede hiç; gerçek SDK işleyicisinde eksik ve bozuk token 37 mobil işlevde ret, 10 yönetim işlevinde kendi denetimi |
 | CLOUD2-TC-010 | `scripts/check_*.sh`, CI `pdd-gate` | Pinli araçlarla tam kalite kontrolleri, emülatör ve Android uçtan uca testleri; iOS auth ve practice sonucu PR açıklamasındadır |
 
-CLOUD2-TC-011 (B aşaması) ve aşağıdakiler NOT RUN:
+A aşaması kapandığında CLOUD2-TC-011 (B aşaması) ve aşağıdakiler NOT RUN durumundaydı; güncel sonuçları aşağıdaki B aşaması bölümündedir:
 
 - Dağıtım, indekslerin kurulumu, başlangıç verisi, yönetici hesabı, gerçek e-posta ve gerçek zamanlayıcı.
 - Geçerli App Check tokenıyla gerçek cihaz çağrısı ve zorunluluğun açılması.
@@ -468,4 +468,45 @@ CLOUD2-TC-011 (B aşaması) ve aşağıdakiler NOT RUN:
 
 Promptun B denemesindeki "5 ve 20 quiz" maddesi uygulamada karşılık bulmaz: uygulama 5 ve 10 soruluk çalışma sunar. Havuz 20 sorudur, B denemesi 5 ve 10 ile yapılacaktır.
 
-Test edilen SHA, komutlar, exit code, sayılar, coverage ve CI bağlantısı görev PR'ının açıklamasındadır. B aşaması proje sahibinin ayrı ve açık onayını bekler.
+Test edilen SHA, komutlar, exit code, sayılar, coverage ve CI bağlantısı görev PR'ının açıklamasındadır.
+
+## PDD-CLOUD-002-B — `karine-dev` dağıtımı ve gerçek test (CLOUD2-TC-011)
+
+[Görev promptu](prompts/setup/04-firebase-cloud-deployment.md) v1.0, proje sahibinin her kapı için ayrı onayıyla 1–2 Ocak 2027'de uygulandı. Sunucu `dddd971c187641a249e8a154d34f7dcb8932109a` kodundan dağıtıldı. Simgeden açılan iOS sürümü `6b671bcc6bdb49d3c3cdc988e1f0700eba7065d7` kodundandır ([PR 26](https://github.com/alibbalci/karineappmobil/pull/26)). Saatler UTC'dir. CLOUD2-TC-011 kısmen tamamlandı: NOT RUN satırları açıktır.
+
+### Dağıtım
+
+| Adım | Gözlenen | Durum |
+|---|---|---|
+| Kod kanıtı | PR 24 head ağacı ile aynı; CI 6/6; yeniden koşumda backend 547, Flutter 361 test | PASS |
+| Proje, konum, plan | `karine-dev`, Firestore `europe-west3`, Blaze; iki uygulama kaydı ve yapılandırma dosyaları uyumlu | PASS |
+| Bütçe uyarısı | Aylık 25 TRY, %50/90/100; proje sahibinin Console ekranından görüldü, kapsamı onun beyanı | PASS |
+| Kurallar ve indeksler | 28 indeks `READY`; anonim `app_config/mobile` okuması 200, korumalı belge 403 | PASS |
+| Başlangıç verisi | 86 belge oluştu; ikinci çalıştırma 0 yeni, 86 var olan | PASS |
+| İşlevler | 47 callable `ACTIVE`, `europe-west3`, Node.js 22, en çok 1 örnek; girişsiz çağrı 401 `AUTH_REQUIRED` | PASS |
+| Yetkiler | Google'ın verdiği Editor, Compute ve App Engine hesaplarından kaldırıldı; Google APIs Service Agent'taki Editor Google'ın yönettiği hesapta kaldı | PASS |
+| Zamanlayıcılar | 13:07–13:37 arası 31+31 tur, hepsi başarılı, çakışma yok; girişsiz istek 403; sonra ikisi de `PAUSED`, yeni tetik yok | PASS |
+| Güncel fatura tutarı | Dağıtım hesabının fatura erişimi sınırlı | NOT RUN |
+
+### Gerçek deneme
+
+Sonuçlar proje sahibinin cihazlarında ve sunucu çağrı kayıtlarında görüldü. Kayıtlardan yalnız işlev adı, durum kodu ve sayılar alındı.
+
+| Akış | iOS | Android |
+|---|---|---|
+| Kayıt, gerçek e-posta doğrulaması, profil | PASS (iPad) | NOT RUN |
+| Ana sayfa, ders listesi, profil, lig, rozet, bildirim ekranlarının açılması | PASS | NOT RUN |
+| 5 soruluk çalışma | PASS (iPad) | NOT RUN |
+| İki doğrulanmış hesapla arkadaş düellosu: davet, kabul, 5+5 cevap, sonuç | PASS | NOT RUN |
+| Lig düellosu | NOT RUN: sıraya giriş başarılı; ikinci bir düello tamamlandı ama kayıtlar türünü göstermiyor | NOT RUN |
+| Profile sürümünün hata ayıklayıcısız açılması | PASS (iPad, iPhone 13) | NOT RUN |
+| Çıkış ve yeniden giriş, şifre sıfırlama | NOT RUN | NOT RUN |
+| 10 soruluk çalışma, vaka, takip | NOT RUN | NOT RUN |
+
+### Bulutta denenmeyenler
+
+- Hafta kapanışı, süresi dolan düellonun sonuçlanması, hatırlatma, askı ve duyuru dağıtımı: zamanlayıcı turlarında bekleyen iş yoktu. Yerel emülatör kanıtı CLOUD2-TC-007'dedir.
+- App Check token kaydı ve zorunluluğu: proje sahibi erteledi. Cihaz tokenları kayıtlı değildir; zorunluluk kapalı olduğu için istekler kabul edilir.
+- Yönetici hesabı, duyuru ve askı; başka kullanıcının verisine gerçek istemciyle erişim reddi.
+
+Gerçek kullanıcılardan önce App Check, zamanlayıcıların açılması ve Android denemesi tamamlanmalıdır. Zamanlayıcılar sürekli açık kalırsa 31 günde 89.280 çağrı olur. 30 dakikalık ölçümden çıkarılan kaba tahmin, ücretsiz kota hesaba katılmadan ayda yaklaşık 2 USD'dir; kullanıcı sayısıyla artar, bölge fiyatı farklı olabilir ve garanti değildir. Duraklatma öbür kalemlerin masrafını durdurmaz.
